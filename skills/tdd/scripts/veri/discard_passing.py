@@ -46,11 +46,15 @@ def main(argv):
     with open(DISCARDED % argv[0], "w") as handle:
         handle.write(record)
     put_back(tests)
-    path = run_dir.ledger(".", argv[0])
+    return insert_or_retire(argv[0], step, record, verdict)
+
+
+def insert_or_retire(issue, step, record, verdict):
+    path = run_dir.ledger(".", issue)
     inserted = any(item.group(2).startswith(early_code.step(step))
                    for item in ledger.ledger_items(ledger.read_ledger(path)))
     if record.splitlines()[2] == "0" and not inserted:
-        os.remove(DISCARDED % argv[0])
+        os.remove(DISCARDED % issue)
         code = add_ledger_step.add(add_ledger_step.Request(path, "before", step, (early_code.step(step),)))
         if code:
             return code
@@ -63,7 +67,7 @@ def main(argv):
                               "verify-pin SKIPPED (switched off)" if skipped else None)
     if code:
         return code
-    git.out("commit", "-m", "chore: retired already holds (#%s)" % argv[0], "--", path)
+    git.out("commit", "-m", "chore: retired already holds (#%s)" % issue, "--", path)
     return 0
 
 
