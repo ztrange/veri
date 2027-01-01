@@ -181,12 +181,7 @@ def verify(step_run, settled):
     step, nothing committed or an assertion or a case changed, or a ⟦file-length⟧ step, nothing committed or a test case
     changed."""
     n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
-    if has_kind(step, OWED_REFACTOR_MARK) and (not assertion_change.committed_since(n, wt, values["step_base"])
-                                               or assertion_change.changed_assertions(wt, values["step_base"])):
-        undo_whole_leaf(wt, values)
-        return "undone"
-    if has_kind(step, FILE_LENGTH_MARK) and (not assertion_change.committed_since(n, wt, values["step_base"])
-                                             or assertion_change.changed_cases(wt, values["step_base"])):
+    if leaf_spoiled(step_run):
         undo_whole_leaf(wt, values)
         return "undone"
     if extra_code.recognises(step):
@@ -196,6 +191,14 @@ def verify(step_run, settled):
             fused.save_wait(wt, n, NAME, caller_breaks.LOOK, values)
             return caller_breaks.LOOK
     return launch_judge(step_run, settled)
+
+
+def leaf_spoiled(step_run):
+    n, wt, step, base = step_run.n, step_run.wt, step_run.step, step_run.values["step_base"]
+    checks = ((OWED_REFACTOR_MARK, assertion_change.changed_assertions),
+              (FILE_LENGTH_MARK, assertion_change.changed_cases))
+    return any(has_kind(step, mark) and (not assertion_change.committed_since(n, wt, base) or changed(wt, base))
+               for mark, changed in checks)
 
 
 def judgement_lines(step_run):
