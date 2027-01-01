@@ -1364,6 +1364,7 @@ The git and process helpers `queued_merge`'s jobs share; each takes the worktree
 
 ## pr_body
 - `draft_body(n, k)`, `draft_args(base, branch, title, body)`: step 2.3's draft PR body for issue `<n>` with `<k>` steps planned, and the `gh` arguments opening `<branch>`'s draft PR onto `<base>` with it, printing its url.
+- The run body's record sections, used by this module alone: `record_section(body_file, text, suffix, heading)` makes the section headed `<heading>` with one bullet per line of the `issue-<n><suffix>` beside `<body_file>` that `<text>` closes, empty without that file, and `length_section(body_file, text)` is that for `-file-length` under `### File length`.
 
 ## stack_culprit
 - `verdict(code, output, case)`: what an alone run of a case says: `True` red (non-zero, with a failure line naming the case), `False` not red (exit 0), `ABSENT` (not found or not collected, its output matching `ABSENT_OUTPUT`), `None` no answer; the exit code alone never decides.
@@ -1475,7 +1476,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 
 - `conductor_journal`: the conductor's journal writing: `journal_turn`, `start_writer`, `write_after` and `record_conductor_usage`; `conductor_launch` imports it.
 - `codebase-health.sh`: measure the state of a repository.
-- `file-length.sh`: the source files new since a base that are over their length limit.
+- `file-length.sh`: the source files added or changed since a base that are over their length limit.
 - `python_coverage`: what `codebase-health.sh` has coverage.py record in the fast run, and which functions that record shows entered; `codebase_health` imports it.
 - `conductor_launch`: the conductor's launch through its exit: `launch`, `conduct`, `past_preflight`, `restore_carried_timeout`, `pinned_tmpdir`, the `Collectors` type and the steps between them; `run_conductor` imports it.
 - `replaced-code.sh`: print the pull request's `## Replaced code` section.
@@ -1578,6 +1579,14 @@ What counts as a source file and a test file, and a file's length; `file_length`
 - `SOURCE_SUFFIXES`: the name endings of a source file.
 - `is_test_file(name)`: whether a source file's name or path is a test file's (bool).
 - `line_count(name)`: the number of lines of the file at `name`.
+
+## file_length
+- `listed(base)`: `(old path, path)` of each file the range since `<base>` added (old path `None`), modified or renamed.
+
+## pr_checks
+- `drop_record(branch)`: removes a committed `.tdd/issue-<n>-file-length` in a commit of its own.
+- `record_left_long(branch, existing, unstepped)`: writes that record from the existing files' `file-length.sh` lines and commits it when it changed.
+- `over_limit(line)`: a `file-length.sh` line's length less its limit.
 
 ## fused_step
 - `StepRun(n, wt, step, values)`: one stage call's run context, which `red-half.sh`'s, `green-half.sh`'s and `revise.sh`'s stage functions take whole.
