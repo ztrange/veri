@@ -407,17 +407,6 @@ def test_handle_verdict_answers_2_and_writes_no_bail_when_the_comments_cannot_be
                                        " no needs-user bail written\n")
 
 
-def test_6367_handle_verdict_neither_bails_labels_nor_comments_when_the_runs_worktree_is_gone(
-        launch_run, main_tree, hub):
-    def remove_the_worktree():
-        shutil.rmtree(run_state_of(main_tree).parent)
-        hub.labels.clear()
-
-    launch_run(claude_saying({"type": "result", "result": "all done"}, before=remove_the_worktree))
-
-    assert (journalled(main_tree), hub.labels, hub.comments) == ([], [], [])
-
-
 def test_6367_conduct_leaves_a_worktree_removed_under_the_session_gone_with_no_event_label_or_comment(
         launch_run, main_tree, monkeypatch, capfd, hub):
     run_state_of(main_tree).mkdir(parents=True)
