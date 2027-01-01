@@ -51,7 +51,7 @@ EVENTS = {
             "|suite-red|rebased-tip-red|unreplaced-cases|needs-user|step-added-off-route|fixture-owed"
             "|missing-reroutes-exhausted|repair-reroutes-exhausted|graded-edit-outside-skill-edit"
             "|skill-edit-refused|grader-safeguard-stop|no-seam|surround-owed|unwired|surround-short"
-            "|branch-rejected|row-untraced|step-add-declined|replacement-unproven"
+            "|branch-rejected|row-untraced|step-add-declined|replacement-unproven|file-too-long"
             ") classification?:(process|system) suites?:text failed?:text",
     "case-timeout": "nodeid:text workers:whole",
     "caused-by": "caused_by:whole",

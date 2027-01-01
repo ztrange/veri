@@ -326,3 +326,12 @@ def test_6324_main_classifies_replacement_unproven_as_a_process_failure_and_a_ba
 
     assert ((code, *capsys.readouterr()), event_table.valid("bail", "cause", "replacement-unproven")) == (
         (0, "process\n", ""), True)
+
+
+def test_6766_main_classifies_file_too_long_as_a_process_failure_and_a_bail_event_accepts_it(capsys, classify_bail):
+    from veri import event_table
+
+    code = classify_bail.main(["file-too-long"])
+
+    assert ((code, *capsys.readouterr()), event_table.valid("bail", "cause", "file-too-long")) == (
+        (0, "process\n", ""), True)
