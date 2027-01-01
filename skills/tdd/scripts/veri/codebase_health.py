@@ -130,41 +130,41 @@ def with_fast_command(reasons, measure, *measured):
     return {}
 
 
-def coverage_data(scratch, has_one_line_function_on_line_1, reasons):
-    arcs, line_1_calls, unread = {}, {}, None
+def coverage_data(scratch, needs_calls, reasons):
+    arcs, calls, unread = {}, {}, None
     with reading("the coverage data", reasons, FUNCTIONS_TESTED):
         arcs, unread = python_coverage.measured_arcs(scratch)
-        if has_one_line_function_on_line_1 and not unread:
+        if needs_calls and not unread:
             try:
-                line_1_calls = python_coverage.recorded_line_1_calls(scratch)
+                calls = python_coverage.recorded_calls(scratch)
             except FileNotFoundError:
                 unread = "coverage did not start in the fast run"
-    return arcs, line_1_calls, unread
+    return arcs, calls, unread
 
 
 def fast_run_figures(command, reasons, functions):
     PYTEST_RAN = re.compile(rb"(\d+) (?:passed|skipped|xfailed|xpassed)\b")
     PYTEST_SUMMARY = re.compile(rb"(.*) in [\d.]+s")
-    has_one_line_function_on_line_1 = any(
-        python_coverage.is_one_line_function_on_line_1(function) for found in functions.values() for function in found)
+    needs_calls = any(
+        python_coverage.shown_entered_only_by_its_call(function) for found in functions.values() for function in found)
     with tempfile.TemporaryDirectory() as scratch:
         config = os.path.join(scratch, "coveragerc")
         with open(config, "w") as rc:
             rc.write(python_coverage.COVERAGE_CONFIG.format(os.path.join(scratch, "data"))
-                     + python_coverage.LINE_1_CONFIG * has_one_line_function_on_line_1)
-        import_path = (python_coverage.install_line_1_recorder(scratch, os.environ.get("PYTHONPATH"))
-                       if has_one_line_function_on_line_1 else {})
+                     + python_coverage.LINE_1_CONFIG * needs_calls)
+        import_path = (python_coverage.install_call_recorder(scratch, os.environ.get("PYTHONPATH"))
+                       if needs_calls else {})
         run, seconds = timed_run(command, {**writing_no_files(), **import_path, "COVERAGE_PROCESS_START": config})
         if run.returncode:
             return failed_run(run.returncode, reasons)
-        arcs, line_1_calls, unread = coverage_data(scratch, has_one_line_function_on_line_1, reasons)
+        arcs, calls, unread = coverage_data(scratch, needs_calls, reasons)
     ran = sum(int(count) for summary in PYTEST_SUMMARY.findall(run.stdout) for count in PYTEST_RAN.findall(summary))
     figures = {UNIT_SECONDS: seconds, **({UNIT_TESTS: ran} if ran else {})}
     if unread:
         reasons[FUNCTIONS_TESTED] = unread
         return figures
     figures[FUNCTIONS_TESTED] = sum(python_coverage.entered(function, arcs.get(os.path.abspath(name), ()),
-                                                            line_1_calls.get(os.path.realpath(name), ()))
+                                                            calls.get(os.path.realpath(name), ()))
                                     for name, found in functions.items() for function in found)
     return figures
 
