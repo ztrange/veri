@@ -1,19 +1,33 @@
 import pytest
+from test_direct_git_init import FILES_RUNNING_GIT_INIT, _files_running_git_init
+from test_local_process_fakes import FILES_WITH_A_LOCAL_PROCESS_FAKE, _files_installing_a_local_process_fake
 from test_local_stub_scripts import FILES_WITH_AN_INLINE_STUB, _files_holding_an_inline_stub
+
+
+def _broken(found, listed, unlisted_says, gone_says):
+    unlisted = [path for path in found if path not in listed]
+    gone = [path for path in listed if path not in found]
+    return ([f"{unlisted} {unlisted_says}"] if unlisted else []) + ([f"{gone} {gone_says}"] if gone else [])
 
 
 @pytest.mark.tree_audit("skills/tdd/scripts/tests/py")
 def test_the_real_test_files_obey_every_shared_rule(tests_py_index):
-    found = _files_holding_an_inline_stub(tests_py_index)
-    unlisted = [path for path in found if path not in FILES_WITH_AN_INLINE_STUB]
-    gone = [path for path in FILES_WITH_AN_INLINE_STUB if path not in found]
-
-    broken = []
-    if unlisted:
-        broken.append(
-            f"{unlisted} write their own #!/bin/sh stub: use stub_script.write_stub(path, body) instead. "
-            f"FILES_WITH_AN_INLINE_STUB only shrinks, never add to it")
-    if gone:
-        broken.append(f"{gone} no longer hold an inline #!/bin/sh stub: remove them from FILES_WITH_AN_INLINE_STUB")
+    broken = [
+        *_broken(
+            _files_holding_an_inline_stub(tests_py_index), FILES_WITH_AN_INLINE_STUB,
+            "write their own #!/bin/sh stub: use stub_script.write_stub(path, body) instead. "
+            "FILES_WITH_AN_INLINE_STUB only shrinks, never add to it",
+            "no longer hold an inline #!/bin/sh stub: remove them from FILES_WITH_AN_INLINE_STUB"),
+        *_broken(
+            _files_running_git_init(tests_py_index), FILES_RUNNING_GIT_INIT,
+            "run git init directly: build the repository with repo_builder.new_repo instead. "
+            "FILES_RUNNING_GIT_INIT only shrinks, never add to it",
+            "no longer run git init directly: remove them from FILES_RUNNING_GIT_INIT"),
+        *_broken(
+            _files_installing_a_local_process_fake(tests_py_index), FILES_WITH_A_LOCAL_PROCESS_FAKE,
+            "install their own fake on subprocess: use fake_processes.answers instead. "
+            "FILES_WITH_A_LOCAL_PROCESS_FAKE only shrinks, never add to it",
+            "no longer install a fake on subprocess: remove them from FILES_WITH_A_LOCAL_PROCESS_FAKE"),
+    ]
 
     assert not broken, "\n".join(broken)

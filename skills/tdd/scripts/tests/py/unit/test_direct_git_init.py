@@ -10,12 +10,10 @@ is outside the rule, and so is one that passes `--separate-git-dir`, a layout ne
 """
 import ast
 
-import pytest
-
 # The test files (paths under tests/py, sorted, ONE per line) that still run git init directly. Migrate a file to
-# repo_builder.new_repo and delete its line: a listed file that no longer runs it fails the second case below. Entries may
-# be removed, NEVER added; a file not listed that runs it fails the first. One line per file keeps parallel migrations
-# from conflicting. A file whose only sites are `--bare` stays: new_repo has no bare form yet.
+# repo_builder.new_repo and delete its line: unit/test_shared_test_file_rules.py fails on a listed file that no longer runs
+# it. Entries may be removed, NEVER added; it also fails on a file not listed that runs it. One line per file keeps
+# parallel migrations from conflicting. A file whose only sites are `--bare` stays: new_repo has no bare form yet.
 FILES_RUNNING_GIT_INIT = (
     "test_add_ledger_step_process.py",
     "test_branch_gate_process.py",
@@ -139,26 +137,9 @@ def _runs_git_init(node):
             and not _separates_the_git_dir(node.args))
 
 
-def _files_running_git_init(tests_py_index):
-    return sorted(path for path, entry in (("/".join(e.path.parts[e.path.parts.index("py") + 1:]), e) for e in tests_py_index)
+def _files_running_git_init(entries):
+    return sorted(path for path, entry in (("/".join(e.path.parts[e.path.parts.index("py") + 1:]), e) for e in entries)
                   if path not in EXEMPT and any(_runs_git_init(node) for node in entry.nodes))
-
-
-@pytest.mark.tree_audit("skills/tdd/scripts/tests/py")
-def test_no_test_file_outside_the_list_runs_git_init_directly(tests_py_index):
-    unlisted = [path for path in _files_running_git_init(tests_py_index) if path not in FILES_RUNNING_GIT_INIT]
-
-    assert not unlisted, (
-        f"{unlisted} run git init directly: build the repository with repo_builder.new_repo instead. "
-        f"FILES_RUNNING_GIT_INIT only shrinks, never add to it")
-
-
-@pytest.mark.tree_audit("skills/tdd/scripts/tests/py")
-def test_a_listed_file_that_no_longer_runs_git_init_directly_is_removed_from_the_list(tests_py_index):
-    found = _files_running_git_init(tests_py_index)
-    gone = [path for path in FILES_RUNNING_GIT_INIT if path not in found]
-
-    assert not gone, f"{gone} no longer run git init directly: remove them from FILES_RUNNING_GIT_INIT"
 
 
 def test_the_list_is_sorted():
