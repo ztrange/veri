@@ -46,7 +46,7 @@ def main(argv):
         handle.write(record)
     put_back(tests)
     path = run_dir.ledger(".", argv[0])
-    if record.splitlines()[2] != "1":
+    if record.splitlines()[2] == "0":
         code = add_ledger_step.add(add_ledger_step.Request(path, "before", step, (early_code.step(step),)))
         if code:
             return code

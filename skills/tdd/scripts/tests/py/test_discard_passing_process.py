@@ -217,3 +217,18 @@ def test_6741_discard_passing_inserts_one_early_code_step_before_the_open_step_o
     assert inserted.startswith("- [ ] ")
     assert "a\N{NO-BREAK SPACE}widget is blue" in inserted
     assert "⟦" not in inserted
+
+
+@pytest.mark.process("git")
+def test_6741_discard_passing_retires_the_open_step_and_inserts_none_when_fails_at_base_gave_no_answer(run_tree):
+    (run_tree / ".tdd" / "fails-at-base.record").write_text("%s\ntests/test_new.py::test_added\n2\n" % STEP)
+    added = run_tree / "tests" / "test_new.py"
+    added.write_bytes(ADDED.encode())
+
+    ran = subprocess.run([str(SCRIPTS / "discard-passing.sh"), "12"], cwd=run_tree, capture_output=True, text=True)
+
+    assert ran.returncode == 0, ran.stdout + ran.stderr
+    assert (run_tree / ".tdd" / "issue-12.md").read_text() == (
+        "# Plan for #12\n\n- [x] %s ⟂ retired already holds\n" % STEP)
+    assert "early-code step inserted" not in ran.stdout.splitlines()
+    assert not added.exists()
