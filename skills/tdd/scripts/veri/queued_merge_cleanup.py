@@ -144,7 +144,7 @@ def cleanup(pid, merged):
     """Tag, delete the branch, remove the worktree, release the lock: every step runs, each failure is named."""
     worktree, branch = merged.worktree, merged.branch
     failed = []
-    clone = run_dir.main_tree(worktree)
+    clone = run_dir.main_tree(worktree, missing=None)
     spare = tempfile.mkdtemp(prefix="queued-merge-scripts-")
     scripts = os.path.join(spare, "scripts")
     for name in RELEASE_FILES:
@@ -154,11 +154,17 @@ def cleanup(pid, merged):
     common.delete_branch(failed, worktree, branch, common.network_git)
     common.delete_run_records(failed, worktree, branch, common.network_git)
     common.step(failed, common.Step("worktree remove", worktree), "worktree", "remove", worktree)
-    common.step(failed, common.Step("local branch delete", clone), "branch", "-D", branch)
+    if clone:
+        common.step(failed, common.Step("local branch delete", clone), "branch", "-D", branch)
+    else:
+        failed.append("local branch delete")
     if common.release(pid, scripts, clone):
         failed.append("release")
     shutil.rmtree(spare)
-    _fast_forward(failed, clone)
+    if clone:
+        _fast_forward(failed, clone)
+    else:
+        failed.append("fast-forward")
     if failed:
         common.say("merged, but cleanup failed: %s" % ", ".join(failed))
         return 2

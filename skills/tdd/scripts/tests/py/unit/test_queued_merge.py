@@ -2893,3 +2893,35 @@ def test_6313_the_merge_call_queued_merge_makes_is_noted_once_under_an_unchanged
     refusal = "%s did not read merged after the merge call exited 4; nothing tagged or cleaned up" % PR
     assert (merges, [c for c in calls if "pulls/7/merge" in c], refusal in err, code) == (
         [("PUT", "repos/{owner}/{repo}/pulls/{n}/merge", 4)], [merge], True, 4)
+
+
+def test_queued_merge_cleanup_in_a_worktree_with_no_main_working_tree_runs_the_other_steps_and_names_the_two_it_cannot_6698(
+        fake_processes, capsys, tmp_path):
+    from veri import queued_merge_cleanup
+
+    bare, worktree = tmp_path / "lib.git", tmp_path / "wt"
+    gitdir = bare / "worktrees" / "wt"
+    gitdir.mkdir(parents=True)
+    (gitdir / "commondir").write_text("../..\n")
+    worktree.mkdir()
+    (worktree / ".git").write_text("gitdir: %s\n" % gitdir)
+
+    def bare_world(answer):
+        def wrapped(line, **kwargs):
+            if line.endswith("worktree list --porcelain"):
+                return 0, "worktree %s\n" % bare, ""
+            return answer(line, **kwargs)
+        return fake_processes(wrapped)
+
+    calls = scenario(bare_world)
+    merged = queued_merge_cleanup.MergedPull(
+        {"merge_commit_sha": MERGE_SHA}, PR, "the capability", "", str(worktree), "feature")
+
+    code = queued_merge_cleanup.cleanup(PID, merged)
+
+    summary = [line.split("cleanup failed: ", 1)[1] for line in capsys.readouterr().err.splitlines()
+               if "cleanup failed: " in line]
+    ran = [first(calls, needle) is not None
+           for needle in (" tag -a ", "--delete feature", "worktree remove", "merge-lock.sh release")]
+    refused = [c for c in calls if "branch -D" in c or "--ff-only" in c]
+    assert (code, summary, ran, refused) == (2, ["local branch delete, fast-forward"], [True] * 4, [])
