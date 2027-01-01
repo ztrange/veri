@@ -46,3 +46,7 @@ not-done | no-progress | Leaky Scope: Move Statements into Function — move `SH
 - test-only | Magic Literal: Replace Magic Literal — in `test_script_help.py`, the fake module path `tmp_path / "scripts" / "veri" / "script_help.py"` is written out in most of the `_6809` cases
 not-done | no-progress | Leaky Scope: Move Statements into Function — `SHORT_LIMIT` in `skills/tdd/scripts/veri/script_help.py` is used only by `main`
 not-done | no-progress | Leaky Scope: Move Statements into Function — `USAGE` in `skills/tdd/scripts/veri/script_help.py` is used only by `main`
+### fix what verify-branch rejected: UNPINNED: the default output prints each kept sentence on its own line (`"\n".join` in `skills/tdd/scripts/veri/script_help.py` `main`) ⟦branch-repair⟧ ⟦criterion 1⟧
+- Leaky Scope: Move Statements into Function — move `USAGE` and `SHORT_LIMIT` in `skills/tdd/scripts/veri/script_help.py` into `main`, the only function that reads them (not applied: it is not duplication removal)
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_script_help.py`, extract a helper or fixture for the repeated setup that points `script_help.__file__` into `tmp_path`, writes `SCRIPTS.md`, runs the CLI and strips the closing line
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_script_help.py`, extract the repeated lines that locate the real `SCRIPTS.md` and slice one entry out of it

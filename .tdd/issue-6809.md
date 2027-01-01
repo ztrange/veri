@@ -28,7 +28,7 @@
 - [x] fix what verify-branch rejected: UNPINNED: the closing line says Whole entry before the --full command ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] delete the extra code of what verify-branch rejected: UNPINNED: the default output prints each kept sentence on its own line (`"\n".join` in `skills/tdd/scripts/veri/script_help.py` `main`) ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] `main` in `skills/tdd/scripts/veri/script_help.py` joins the kept sentences of the short form with one space in place of a newline, in both places it joins them, so that the next step builds the line breaks again test first; the closing line stays on a line of its own, no other behaviour changes, no test case changes and every existing case stays green ⟦diff-checked⟧ ⟦criterion 1⟧
-- [x] fix what verify-branch rejected: UNPINNED: the default output prints each kept sentence on its own line (`"\n".join` in `skills/tdd/scripts/veri/script_help.py` `main`) ⟦branch-repair⟧ ⟦criterion 1⟧ ⟂ refactor pending
+- [x] fix what verify-branch rejected: UNPINNED: the default output prints each kept sentence on its own line (`"\n".join` in `skills/tdd/scripts/veri/script_help.py` `main`) ⟦branch-repair⟧ ⟦criterion 1⟧
 
 ## Extra code this run removed
 
