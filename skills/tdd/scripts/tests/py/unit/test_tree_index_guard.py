@@ -144,6 +144,12 @@ def walkers(tree):
 
 @pytest.mark.tree_audit("every test file under skills/tdd/scripts/tests/py")
 def test_every_tree_audit_case_sweeping_all_test_files_uses_the_shared_index_2168(tests_py_index):
+    planted = ast.parse(
+        'import ast, pytest\n\n@pytest.mark.tree_audit("x")\ndef test_planted_walk(tests_py_index):\n'
+        '    return list(ast.walk(parsed))\n\n'
+        '@pytest.mark.tree_audit("x")\ndef test_planted_tree(tests_py_index):\n'
+        '    return [entry.tree.body for entry in tests_py_index]\n')
+    assert walkers(planted) == ["test_planted_walk", "test_planted_tree"]
     found = [f"{entry.path.name}::{name}" for entry in tests_py_index if entry.path.name != "conftest.py"
              for name in sweepers(entry.tree)]
     walking = [f"{entry.path.name}::{name}" for entry in tests_py_index if entry.path.name != "conftest.py"
