@@ -42,3 +42,13 @@ def test_ci_yml_gates_checkout_fetches_the_whole_history():
     ]
 
     assert checkouts == [["fetch-depth: 0"]]
+
+
+def test_ci_yml_gates_file_length_step_runs_only_on_a_pull_request():
+    conditions = [
+        [line.strip() for line in step if line.startswith("        if:")]
+        for step in gates_steps()
+        if any("file-length.sh" in line for line in step)
+    ]
+
+    assert conditions == [["if: github.event_name == 'pull_request'"]]
