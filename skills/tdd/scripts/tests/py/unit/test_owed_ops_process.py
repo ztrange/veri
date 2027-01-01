@@ -4,6 +4,7 @@ import json
 
 import pytest
 
+from gh_login import answer_user
 from repo_builder import commit_all, git, new_repo
 
 
@@ -37,7 +38,7 @@ def test_5494_the_drain_moves_origins_records_branch_to_the_run_ref_and_deletes_
     github, writes = module.github, []
     operation = "move refs/heads/veri-runs/77 refs/veri/runs/77"
     monkeypatch.setattr(github, "gh_issue_list", lambda *args: json.dumps([{"number": 77, "state": "OPEN"}]))
-    monkeypatch.setattr(importlib.import_module("veri.author_trust"), "authenticated_login", lambda: "veri-bot")
+    answer_user(monkeypatch)
     monkeypatch.setattr(github, "issue_comments", lambda number: [
         {"body": "veri-owed: %s\n" % operation, "user": {"login": "owner"}, "author_association": "OWNER"}
     ] + _posted_answers(writes))
@@ -79,7 +80,7 @@ def test_5567_the_drain_deletes_the_branch_of_a_closed_issue_whose_run_ref_is_go
     github, writes = module.github, []
     operation = "move refs/heads/veri-runs/77 refs/veri/runs/77"
     monkeypatch.setattr(github, "gh_issue_list", lambda *args: json.dumps([{"number": 77, "state": "CLOSED"}]))
-    monkeypatch.setattr(importlib.import_module("veri.author_trust"), "authenticated_login", lambda: "veri-bot")
+    answer_user(monkeypatch)
     monkeypatch.setattr(github, "issue_comments", lambda number: [
         {"body": "veri-owed: %s\n" % operation, "user": {"login": "owner"}, "author_association": "OWNER"}
     ] + _posted_answers(writes))
@@ -106,7 +107,7 @@ def test_5567_the_drain_of_a_closed_issue_whose_origin_holds_the_run_ref_pushes_
     github, writes = module.github, []
     operation = "move refs/heads/veri-runs/77 refs/veri/runs/77"
     monkeypatch.setattr(github, "gh_issue_list", lambda *args: json.dumps([{"number": 77, "state": "CLOSED"}]))
-    monkeypatch.setattr(importlib.import_module("veri.author_trust"), "authenticated_login", lambda: "veri-bot")
+    answer_user(monkeypatch)
     monkeypatch.setattr(github, "issue_comments", lambda number: [
         {"body": "veri-owed: %s\n" % operation, "user": {"login": "owner"}, "author_association": "OWNER"}
     ] + _posted_answers(writes))
