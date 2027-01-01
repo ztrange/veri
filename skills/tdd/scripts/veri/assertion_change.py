@@ -8,13 +8,11 @@ from case_identity import assertion_statements
 from case_reader import cut_cases, is_test_path
 from ledger import added_file
 
-DEVELOP = "develop"
-SINCE_RANGE = "%s..HEAD"
-
 
 def diff_names(wt, base, *flags):
     """The paths `git diff --name-only <flags> <base>..HEAD` names in <wt>, one per line, a quoted one unquoted."""
-    printed = fused.checked(DEVELOP, "git", "diff", "--name-only", *flags, SINCE_RANGE % base, cwd=wt)
+    stage, since_range = "develop", "%s..HEAD" % base
+    printed = fused.checked(stage, "git", "diff", "--name-only", *flags, since_range, cwd=wt)
     return "".join(unquoted(line) + "\n" for line in printed.splitlines())
 
 
