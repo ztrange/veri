@@ -2,6 +2,7 @@
 # discard-passing.sh — a plain step's PASSES test past verify-pin: a shim over veri/discard_passing.py.
 #
 # Usage:   discard-passing.sh <n>
-# Exit:    0 each changed test file is as HEAD holds it; 2 bad arguments (a usage line), or git refused
+# Exit:    0 each changed test file is as HEAD holds it and the open step is ticked retired; 2 bad arguments
+#          (a usage line), or git refused; else tick-ledger.sh's code for the tick
 . "$(dirname "$0")/lib/shim-python.sh"
 exec "$py" "$(dirname "$0")/veri/discard_passing.py" "$@"

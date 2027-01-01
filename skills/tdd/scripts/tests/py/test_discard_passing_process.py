@@ -1,4 +1,5 @@
 """Cases for discard-passing.sh that start the real entry point over a real repository."""
+import json
 import subprocess
 
 import pytest
@@ -49,3 +50,20 @@ def test_6739_discard_passing_puts_every_changed_test_file_back_as_head_holds_it
     assert ran.returncode == 0, ran.stdout + ran.stderr
     assert (changed.read_bytes() if changed.exists() else None) == held
     assert changed_outside_run_state(run_tree) == ""
+
+
+@pytest.mark.process("git")
+@pytest.mark.parametrize("still_added", [True, False], ids=["holds-the-added-test", "already-removed"])
+def test_6739_discard_passing_ticks_the_open_step_retired_with_the_verifiers_first_reason_line(run_tree, still_added):
+    if still_added:
+        (run_tree / "tests" / "test_new.py").write_bytes(ADDED.encode())
+    (run_tree / ".tdd" / "verify-pin.reason").write_text("\nthe widget is blue\na second line\n")
+
+    ran = subprocess.run([str(SCRIPTS / "discard-passing.sh"), "12"], cwd=run_tree, capture_output=True, text=True)
+
+    assert ran.returncode == 0, ran.stdout + ran.stderr
+    assert (run_tree / ".tdd" / "issue-12.md").read_text() == (
+        "# Plan for #12\n\n- [x] %s ⟂ retired already holds\n" % STEP)
+    events = (run_tree / ".tdd" / "events.jsonl").read_text().splitlines()
+    retired = [event for event in map(json.loads, events) if event["event"] == "already-holds-step"]
+    assert [event["reason"] for event in retired] == ["the widget is blue"]

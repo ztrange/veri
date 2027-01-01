@@ -368,6 +368,19 @@ def tick(ledger_path, matcher, *, cases=(), mark=Mark()):
     return 2
 
 
+def retire(ledger_path, matcher, reason_file):
+    """Tick the step `matcher` names ` ⟂ retired already holds` on `reason_file`, no case run; tick's codes."""
+    with open(reason_file) as handle:
+        mark = Mark(reason_file=reason_file, reason=first_reason(handle.read()))
+    text = ledger.read_ledger(ledger_path)
+    code, new = mark_step(text, matcher, mark)
+    if code:
+        return code
+    if ledger.rewrite_ledger(ledger_path, new) is not None:
+        return 2
+    return after_write(ledger_path, changed_line(text, new), mark)
+
+
 if __name__ == "__main__":
     import entry
     entry.run(main, sys.argv[1:])

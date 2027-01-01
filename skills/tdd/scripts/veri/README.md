@@ -1004,7 +1004,7 @@ The tests-frozen rule: recording and checking that a step's tests are not change
 - `tests_frozen_check_earlier`: its `check-earlier` command and the judgement of a frozen case.
 - `case_history`: the git history queries tests_frozen's record policy asks; it decides, this module only looks.
 - `holds-step.sh`: an already-holding step's gate: refuse a worktree that differs from the step's start, then run each named covering case.
-- `discard-passing.sh`: a plain step's `PASSES` test past verify-pin; `red-half.sh` calls it, and it puts each changed test file back as `HEAD` holds it.
+- `discard-passing.sh`: a plain step's `PASSES` test past verify-pin; `red-half.sh` calls it, and it puts each changed test file back as `HEAD` holds it, then ticks the open step retired.
 - `production-frozen.sh`: whether production code changed in a range.
 - `restore-production.sh`: restore production files changed against the frozen record.
 - `tick-ledger.sh`: tick a ledger step, re-recording the earlier steps' frozen cases.
@@ -1014,6 +1014,11 @@ The tests-frozen rule: recording and checking that a step's tests are not change
 - `later_owner`: which later open step of the ledger owns a behaviour, by criterion text or identifier.
 - `reroute_events`: the events-log readers `wrong-test-route.sh` routes on: a step's reroutes and green revises since the last resume.
 - `wrong_test_claims`: the claim lines of a report `wrong-test-route.sh` routes on, and its walk over the test files.
+
+## tick_ledger
+`tick-ledger.sh`'s tick, run in-process.
+- `run_case(case)`: run one test case through the repository's one-test-file command.
+- `retire(ledger_path, matcher, reason_file)`: tick the step `matcher` names ` ⟂ retired already holds` on the reason file's first line, no case run.
 
 ## case_history
 Every query runs in the current directory through `git.git`; a git failure becomes None, False or "" and only an unstartable git raises OSError.
