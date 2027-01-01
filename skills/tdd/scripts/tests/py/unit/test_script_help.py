@@ -252,7 +252,7 @@ def test_main_without_full_prints_each_kept_sentence_on_its_own_line_6809(
     demo, cut = [run_cli(script_help, [name])[1].removeprefix("- ").splitlines()[:-1] for name in ("demo.sh", "many.sh")]
 
     assert demo == ["`$S/demo.sh <n>` reads the ledger.", "A 2 means it died.", "Exit 0 is a pass."]
-    assert set(cut[1:]) - set(many) == set()
+    assert cut == ["`$S/many.sh` reads.", *many[26:]]
 
 
 def _sentences(entry):
