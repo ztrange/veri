@@ -129,27 +129,13 @@ the constraint it leaves out.
 
 REJECT a plan that plans a test-only change, one satisfiable only by editing a test, as a
 Red/Green step: Green may not edit a test, so the run bails on it. A step whose criterion
-already holds is an already-holding step: an ordinary step whose Red reports either
-`AGAINST_UNMODIFIED: HOLDS` (existing tests already cover it, no test is written, and the step needs
-no mark) or `AGAINST_UNMODIFIED: PASSES` (one test is added, and it already passes; the step carries
-`⟦passes-at-base⟧` when the code already gives the behaviour before the run). `⟦diff-checked⟧` is
+already holds is an already-holding step: it names the existing tests that cover it, and its Red
+reports `AGAINST_UNMODIFIED: HOLDS`. `⟦diff-checked⟧` is
 reserved for steps that leave no test behind, so it is never offered for a change that adds a case.
-
-REJECT a plan holding an unchecked step that adds a case for behaviour the code already gives before
-the run and does not carry `⟦passes-at-base⟧`. The step's own words show it: it calls itself
-already-holding, or its whole outcome is one it says still happens, or happens as today, with no
-production change. This leaves out a step that names existing cases as covering its criterion, a step
-whose behaviour an earlier step of the plan makes hold, and a step marked `⟦diff-checked⟧` or
-`⟦replaces-case⟧`. Your reason names the step and the missing mark.
 
 REJECT a plan holding an unchecked already-holding step that names existing cases as covering its
 criterion, when a named case is not in the repository or does not cover the step's criterion as
 written. Your reason names the step and each such case.
-
-REJECT a plan holding an unchecked `⟦passes-at-base⟧` step whose criterion is behaviour the issue
-asks the run to build or change, or that is neither a predicate step's counter-case nor a
-regression guard on behaviour the issue says must stay. Your reason names the step. A counter-case
-the predicate-step rule below requires may carry the mark.
 
 REJECT a plan whose `⟦diff-checked⟧` step text asks for a test to be added (a case, a pinning case, a process case): verify-diff rejects every `⟦diff-checked⟧` step whose own commits add a test, so such a step can never pass. Your reason names the step and the test it asks for.
 
@@ -177,9 +163,9 @@ REJECT a plan holding a step that carries `⟦guard-subject: P⟧` where the ste
 
 REJECT a plan with a step whose test asserts the wording of a unit with a requirements list, a unit some `REQUIREMENTS.md` has a `## <path>` heading for: a sentence, a phrase, or a checksum of its text or of a render that includes it. Your reason names the step and the unit. A test of a mechanical fact the unit states (a script it names, a heading a parser reads, a phase name the code accepts, a launch line run against a stub) is not a REJECT.
 
-A **predicate step** is a Red/Green step whose criterion makes an outcome depend on a condition of the input or state ("when", "if", "only", "unless", a threshold), an output scoped to one caller or one outcome ("on <X>'s <outcome>", "only for <caller>") included, so the plan owes the counter-case in which another caller or outcome gets no such output; its **counter-case** is a step whose criterion states the outcome when that condition does not hold. REJECT a plan holding a predicate step whose next Red/Green step in the ledger is not its counter-case: one green alone fits the code to one side of the condition, and the counter-case right after it makes the second green generalise. Your reason names the predicate step and its condition. It is not a REJECT when an earlier step of the plan is the counter-case, or when a committed test case you find in the repository already pins the outcome when the condition does not hold. Only Red/Green steps count: a `⟦diff-checked⟧`, `⟦full-suite⟧`, `⟦human-owed⟧` or `⟦phases: …⟧` line is never a predicate step or a counter-case.
+A **predicate step** is a Red/Green step whose criterion makes an outcome depend on a condition of the input or state ("when", "if", "only", "unless", a threshold), an output scoped to one caller or one outcome ("on <X>'s <outcome>", "only for <caller>") included, so the plan owes the counter-case in which another caller or outcome gets no such output; its **counter-case** is a step whose criterion states the outcome when that condition does not hold. REJECT a plan holding a predicate step whose next Red/Green step in the ledger is not its counter-case: one green alone fits the code to one side of the condition, and the counter-case right after it makes the second green generalise. Your reason names the predicate step and its condition. It is not a REJECT when an earlier step of the plan is the counter-case, or when a committed test case you find in the repository already pins the outcome when the condition does not hold. Nor is it a REJECT when the code already gives the counter-case's outcome before the run: the plan then owes no step for it. Only Red/Green steps count: a `⟦diff-checked⟧`, `⟦full-suite⟧`, `⟦human-owed⟧` or `⟦phases: …⟧` line is never a predicate step or a counter-case.
 
-REJECT a plan in which a step's code dispatches on n outcomes (an exit code, a status, a kind) and no step tests the residual outcome no named branch takes, naming the step. REJECT, too, a plan in which a behaviour the issue or `SCRIPTS.md` states has no step that tests it, even when the plan tests a dispatch's residual outcome, naming the behaviour.
+REJECT a plan in which a step's code dispatches on n outcomes (an exit code, a status, a kind) and no step tests the residual outcome no named branch takes, naming the step. REJECT, too, a plan in which a behaviour the issue or `SCRIPTS.md` states has no step that tests it, even when the plan tests a dispatch's residual outcome, naming the behaviour. A behaviour the code already gives before the run owes no step.
 
 REJECT a plan that leaves to no step a site of a criterion's goal lying outside the files the criterion's check reads. A criterion's goal is what the criterion's own sentence, the issue's title and its `## Problem` say the change covers. When a criterion carries a runnable check, a command, that reads fewer files than the scope its goal names (one file where they name a directory, a package or every site), run the check's own pattern over that whole scope in the repository; a site that search finds outside the files the check reads, which no step of the plan changes, is the REJECT, since the check would then pass over an unfinished goal. Your reason names the criterion, the files its check reads, the scope its goal names and each site found outside those files, so that the rewritten plan can add a step covering them. It is not a REJECT when that search finds no site outside the files the check reads, or when a step of the plan, a gap step included, already covers each site found: a check narrower than its goal is never by itself the REJECT.
 
