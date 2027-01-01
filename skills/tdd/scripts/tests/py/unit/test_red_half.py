@@ -950,3 +950,18 @@ def test_6735_a_needs_value_report_stops_it_naming_the_value_and_why_with_no_ver
 
     assert (code, out.splitlines()[-1]) == (1, "stopped at 2 " + line), err
     assert fake.launched() == ["develop-red"]
+
+
+def test_6735_a_needs_value_line_wins_over_a_holds_or_passes_answer_in_the_same_report(red):
+    line = "NEEDS_VALUE: the release date of v2 | the repository does not hold it"
+    (red.wt / "tests").mkdir()
+    (red.wt / "tests" / "test_b.py").write_text("def test_two():\n    pass\n")
+    answers = ("AGAINST_UNMODIFIED: HOLDS\nCOVERING_TESTS: tests/test_b.py::test_two\n",
+               "TEST_PATH: tests/test_a.py\nTARGET_TEST: test_x\nAGAINST_UNMODIFIED: PASSES\n")
+
+    stops = []
+    for answer in answers:
+        code, out, err, fake = red(fake=Fake({("git", "ls-files"): (0, HOLDS_TRACKED)}, report=answer + line + "\n"))
+        stops.append((code, out.splitlines()[-1], fake.launched()))
+
+    assert stops == [(1, "stopped at 2 " + line, ["develop-red"])] * 2
