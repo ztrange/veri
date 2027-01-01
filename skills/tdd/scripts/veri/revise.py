@@ -108,7 +108,7 @@ def reverified(ctx, at):
         raise fused.Stop("5", "wait-leaf.sh %s exit %d" % (at, code), code)
     if code == 0 and revise_verdict.recorded(ctx, at):
         return True
-    if code == 1 and at == "verdict-pin":
+    if code == 1 and at == red_half.VERDICT_PIN:
         red_half.carry_pin_reason(wt)
     if code == 1 and values["phase"] == "green":
         try:
