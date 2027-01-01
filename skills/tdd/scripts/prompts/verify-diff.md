@@ -30,6 +30,13 @@ or changes that states a behaviour no file at `HEAD` shows. When that diff chang
 behaviour, search for the doc sites that name it, re-read each one, and REJECT, naming it,
 one the change left false. Either REJECT applies even when the step's criterion is met.
 
+A value that must be true of the outside world (a version, a hash, a checksum, a release date,
+an outside address) is checked against the repository, the issue or its real source. REJECT a
+change holding such a value when one of these contradicts it, or when its real source shows no
+such value, and name the value in your reason, even when the step's criterion is met. A source
+you cannot reach is no reason to REJECT: name the value in your reason as unchecked. Made-up
+sample data is not such a value.
+
 {{LINT_REPAIR}}PASS if the diff satisfies the step's criterion. REJECT, naming where the diff falls short,
 otherwise. REJECT, too, if the fast command or those test files are red. REJECT, too,
 if the step's own commits add a test — those in
