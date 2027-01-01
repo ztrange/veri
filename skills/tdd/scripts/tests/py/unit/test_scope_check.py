@@ -969,3 +969,22 @@ def test_6328_a_region_with_five_replacement_steps_passes_with_a_legacy_heading_
 
     assert (code, out, PARSE_REGION in err) == (expected_code, "", refused)
     assert refused or err == ""
+
+
+@pytest.mark.parametrize("removed", ["expand", "beside", "cover-new"])
+def test_6742_a_step_listing_a_removed_phase_is_refused_with_exit_1_naming_the_phase_and_the_step_and_no_plan_event(
+    tmp_path, run_cli, scope_check, removed
+):
+    tdd = tmp_path / ".tdd"
+    tdd.mkdir()
+    step = f"move load() to its new signature ⟦phases: migrate, {removed}, contract-b⟧ ⟦criterion 2⟧"
+    ledger = tdd / "issue-6742.md"
+    ledger.write_text(f"- [ ] fine step ⟦criterion 1⟧\n- [ ] {step}\n", encoding="utf-8")
+
+    code, _, err = run_cli(scope_check, [str(ledger), str(tmp_path)])
+
+    assert code == 1
+    assert err.startswith("scope-check.sh: ") and err.count("\n") == 1
+    assert step in err
+    assert removed in err.replace(step, "")
+    assert not (tdd / "events.jsonl").exists()
