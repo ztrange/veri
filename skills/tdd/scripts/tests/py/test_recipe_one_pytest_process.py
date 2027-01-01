@@ -1,7 +1,6 @@
 """Medium case for the Makefile's test and unit targets: make started for real over a planted tests tree."""
 import os
 import pathlib
-import shlex
 import shutil
 import subprocess
 import sys
@@ -532,11 +531,18 @@ def names_env(log):
     return env
 
 
+def shell_words(text):
+    """The words a real shell, with no variable set, expands <text> to."""
+    ran = subprocess.run(["/bin/sh", "-c", "for e in %s; do printf '%%s\\n' \"$e\"; done" % text], env={},
+                         stdin=subprocess.DEVNULL, capture_output=True, text=True, check=True)
+    return ran.stdout.splitlines()
+
+
 def handed_on(printed):
-    """(names on the pytest_leg.py line, names in the refusal loop) of a recipe `make -n` printed."""
+    """(names on the pytest_leg.py line, names in the refusal loop) of a recipe `make -n` printed, as a shell reads them."""
     leg = printed.split("tests/leg/pytest_leg.py ", 1)[1].split(" < /dev/null", 1)[0]
     loop = printed.partition("for e in ")[2].partition("; do printf")[0]
-    return [word for word in shlex.split(leg) if ".py" in word], shlex.split(loop)
+    return [word for word in shell_words(leg) if ".py" in word], shell_words(loop)
 
 
 @pytest.mark.timeout(60)
