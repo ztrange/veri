@@ -11,6 +11,7 @@ import event
 import git
 import owed_ops
 import queued_merge_common as common
+import run_dir
 import stack_tag
 import tunables
 import version_tag
@@ -143,8 +144,7 @@ def cleanup(pid, merged):
     """Tag, delete the branch, remove the worktree, release the lock: every step runs, each failure is named."""
     worktree, branch = merged.worktree, merged.branch
     failed = []
-    clone = os.path.dirname(
-        common.git(worktree, "rev-parse", "--path-format=absolute", "--git-common-dir").stdout.strip())
+    clone = run_dir.main_tree(worktree)
     spare = tempfile.mkdtemp(prefix="queued-merge-scripts-")
     scripts = os.path.join(spare, "scripts")
     for name in RELEASE_FILES:

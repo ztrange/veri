@@ -11,8 +11,9 @@ from pathlib import Path
 
 import pytest
 
-from repo_builder import git
+from repo_builder import commit_all, git
 from stub_script import write_stub
+from test_run_dir_process import separate_git_dir, submodule
 
 SCRIPTS = Path(__file__).resolve().parents[2]
 
@@ -182,6 +183,7 @@ FAKE_GH_MERGING = FAKE_GH_GREEN.replace("#!/bin/sh\n", '#!/bin/sh\necho "gh $*" 
 FAKE_GIT_LOGGING = """#!/bin/sh
 echo "git $*" >> "$CALL_LOG"
 case "$*" in
+  *"worktree list"*) exec "$REAL_GIT" "$@" ;;
   *"rev-parse --verify refs/remotes/origin/"*) echo 1111111; exit 0 ;;
   *"rev-parse --verify HEAD"*) echo abc1234abc1234abc1234abc1234abc1234abcde; exit 0 ;;
   *"diff --name-only origin/main...HEAD"*) exit 0 ;;
@@ -307,7 +309,7 @@ def test_queued_merge_whose_pr_is_not_merged_afterwards_exits_1_and_leaves_the_m
 FAKE_GIT_TAGGING = """#!/bin/sh
 echo "git $*" >> "$CALL_LOG"
 case "$*" in
-  *"tag --sort"*|*"tag -l"*|*"tag --list"*) exec "$REAL_GIT" "$@" ;;
+  *"tag --sort"*|*"tag -l"*|*"tag --list"*|*"worktree list"*) exec "$REAL_GIT" "$@" ;;
 esac
 case "$*" in
   *"rev-parse --verify refs/remotes/origin/"*) echo 1111111; exit 0 ;;
@@ -1070,3 +1072,33 @@ def test_queued_merge_whose_fast_forward_replaces_metrics_writes_the_metrics_fil
     about_metrics = [line for line in (run.stdout + run.stderr).splitlines() if "metrics" in line]
     assert (run.returncode, git(clone, "rev-parse", "HEAD"), about_metrics, merge_stage.get("ok")) == (
         0, moved, [], 1), run.stderr
+
+
+@pytest.mark.process("queued-merge.sh as a /bin/sh shim in a submodule or --separate-git-dir checkout made by real git, with gh planted on PATH")
+@pytest.mark.parametrize("make_checkout", [submodule, separate_git_dir], ids=["submodule", "separate-git-dir"])
+def test_queued_merge_cleans_up_in_a_checkout_whose_git_folder_is_elsewhere_6698(tmp_path, make_checkout):
+    tmp_path = tmp_path.resolve()
+    checkout = make_checkout(tmp_path)
+    exclude = Path(git(checkout, "rev-parse", "--path-format=absolute", "--git-path", "info/exclude"))
+    exclude.parent.mkdir(parents=True, exist_ok=True)
+    exclude.write_text(".tdd/\n")
+    worktree = checkout / ".tdd" / "wt" / "12"
+    git(checkout, "worktree", "add", "-q", "-b", "tdd/12-slug", str(worktree))
+    commit_all(worktree, "feature work", f__txt="feature\n")
+    git(worktree, "push", "-q", "-u", "origin", "tdd/12-slug")
+    upstream = commit_all(tmp_path / "source", "merged upstream", allow_empty=True)
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    plant(bin_dir, "gh", FAKE_GH_WITH_BODY)
+    env = {**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", "REAL_GIT": shutil.which("git"),
+           "WORKTREE": str(worktree), "CALL_LOG": str(tmp_path / "calls.log"), "PR_BODY": "Closes #12",
+           "VERI_HOME": str(tmp_path / "home"), "CLAUDE_CODE_REMOTE": "",
+           "VERI_MERGE_LOCK_POLL": "0.05", "VERI_POLL": "0", "GIT_CONFIG_GLOBAL": os.devnull,
+           "GIT_AUTHOR_NAME": "veri", "GIT_AUTHOR_EMAIL": "veri@example.test",
+           "GIT_COMMITTER_NAME": "veri", "GIT_COMMITTER_EMAIL": "veri@example.test"}
+
+    run = subprocess.run(["/bin/sh", str(SCRIPTS / "queued-merge.sh"), "https://github.com/o/r/pull/7", str(worktree), "tdd/12-slug", "-"],
+                         cwd=checkout, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
+
+    assert (run.returncode, worktree.exists(), git(checkout, "branch", "--list", "tdd/12-slug"),
+            git(checkout, "rev-parse", "main") == upstream) == (0, False, "", True), run.stderr
