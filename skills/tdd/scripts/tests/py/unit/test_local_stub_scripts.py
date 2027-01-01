@@ -8,9 +8,9 @@ import pytest
 from stub_script import holds_an_inline_stub
 
 # The test files (paths under tests/py, sorted, ONE per line) that still hold a string literal starting `#!/bin/sh`.
-# Migrate a file's stubs to stub_script.write_stub(path, body) and delete its line: a listed file that no longer holds
-# one fails the second case below. Entries may be removed, NEVER added; a file not listed that holds one fails the
-# first. One line per file keeps parallel migrations from conflicting.
+# Migrate a file's stubs to stub_script.write_stub(path, body) and delete its line: unit/test_shared_test_file_rules.py
+# fails on a listed file that no longer holds one. Entries may be removed, NEVER added; it also fails on a file not
+# listed that holds one. One line per file keeps parallel migrations from conflicting.
 FILES_WITH_AN_INLINE_STUB = {
     "test_add_ledger_step_process.py": "inline stubs, not yet on write_stub",
     "test_bash_version_guard_process.py": "inline stubs, not yet on write_stub",
@@ -100,20 +100,3 @@ def test_the_list_is_sorted():
 ], ids=["literal", "f-string", "comment", "mid-string", "bash"])
 def test_4052_a_string_literal_starting_the_sh_header_counts_and_a_comment_or_another_header_does_not(source, holds):
     assert holds_an_inline_stub(source) is holds
-
-
-@pytest.mark.tree_audit("skills/tdd/scripts/tests/py")
-def test_4052_no_test_file_outside_the_list_holds_an_inline_stub(tests_py_index):
-    unlisted = [path for path in _files_holding_an_inline_stub(tests_py_index) if path not in FILES_WITH_AN_INLINE_STUB]
-
-    assert not unlisted, (
-        f"{unlisted} write their own #!/bin/sh stub: use stub_script.write_stub(path, body) instead. "
-        f"FILES_WITH_AN_INLINE_STUB only shrinks, never add to it")
-
-
-@pytest.mark.tree_audit("skills/tdd/scripts/tests/py")
-def test_4052_a_listed_file_that_no_longer_holds_an_inline_stub_is_removed_from_the_list(tests_py_index):
-    found = _files_holding_an_inline_stub(tests_py_index)
-    gone = [path for path in FILES_WITH_AN_INLINE_STUB if path not in found]
-
-    assert not gone, f"{gone} no longer hold an inline #!/bin/sh stub: remove them from FILES_WITH_AN_INLINE_STUB"
