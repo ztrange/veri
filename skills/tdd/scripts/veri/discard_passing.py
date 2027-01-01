@@ -1,5 +1,6 @@
 """discard-passing.sh: put each changed test file back as HEAD holds it, retire the open step, commit the ledger."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import os
 import sys
 
 import add_ledger_step
@@ -49,6 +50,7 @@ def main(argv):
     inserted = any(item.group(2).startswith(early_code.step(step))
                    for item in ledger.ledger_items(ledger.read_ledger(path)))
     if record.splitlines()[2] == "0" and not inserted:
+        os.remove(DISCARDED % argv[0])
         code = add_ledger_step.add(add_ledger_step.Request(path, "before", step, (early_code.step(step),)))
         if code:
             return code
