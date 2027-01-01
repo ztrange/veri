@@ -26,6 +26,7 @@
 - [x] delete the extra code of what verify-branch rejected: UNPINNED: an exit word inside a code span makes a sentence state an exit code; UNPINNED: non-zero in a sentence with no exit word states no exit code; UNPINNED: the closing line says Whole entry before the --full command; UNPINNED: the kept sentences are joined by one space ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] fix what verify-branch rejected: UNPINNED: an exit word inside a code span makes a sentence state an exit code ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] fix what verify-branch rejected: UNPINNED: the closing line says Whole entry before the --full command ⟦branch-repair⟧ ⟦criterion 1⟧
+- [ ] delete the extra code of what verify-branch rejected: UNPINNED: the default output prints each kept sentence on its own line (`"\n".join` in `skills/tdd/scripts/veri/script_help.py` `main`) ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 
 ## Extra code this run removed
 
