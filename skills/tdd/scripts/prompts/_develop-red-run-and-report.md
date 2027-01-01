@@ -40,6 +40,17 @@
 
 ### Report (last lines of your output)
 
+A value that must be true of the outside world (a version, a hash, a checksum, a release date,
+an outside address) is taken from the repository, the issue or its real source, never invented,
+and your report says where it came from. Made-up sample data is not such a value.
+
+If you cannot find such a value, leave the tree as you found it and report this one line in
+place of the report lines below:
+
+NEEDS_VALUE: <value> | <why>
+
+Otherwise the report lines are:
+
 TEST_PATH: <path of the test file, or NONE on UNTESTABLE>
 TARGET_TEST: <the exact case name string you used, or NONE on UNTESTABLE>
 AGAINST_UNMODIFIED: FAILS | PASSES | HOLDS | UNTESTABLE
@@ -54,3 +65,4 @@ SETUP: <n> | <what> — <n> the number of stubs, fakes, spies and fixtures the c
 On `HOLDS` leave out the `TEST_PATH:` and `FAIL_OUTPUT:` lines: no test file was written and none failed.
 
 REPORT-FORMAT red | keys TEST_PATH: TARGET_TEST: AGAINST_UNMODIFIED: COVERING_TESTS:? WHY: FAIL_OUTPUT: PREDICTED_FAILURE: PREDICTION: PREDICTION_NOTE: SETUP:? | suite exempt: a red step's test is meant to fail
+REPORT-FORMAT red-needs-value | keys NEEDS_VALUE: | suite exempt: the leaf leaves the tree as it found it and owes no suite run
