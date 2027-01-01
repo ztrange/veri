@@ -850,3 +850,12 @@ def test_6119_the_reroute_events_case_of_wrong_test_routes_red_answer_reads_back
     cases = importlib.import_module("veri.green_half").rerouted_cases(str(reroute.wt), STEP)
 
     assert (route_code, code, cases) == (0, 3, ["src/b.test.ts::" + title]), route_err + out + err
+
+
+def test_a_rerouted_red_reporting_needs_value_stops_with_exit_1_naming_the_line_launching_no_verify_red(reroute):
+    reroute(answers={**ROUTE_RED, ("wait-leaf.sh", "develop-red-contradicted"): (3, "")})
+    needs = "NEEDS_VALUE: the sha256 of tool 1.4 | the release page is unreachable"
+    code, out, err, fake = reroute(files={"develop-red-contradicted.out": "I changed nothing.\n%s\n" % needs})
+
+    assert (code, out.splitlines()[-1]) == (1, "stopped at leaf " + needs), out + err
+    assert (fake.launched(), fake.all("tests-frozen.sh")) == ([], [])
