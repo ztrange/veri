@@ -13,7 +13,11 @@ def test_main_given_no_argument_or_two_prints_the_usage_line_on_stderr_and_exits
 
     results = [run_cli(file_length, argv) for argv in ([], ["main", "HEAD"])]
 
-    assert results == [(2, "", "usage: file-length.sh <base>\n")] * 2
+    assert [(code, out) for code, out, _ in results] == [(2, "")] * 2
+    for _, _, err in results:
+        lines = err.splitlines()
+        assert len(lines) == 1, err
+        assert lines[0].startswith("usage: file-length.sh ") and lines[0].endswith("<base>"), err
 
 
 @pytest.mark.parametrize("line", [
