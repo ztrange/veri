@@ -140,6 +140,14 @@ def _fast_forward(failed, clone):
                     "pull", "--ff-only", ".", "origin/main")
 
 
+def remove_worktree_and_branch(failed, worktree, clone, branch):
+    common.step(failed, common.Step("worktree remove", worktree), "worktree", "remove", worktree)
+    if clone:
+        common.step(failed, common.Step("local branch delete", clone), "branch", "-D", branch)
+    else:
+        failed.append("local branch delete")
+
+
 def cleanup(pid, merged):
     """Tag, delete the branch, remove the worktree, release the lock: every step runs, each failure is named."""
     worktree, branch = merged.worktree, merged.branch
@@ -153,11 +161,7 @@ def cleanup(pid, merged):
     _tag_and_record(failed, merged)
     common.delete_branch(failed, worktree, branch, common.network_git)
     common.delete_run_records(failed, worktree, branch, common.network_git)
-    common.step(failed, common.Step("worktree remove", worktree), "worktree", "remove", worktree)
-    if clone:
-        common.step(failed, common.Step("local branch delete", clone), "branch", "-D", branch)
-    else:
-        failed.append("local branch delete")
+    remove_worktree_and_branch(failed, worktree, clone, branch)
     if common.release(pid, scripts, clone):
         failed.append("release")
     shutil.rmtree(spare)

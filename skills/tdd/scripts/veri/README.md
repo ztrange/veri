@@ -1328,6 +1328,11 @@ The content and tip checks both of `queued_merge`'s joins share.
 - `changed(worktree, checked)`: `None` when HEAD is still `checked` and nothing is uncommitted, else what changed.
 - `stack_red(worktree)`: `(exit code, stdout)` of `stack-red.sh` run there.
 
+## queued_merge_cleanup
+`queued_merge`'s tag cut and cleanup after the online merge.
+- `cleanup(pid, merged)`, `merged` a `MergedPull(pull, pr, message, assigned, worktree, branch)`: tags, deletes the branch and run records, removes the worktree, releases the lock; 0, or 2 naming each step that failed. `RELEASE_FILES`: the scripts copied aside to release the lock once the worktree is gone.
+- `remove_worktree_and_branch(failed, worktree, clone, branch)`: removes `worktree`, then deletes `branch` in `clone`, each failure appended to `failed`; a `None` `clone` records `local branch delete` failed. `queued_merge_join` calls it after a join.
+
 ## queued_merge_common
 The git and process helpers `queued_merge`'s jobs share; each takes the worktree, or the merge lock holder's `pid`, it acts on.
 - `start(call, *args)`, `call` a `Script(name, scripts=SCRIPTS, cwd=None, capture=False)`: runs the sibling script `name`, the `CompletedProcess`, exit 2 when it cannot be started; `script(name, *args, scripts=SCRIPTS, cwd=None)`: its exit code. `SCRIPTS`: the scripts directory this module runs from.
