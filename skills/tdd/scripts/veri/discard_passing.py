@@ -13,6 +13,15 @@ import tick_ledger
 USAGE = "usage: discard-passing.sh <n>"
 
 
+def put_back(names):
+    for name in names:
+        if git.ok("cat-file", "-e", "HEAD:" + name):
+            git.out("checkout", "HEAD", name)
+        else:
+            git.out("reset", name)
+            git.out("clean", "-fq", name)
+
+
 def main(argv):
     if len(argv) != 1 or not argv[0].isdigit():
         return entry.refuse(usage=USAGE)
@@ -32,12 +41,7 @@ def main(argv):
         return 1
     with open(".tdd/issue-%s-discarded" % argv[0], "w") as handle:
         handle.write(record)
-    for name in tests:
-        if git.ok("cat-file", "-e", "HEAD:" + name):
-            git.out("checkout", "HEAD", name)
-        else:
-            git.out("reset", name)
-            git.out("clean", "-fq", name)
+    put_back(tests)
     skipped = verdict == "skipped"
     path = run_dir.ledger(".", argv[0])
     code = tick_ledger.retire(path, step, ".tdd/verify-pin.reason",
