@@ -5,7 +5,10 @@ import os
 import tempfile
 
 import pytest
-from test_conductor_launch import hub, launch_run, launching, main_tree, signals_restored  # noqa: F401
+import test_conductor_launch as launches
+
+hub, launch_run, launching = launches.hub, launches.launch_run, launches.launching
+main_tree, signals_restored = launches.main_tree, launches.signals_restored
 
 
 def handed_to_claude(name, into):
