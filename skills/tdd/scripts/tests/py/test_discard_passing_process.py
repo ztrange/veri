@@ -170,3 +170,18 @@ def test_6739_discard_passing_discards_nothing_without_the_open_steps_fails_at_b
     assert added.read_bytes() == ADDED.encode()
     assert (run_tree / ".tdd" / "issue-12.md").read_bytes() == ledger
     assert repo_builder.git(run_tree, "rev-parse", "HEAD") == head
+
+
+@pytest.mark.process("git")
+def test_6739_discard_passing_names_the_discarded_test_before_putting_a_test_file_back(run_tree):
+    changed = run_tree / "tests" / "test_widget.py"
+    changed.write_bytes((KEPT + ADDED).encode())
+    (run_tree / ".git" / "index.lock").write_bytes(b"")
+
+    ran = subprocess.run([str(SCRIPTS / "discard-passing.sh"), "12"], cwd=run_tree, capture_output=True, text=True)
+
+    assert ran.returncode != 0, ran.stdout + ran.stderr
+    assert changed.read_bytes() == (KEPT + ADDED).encode()
+    discarded = run_tree / ".tdd" / "issue-12-discarded"
+    assert discarded.exists(), ran.stdout + ran.stderr
+    assert discarded.read_text() == "%s\ntests/test_new.py::test_added\n1\n" % STEP

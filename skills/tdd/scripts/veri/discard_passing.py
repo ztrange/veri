@@ -22,13 +22,16 @@ def main(argv):
         return 2
     step = fused_step.first_step(".", argv[0], ledger.handed_out)
     with open(".tdd/fails-at-base.record") as handle:
-        if handle.readline().rstrip("\n") != step:
-            return 2
+        record = handle.read()
+    if record.partition("\n")[0] != step:
+        return 2
     tests = case_history.changed_test_files()
     stray = [name for name in case_history.changed_files() if name not in tests and not name.startswith(".tdd/")]
     if stray:
         entry.refuse(*stray, prefix="discard-passing.sh: changed and no test file: ")
         return 1
+    with open(".tdd/issue-%s-discarded" % argv[0], "w") as handle:
+        handle.write(record)
     for name in tests:
         if git.ok("cat-file", "-e", "HEAD:" + name):
             git.out("checkout", "HEAD", name)
