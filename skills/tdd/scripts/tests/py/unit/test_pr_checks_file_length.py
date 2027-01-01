@@ -1,4 +1,5 @@
 """In-process cases for pr-checks.sh's file-length stop (veri/pr_checks.py)."""
+import pytest
 import test_pr_checks
 
 checks = test_pr_checks.checks
@@ -37,3 +38,22 @@ def test_6767_the_ledger_s_existing_file_steps_open_or_ticked_count_toward_the_t
     code, out, err, _ = checks(answers={("file-length.sh", None): (1, printed)}, ledger=ledger)
 
     assert (code, out.splitlines()[-1]) == (1, "stopped at file-length src/b.py 700 400 reach 600"), out + err
+
+
+@pytest.mark.parametrize("text, named_again", [
+    ("split src/calc.py, reach 400", False),
+    ("split src/calc.py: reach 400", False),
+    ("split src/calc.py. It has to reach 400", False),
+    ("reach 400 by splitting src/calc.py.", False),
+    ("split src/calc.pyi, reach 400", True),
+    ("split src/calc.py.orig, reach 400", True),
+    ("split lib/src/calc.py, reach 400", True),
+])
+def test_6767_a_file_length_step_names_a_file_by_its_whole_path_without_backticks(checks, text, named_again):
+    ledger = test_pr_checks.LEDGER + "- [ ] %s ⟦file-length⟧ ⟦diff-checked⟧\n" % text
+    asked = "src/calc.py 900 400 reach 400"
+    other = "calc.py 450 400 reach 400"
+    code, out, err, _ = checks(answers={("file-length.sh", None): (1, asked + "\n" + other + "\n")}, ledger=ledger)
+
+    named = [asked, other] if named_again else [other]
+    assert (code, out.splitlines()[-1]) == (1, "stopped at file-length " + " || ".join(named)), out + err
