@@ -78,6 +78,17 @@ The conductor lands that refactoring as a step of its own, then starts this step
 
 ### Report (last lines of your output)
 
+A value that must be true of the outside world (a version, a hash, a checksum, a release date,
+an outside address) is taken from the repository, the issue or its real source, never invented,
+and your report says where it came from. Made-up sample data is not such a value.
+
+If you cannot find such a value, leave the tree as you found it and report this one line in
+place of the report lines below:
+
+NEEDS_VALUE: <value> | <why>
+
+Otherwise the report lines are:
+
 IMPL_PATH: <comma-separated paths of the production files you created or changed>
 SUITE: GREEN | RED — <the final summary line of that run>
 
@@ -110,6 +121,8 @@ SUPERSEDED: <the older case's name, written out in full as its test file spells 
 A case the step's change does not supersede is a `WRONG_TEST:` line, never a `SUPERSEDED:` one.
 
 REPORT-FORMAT green | keys IMPL_PATH: SUITE: | suite required
+
+REPORT-FORMAT green-needs-value | keys NEEDS_VALUE: | suite exempt: the leaf leaves the tree as it found it and owes no suite run
 
 REPORT-FORMAT green-split | keys SPLIT: | suite exempt: a too-big step changes no code and runs no suite
 
