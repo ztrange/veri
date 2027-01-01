@@ -68,3 +68,11 @@ def test_seam_settle_sh_prints_its_entry_then_the_seam_contract_table_4342(run_c
     assert (code, entry.startswith("- `$S/seam-settle.sh <n> <stage> key=value…`")) == (0, True)
     assert table == ("Seam contracts (stage: the keys seam-settle.sh takes for it):\n"
                      "red-half: test_path target_test\ngreen-half: test_path\nrefactor-half: (none)\n")
+
+
+def test_seam_settle_sh_without_full_ends_its_output_with_the_seam_contract_table_6809(run_cli, script_help):
+    code, out, err = run_cli(script_help, ["seam-settle.sh"])
+
+    table = ("\n\nSeam contracts (stage: the keys seam-settle.sh takes for it):\n"
+             "red-half: test_path target_test\ngreen-half: test_path\nrefactor-half: (none)\n")
+    assert (code, out[-len(table):]) == (0, table)
