@@ -19,3 +19,4 @@
 - test-only | Duplicated Code: Extract Function — in the same test file, share the splitting of output into body and closing line, and the normalising of the body, which several cases repeat
 taken | Leaky Scope: Move Statements into Function — `USAGE` in `script_help.py` is used only by `main`
 not-done | transform-rejected | Leaky Scope: Move Statements into Function — `USAGE` in `script_help.py` is used only by `main`
+not-done | no-progress | Leaky Scope: Move Statements into Function — `SHORT_LIMIT` in `skills/tdd/scripts/veri/script_help.py` is used by `main` only
