@@ -24,6 +24,7 @@ LINT = "lint"
 SEPARATOR = " | "
 EXIT = " exit %d"
 LEDGER = run_dir.ledger("", "%s")
+TAIL_FIELDS = 4
 DETACH = fused.script("detach-command.sh")
 DETECT = fused.script("detect-test-command.sh")
 
@@ -230,7 +231,7 @@ def file_length(branch):
             (existing if line.split(" ")[-2] == "reach" else new).append(line)
         steps = [step for step in said(branch.wt, LEDGER % branch.n).splitlines() if has_kind(step, "⟦file-length⟧")]
         unstepped = [line for line in existing
-                     if not any("`%s`" % line.rsplit(" ", 4)[0] in step for step in steps)]
+                     if not any("`%s`" % line.rsplit(" ", TAIL_FIELDS)[0] in step for step in steps)]
         taken = sum("reach " in step for step in steps)
         furthest = sorted(unstepped, key=over_limit, reverse=True)[:named_at_most - taken]
         if new or furthest:
@@ -245,7 +246,7 @@ def record_left_long(branch, existing, unstepped):
     record = ".tdd/issue-%s-file-length" % branch.n
     rows = []
     for line in existing:
-        name, length = line.rsplit(" ", 4)[:2]
+        name, length = line.rsplit(" ", TAIL_FIELDS)[:2]
         reason = ("left out by the cap of 3 files a run" if line in unstepped
                   else "its ⟦file-length⟧ step failed or cut too little")
         rows.append(SEPARATOR.join((name, length, reason)) + "\n")
@@ -256,7 +257,7 @@ def record_left_long(branch, existing, unstepped):
 
 
 def over_limit(line):
-    length, limit = line.rsplit(" ", 4)[1:3]
+    length, limit = line.rsplit(" ", TAIL_FIELDS)[1:3]
     return int(length) - int(limit)
 
 
