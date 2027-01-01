@@ -560,3 +560,21 @@ def test_install_links_sh_run_from_a_veri_checkout_whose_git_folder_is_elsewhere
     skills = project / ".claude" / "skills"
     targets = {n: os.readlink(skills / n) for n in LINKED if (skills / n).is_symlink()}
     assert (done.returncode, targets) == (0, {n: str(veri / "skills" / n) for n in LINKED})
+
+
+@pytest.mark.process("git clone --bare of veri and worktree add, then that worktree's install-links.sh run on a project")
+@pytest.mark.tree_audit("copies the scripts lib and veri directories into a scratch clone")
+def test_install_links_sh_run_from_a_veri_worktree_of_a_bare_repository_writes_nothing_in_the_project_6698(tmp_path):
+    tmp_path = tmp_path.resolve()
+    source, _ = _clone(tmp_path)
+    commit_all(source, "veri", **{f"skills__{name}__SKILL.md": name for name in LINKED})
+    git(tmp_path, "clone", "-q", "--bare", str(source), str(tmp_path / "veri.git"))
+    veri = tmp_path / "veri"
+    git(tmp_path / "veri.git", "worktree", "add", "-q", str(veri), "-b", "r")
+    project = new_repo(tmp_path / "project")
+    exclude = project / ".git" / "info" / "exclude"
+    before = exclude.read_bytes() if exclude.exists() else None
+    done = subprocess.run(["/bin/sh", str(veri / "skills" / "tdd" / "scripts" / "install-links.sh"), str(project)],
+                          stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    after = exclude.read_bytes() if exclude.exists() else None
+    assert (done.returncode, (project / ".claude").exists(), after == before) == (2, False, True)

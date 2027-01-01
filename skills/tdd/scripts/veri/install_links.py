@@ -35,9 +35,9 @@ def main(argv):
         return 2
     common = done.stdout.strip()
     target = os.path.join(run_dir.main_tree(root), ".claude", "skills")
+    veri_skills = _veri_skills()
     os.makedirs(os.path.dirname(target), exist_ok=True)
     os.makedirs(target, exist_ok=True)
-    veri_skills = _veri_skills()
     for name in LINKED:
         link = os.path.join(target, name)
         if os.path.lexists(link) and not _is_veri_link(link, veri_skills):
