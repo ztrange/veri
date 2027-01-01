@@ -769,3 +769,30 @@ def test_6362_a_join_run_again_for_the_pr_whose_killed_join_left_the_lock_takes_
     code, _, err = join(run_cli, retry)
 
     assert (code, len(retry.stack_pushed())) == (0, 1), err
+
+
+def test_join_cleanup_in_a_worktree_with_no_main_working_tree_runs_the_other_steps_and_names_the_one_it_cannot_6698(
+        fake_processes, capsys, tmp_path):
+    from veri import queued_merge_join
+
+    bare, worktree = tmp_path / "lib.git", tmp_path / "wt"
+    gitdir = bare / "worktrees" / "wt"
+    gitdir.mkdir(parents=True)
+    (gitdir / "commondir").write_text("../..\n")
+    worktree.mkdir()
+    (worktree / ".git").write_text("gitdir: %s\n" % gitdir)
+
+    def answer(line, **_):
+        if line.endswith("worktree list --porcelain"):
+            return 0, "worktree %s\n" % bare, ""
+        return 0, "", ""
+
+    fake = fake_processes.answers({}, default=answer)
+
+    code = queued_merge_join._join_cleanup(str(worktree), BRANCH, 0)
+
+    summary = [line.split("cleanup failed: ", 1)[1] for line in capsys.readouterr().err.splitlines()
+               if "cleanup failed: " in line]
+    ran = [any(needle in c for c in fake.calls) for needle in ("push origin --delete " + BRANCH, "worktree remove")]
+    refused = [c for c in fake.calls if "branch -D" in c]
+    assert (code, summary, ran, refused) == (2, ["local branch delete"], [True] * 2, [])
