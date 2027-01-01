@@ -79,7 +79,7 @@ def run(n):
         waited(ctx, RED_2, VERDICT_PIN)
     retires = at in (VERDICT_PIN, PIN_SKIPPED) and not green_follows(step, values)
     if retires and values["test_path"] is not None and not replaces_case.is_replaces_case_step(step):
-        fused.call(fused.script("discard-passing.sh"), n, cwd=wt)
+        fused.checked(RED_2, fused.script("discard-passing.sh"), n, cwd=wt)
     if retires:
         raise pin_passed(values)
     if at == VERDICT_RED:

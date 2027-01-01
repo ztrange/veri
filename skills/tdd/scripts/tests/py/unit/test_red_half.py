@@ -348,6 +348,15 @@ def test_6739_a_plain_steps_pin_pass_or_skip_runs_discard_passing_in_the_worktre
     assert (code, out.splitlines()[-1]) == (1, "stopped at 2 verify-pin PASS: " + target), out
 
 
+@pytest.mark.parametrize("exit_code", [1, 2])
+def test_6739_a_discard_passing_exit_1_or_2_stops_it_at_that_call_with_no_pin_pass_line(red, exit_code):
+    answers = {("discard-passing.sh", None): (exit_code, "")}
+    code, out, err, fake = red(fake=Fake(answers, report=REPORT.replace("FAILS", "PASSES")))
+
+    assert (code, out.splitlines()[-1]) == (exit_code, "stopped at 2 discard-passing.sh 12 exit %d" % exit_code), err
+    assert "verify-pin PASS:" not in out
+
+
 @pytest.mark.parametrize("step, test_path, target", [
     (STEP, None, "tests/test_b.py::test_held"),
     ("port it: replaces 'case one' in tests/py/test_x.py ⟦replaces-case⟧ ⟦criterion 1⟧", "tests/test_a.py",
