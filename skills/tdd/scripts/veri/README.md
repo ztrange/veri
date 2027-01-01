@@ -1586,7 +1586,6 @@ What counts as a source file and a test file, and a file's length; `file_length`
 ## pr_checks
 - `drop_record(branch)`: removes a committed `.tdd/issue-<n>-file-length` in a commit of its own.
 - `record_left_long(branch, existing, unstepped)`: writes that record from the existing files' `file-length.sh` lines and commits it when it changed.
-- `over_limit(line)`: a `file-length.sh` line's length less its limit.
 
 ## fused_step
 - `StepRun(n, wt, step, values)`: one stage call's run context, which `red-half.sh`'s, `green-half.sh`'s and `revise.sh`'s stage functions take whole.
