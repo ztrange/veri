@@ -3993,6 +3993,22 @@ def test_6660_the_diff_prompt_carries_the_extra_code_fragment_for_an_extra_code_
         (0, True), (0, False), (0, False), (0, False)]
 
 
+def test_6741_the_diff_prompt_carries_the_early_code_fragment_for_an_early_code_step_only(
+        tmp_path, monkeypatch, run_cli, build_verify_prompt):
+    path = SCRIPTS / "prompts" / "_verify-diff-early-code.md"
+    fragment = path.read_text().rstrip("\n") if path.exists() else None
+    made = importlib.import_module("veri.early_code").step("a cam lifts ⟦criterion 2⟧") + " ⟦added⟧ ⟦criterion 2⟧"
+    worded = "the spring's unused branch is gone ⟦early-code⟧ ⟦diff-checked⟧ ⟦criterion 2⟧"
+    quoting = "drop the ⟦early-code⟧ sentence from the notes ⟦diff-checked⟧ ⟦criterion 2⟧"
+    plain = "the dead line is gone ⟦diff-checked⟧ ⟦criterion 2⟧"
+
+    renders = [lint_render(tmp_path, monkeypatch, run_cli, build_verify_prompt, step)
+               for step in (made, worded, quoting, plain)]
+
+    assert [(code, fragment is not None and fragment in out) for code, out, _ in renders] == [
+        (0, True), (0, True), (0, False), (0, False)]
+
+
 def test_6661_the_diff_prompt_of_a_retire_pins_step_is_a_plain_diff_checked_steps_and_reads_no_pin_from_git(
         tmp_path, monkeypatch, run_cli, build_verify_prompt):
     case_deletions = importlib.import_module("veri.case_deletions")

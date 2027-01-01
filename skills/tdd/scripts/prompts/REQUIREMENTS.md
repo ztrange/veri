@@ -1450,6 +1450,13 @@
 | DEC1 | The fragment says this step deletes the code that gives the behaviour it names, and only the part of it that can go while every existing test stays green, and that it adds and changes no test. | Code another test needs was not written early (PRD 070 C3). |
 | DEC2 | It says that when no such code exists the leaf commits nothing and says which existing test needs the code. | The smallest code for one test often gives the next behaviour too. |
 
+## skills/tdd/scripts/prompts/_verify-diff-early-code.md
+
+| ID | Requirement | Why |
+|---|---|---|
+| VEC1 | The fragment tells the verifier to REJECT when the step deleted or changed any behaviour but the named one, added or changed a test, or left code of the named behaviour that could go with every existing test green; an empty diff is a PASS when an existing test needs the code. | The deletion is the step's whole job, and a wide one loses work. |
+| VEC2 | It says that no case going red is no reason to REJECT. | The behaviour has no test yet; the next step writes it first. |
+
 ## skills/tdd/scripts/prompts/_verify-diff-extra-code.md
 
 | ID | Requirement | Why |
