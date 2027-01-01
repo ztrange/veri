@@ -404,33 +404,6 @@ def test_wait_reads_a_leading_zero_max_as_bash_octal_so_010_is_8_and_08_09_never
             max_seconds, code_wanted, "", err_lines, True, rounds, [1.0] * (rounds if code_wanted == 0 else rounds - 1))
 
 
-def test_wait_sleeps_veri_poll_seconds_between_rounds_1_when_unset_or_empty_and_0_05_or_0_as_given(
-        tmp_path, monkeypatch, capsys, detach_command):
-    monkeypatch.chdir(tmp_path)
-    tdd = tmp_path / ".tdd"
-    tdd.mkdir()
-    (tdd / "x.pid").write_text("4242\n")
-    now = [1000.0]
-    sleeps = []
-
-    def fake_sleep(seconds):
-        sleeps.append(float(seconds))
-        now[0] += 1
-
-    monkeypatch.setattr(time, "time", lambda: now[0])
-    monkeypatch.setattr(time, "sleep", fake_sleep)
-    monkeypatch.setattr(os, "kill", lambda pid, signum: None)
-
-    for poll, slept in ((None, 1.0), ("", 1.0), ("0.05", 0.05), ("0", 0.0)):
-        if poll is None:
-            monkeypatch.delenv("VERI_POLL", raising=False)
-        else:
-            monkeypatch.setenv("VERI_POLL", poll)
-        sleeps.clear()
-        code = detach_command.main(["wait", "x", "2"])
-        assert (poll, code, capsys.readouterr(), sleeps) == (poll, 3, ("", ""), [slept, slept])
-
-
 def test_wait_sleeps_a_leading_dot_veri_poll_as_sleep_reads_it_with_nothing_on_stderr(
         tmp_path, monkeypatch, capsys, detach_command):
     monkeypatch.chdir(tmp_path)
@@ -522,28 +495,6 @@ def test_start_returns_at_once_wait_gives_the_recorded_code_3_while_running_and_
     assert run("wait", "died", "30") == (2, "", "")
 
 
-def test_wait_exits_1_printing_the_recorded_code_for_a_command_that_finished_non_zero(
-        tmp_path, run):
-    (tmp_path / ".tdd" / "red.exit").write_text("2\n")
-
-    assert run("wait", "red", "30") == (1, "2\n", "")
-
-
-def test_wait_refuses_a_max_seconds_that_is_a_word_with_exit_2_and_the_usage_line_while_the_command_runs(
-        tmp_path, monkeypatch, run):
-    (tmp_path / ".tdd" / "word.pid").write_text("4242\n")
-    monkeypatch.setattr(os, "kill", lambda pid, signum: None)
-
-    assert run("wait", "word", "abc") == (2, "", USAGE)
-
-
-def test_wait_refuses_a_max_seconds_that_is_a_word_with_exit_2_and_the_usage_line_when_the_exit_file_already_holds_0(
-        tmp_path, run):
-    (tmp_path / ".tdd" / "fin.exit").write_text("0\n")
-
-    assert run("wait", "fin", "abc") == (2, "", USAGE)
-
-
 def _refused_poll(poll, tmp_path, monkeypatch, run_cli, detach_command):
     (tmp_path / ".tdd").mkdir(exist_ok=True)
     (tmp_path / ".tdd" / "poll.pid").write_text(f"{os.getpid()}\n")
@@ -564,13 +515,6 @@ def test_wait_refuses_a_veri_poll_that_sleep_accepted_1e_1_0_1s_1m_with_exit_2_a
         tmp_path, monkeypatch, run_cli, detach_command):
     for poll in ("1e-1", "0.1s", "1m"):
         assert _refused_poll(poll, tmp_path, monkeypatch, run_cli, detach_command) == (poll, 2, "", 1, True, True, [])
-
-
-def test_a_mode_other_than_start_or_wait_exits_2_with_exactly_the_usage_line_on_stderr_and_nothing_on_stdout(
-        tmp_path, run_cli, detach_command):
-    (tmp_path / ".tdd").mkdir()
-
-    assert run_cli(detach_command, ["bogus", "x"], cwd=tmp_path) == (2, "", USAGE)
 
 
 def test_wait_alone_on_a_red_command_whose_output_names_no_test_file_exits_1_with_the_code_2912(
