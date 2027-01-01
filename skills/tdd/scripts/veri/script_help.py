@@ -22,7 +22,7 @@ def entry_for(name):
 
 
 def states_exit_code(sentence):
-    number = r"(?<!\w)[0-4](?!\w|\.\d)"
+    number = r"(?<!\w)[0-3](?!\w|\.\d)"
     if re.search(number, CODE_SPAN.sub(" ", sentence)):
         return True
     return bool(re.search(r"[Ee]xit", sentence) and re.search(f"{number}|non-zero", sentence))
