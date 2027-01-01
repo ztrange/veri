@@ -376,3 +376,20 @@ def test_main_without_full_fills_3000_characters_with_the_other_code_sentences_f
     first = "- `$S/demo.sh` reads."
     assert (len(fit), fit.splitlines()[:-1]) == (3000, [first, middle(padding), own, late])
     assert over.splitlines()[:-1] == [first, own, late]
+
+
+def test_main_without_full_says_text_and_not_exit_codes_was_left_out_when_a_sentence_was_dropped_6825(
+        run_cli, script_help, tmp_path, monkeypatch):
+    many = [f"Exit 1 is case {number:03} of the run." for number in range(120)]
+    (tmp_path / "SCRIPTS.md").write_text(
+        "- `$S/many.sh` reads.\n" + "".join(f"  {sentence}\n" for sentence in many)
+        + "- `$S/small.sh` reads.\n  It keeps a long cache of every step that it has read.\n  Exit 0 is a pass.\n")
+    monkeypatch.setattr(script_help, "__file__", str(tmp_path / "scripts" / "veri" / "script_help.py"))
+
+    dropped, plain = [run_cli(script_help, [name])[1].rstrip("\n").rpartition("\n")[2]
+                      for name in ("many.sh", "small.sh")]
+
+    said = dropped.lower()
+    assert ("text" in said, "left out" in said, "code" in said,
+            "Whole entry: script-help.sh many.sh --full" in dropped,
+            plain) == (True, True, False, True, "Whole entry: script-help.sh small.sh --full")
