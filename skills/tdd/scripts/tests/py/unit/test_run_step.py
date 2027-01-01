@@ -71,7 +71,6 @@ def test_4343_a_cycle_step_runs_the_four_stages_in_order_and_ends_on_step_closes
 
 RED = importlib.import_module("veri.run_step").RED
 GREEN = "GREEN.md"
-REFACTOR = importlib.import_module("veri.run_step").REFACTOR
 
 
 @pytest.mark.parametrize("code, next_", [(1, GREEN), (2, GREEN), (3, "run-step.sh 12")])
@@ -1798,7 +1797,7 @@ def test_6483_after_a_test_change_reject_and_a_passing_revise_refactor_half_fini
         "refactor 1/5\nStopped: nothing-left\nStructural (0):\nCosmetic (0):\n")
 
 
-@pytest.mark.parametrize("closed, last", [(2, "seam=step-close code=2 next=" + REFACTOR),
+@pytest.mark.parametrize("closed, last", [(2, "seam=step-close code=2 next=REFACTOR-LOOP.md"),
                                           (3, "seam=step-close code=3 next=run-step.sh 12")])
 def test_6483_a_step_close_exit_other_than_1_beside_a_refactor_half_rejected_record_calls_no_revise(step, closed, last):
     rejected = step.wt / ".tdd" / "issue-12-refactor-half-rejected-wait"
