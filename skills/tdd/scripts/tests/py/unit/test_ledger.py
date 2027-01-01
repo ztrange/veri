@@ -294,7 +294,7 @@ def test_added_file_is_the_added_md_sibling_of_a_ledger_file():
 
 def test_interface_phases_are_the_phases_of_an_interface_change():
     ledger = importlib.import_module("veri.ledger")
-    assert ledger.INTERFACE_PHASES[-3:] == ("migrate", "contract-a", "contract-b")
+    assert ledger.INTERFACE_PHASES == ("migrate", "contract-a", "contract-b")
 
 
 def test_a_step_record_reads_by_name_and_stays_the_tuple_ledger_steps_printed():
