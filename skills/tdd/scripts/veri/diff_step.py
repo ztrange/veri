@@ -38,6 +38,7 @@ DEVELOP = "develop"
 DEVELOP_DIFF = "develop-diff"
 DEVELOP_DIFF_KILLED = DEVELOP_DIFF + "-killed"
 VERDICT_DIFF = "verdict-diff"
+REPORT = ".tdd/%s.out"
 # The step owed_regrade appends per unit a ⟦branch-repair⟧ left owing a grade.
 REGRADE = "regrade `%s` ⟦skill-edit⟧"
 
@@ -153,7 +154,7 @@ def develop(step_run, settled):
     fused.checked(DEVELOP, fused.script("build-develop-prompt.sh"), "diff", SPEC % n, step, fast, fast, cwd=wt,
                   out=".tdd/%s.prompt" % DEVELOP_DIFF)
     fused.launch(DEVELOP, wt, DEVELOP_DIFF, "run-leaf.sh", ".tdd/%s.prompt" % DEVELOP_DIFF, "--permission-mode",
-                 "bypassPermissions", env=fused.step_env(n, step, VERI_TEST_CMD=fast), out=".tdd/%s.out" % DEVELOP_DIFF,
+                 "bypassPermissions", env=fused.step_env(n, step, VERI_TEST_CMD=fast), out=REPORT % DEVELOP_DIFF,
                  err=".tdd/%s.err" % DEVELOP_DIFF)
     values = {"step_base": base, "leaf": DEVELOP_DIFF}
     fused.save_wait(wt, n, NAME, DEVELOP_DIFF, values)
@@ -169,7 +170,7 @@ def check_deviation(n, wt, values):
 def stop_on_needs_value(wt, leaf):
     """A NEEDS_VALUE: line in <leaf>'s report stops with exit 1, whatever suite-reported.sh answered."""
     needs_key = fused.NEEDS_VALUE
-    needed = fused.report(DEVELOP, wt, ".tdd/%s.out" % leaf, needs_key)[needs_key]
+    needed = fused.report(DEVELOP, wt, REPORT % leaf, needs_key)[needs_key]
     if needed:
         raise fused.Stop(DEVELOP, needs_key + ": " + needed, 1)
 
@@ -192,7 +193,7 @@ def verify(step_run, settled):
 
 
 def judgement_lines(step_run):
-    return fused.report("verify", step_run.wt, ".tdd/%s.out" % step_run.values["leaf"], "NEEDED", "NOT_NEEDED",
+    return fused.report("verify", step_run.wt, REPORT % step_run.values["leaf"], "NEEDED", "NOT_NEEDED",
                         every=True)
 
 
