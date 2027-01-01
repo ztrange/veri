@@ -682,3 +682,33 @@ def test_rerecord_earlier_keeps_the_record_of_a_moved_case_the_one_holding_file_
     rerecorded = run_cli(tests_frozen, ["rerecord-earlier", str(ledger), "--step", edit], cwd=tmp_path)[0]
 
     assert (rerecorded, record.read_bytes() == before) == (0, True)
+
+
+def test_rerecord_earlier_keeps_the_helpers_digest_of_a_case_whose_helper_moved_unchanged_to_an_imported_file_so_check_earlier_exits_0_6813(
+        tmp_path, run_cli, tests_frozen, fed_commits):
+    earlier, edit, later = STEPS
+    calc, helpers = "tests/test_calc.py", "tests/helpers.py"
+    check, case = "def check(x):\n    assert x == 1\n", "def test_h():\n    check(1)\n"
+    repo = _based(tmp_path, fed_commits)
+    (tmp_path / calc).write_text(check + "\n\n" + case)
+    run_cli(tests_frozen, ["record", "--step", earlier, calc], cwd=tmp_path)
+    identity = importlib.import_module("case_identity")
+    held = "helpers: %s\ttest_h\t%s" % (calc, identity.helper_digest(check + "\n\n" + case, case))
+    (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
+    record.write_text(record.read_text() + held + "\n")
+    repo.add("tests")
+    repo.commit("red")
+    ledger = tmp_path / LEDGER
+    ledger.write_text("- [x] %s\n- [x] %s\n- [ ] %s\n" % STEPS)
+    repo.add(LEDGER)
+    repo.commit("ledger")
+    (tmp_path / helpers).write_text(check)
+    (tmp_path / calc).write_text("from helpers import check\n\n\n" + case)
+    repo.add("tests")
+    repo.commit("move the helper, unchanged")
+
+    rerecorded = run_cli(tests_frozen, ["rerecord-earlier", str(ledger), "--step", edit], cwd=tmp_path)[0]
+    code, out, _ = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=tmp_path)
+    lines = [line for line in record.read_text().splitlines() if line.startswith("helpers: ")]
+
+    assert (rerecorded, lines, code, out) == (0, [held], 0, "")
