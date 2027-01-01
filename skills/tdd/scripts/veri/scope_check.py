@@ -1,8 +1,8 @@
-"""scope-check.sh's plan checks, run in-process: pytest basename collisions, multi-tag steps, untagged full-suite
-and human-owed steps, plain steps naming a row of a unit a later skill-edit step signs, skill-edit units with no
-Requirements heading or no path-shaped unit, seam,surround steps without their replacement group, recorded legacy
-functions no such step covers, regions with more than four replacement steps unless the spec has a `## Region` or a
-`## Legacy` heading."""
+"""scope-check.sh's plan checks, run in-process: pytest basename collisions, multi-tag steps, untagged full-suite and
+human-owed steps, steps listing a removed phase, plain steps naming a row of a unit a later skill-edit step signs,
+skill-edit units with no Requirements heading or no path-shaped unit, seam,surround steps without their replacement
+group, recorded legacy functions no such step covers, regions with more than four replacement steps unless the spec
+has a `## Region` or a `## Legacy` heading."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import os
 import re
@@ -92,6 +92,15 @@ def first_naming(texts, pattern):
     return next((text for text in texts if re.search(pattern, text)), None)
 
 
+def removed_phase_refusal(steps):
+    """The refusal for the first step listing a phase no run has any more; else None."""
+    for record in steps:
+        for phase in ledger.listed_phases(record.text):
+            if phase in ("expand", "beside", "cover-new"):
+                return f"step '{record.text}' lists the removed phase {phase}"
+    return None
+
+
 def replacement_group_refusal(steps):
     """The refusal for the first seam,surround step not followed, in order and before the next one, by a replacement,
     a migrate, contract-b and a diff-checked retire-pins step; else None."""
@@ -179,7 +188,7 @@ def main(argv):
         text = lines.read()
     steps = ledger.ledger_steps(text)
     if refused(ledger.multi_tag_refusal(steps) or ledger.untagged_refusal(steps)
-               or row_move_refusal(steps, root) or replacement_group_refusal(steps)
+               or removed_phase_refusal(steps) or row_move_refusal(steps, root) or replacement_group_refusal(steps)
                or legacy_refusal(steps, path)):
         return 1
     issue = ledger.LEDGER_NAME.fullmatch(os.path.basename(path))
