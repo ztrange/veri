@@ -17,7 +17,6 @@ import threading
 import conductor_common
 import event
 import github
-import harvest_usage  # noqa: F401
 import journal_files
 import leaf_launch_env
 import leg_tmpdir
