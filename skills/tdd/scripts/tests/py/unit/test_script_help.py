@@ -228,3 +228,18 @@ def test_main_without_full_prints_a_3000_character_output_and_cuts_one_of_3001_6
     body, _, closing = big.rstrip("\n").rpartition("\n")
     assert (len(big) <= 3000, body) == (True, "- `$S/big.sh` reads.")
     assert "left out" in closing.lower()
+
+
+def test_main_without_full_takes_no_standalone_number_above_3_for_an_exit_code_6809(
+        run_cli, script_help, tmp_path, monkeypatch):
+    (tmp_path / "SCRIPTS.md").write_text(
+        "- `$S/demo.sh <n>` reads the ledger. It keeps 4 files. A 3 means nothing to do.\n"
+        "  It tries 5 times and waits 9 seconds. The exit log keeps 4 lines. The\n"
+        "  log is kept for a later call, so that the ledger is not read again.\n")
+    monkeypatch.setattr(script_help, "__file__", str(tmp_path / "scripts" / "veri" / "script_help.py"))
+
+    code, out, err = run_cli(script_help, ["demo.sh"])
+
+    body = out.rstrip("\n").rpartition("\n")[0]
+    kept = "`$S/demo.sh <n>` reads the ledger. A 3 means nothing to do."
+    assert (code, " ".join(body.split()).removeprefix("- ")) == (0, kept)
