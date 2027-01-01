@@ -57,6 +57,7 @@ def test_6739_discard_passing_puts_every_changed_test_file_back_as_head_holds_it
 @pytest.mark.process("git")
 @pytest.mark.parametrize("still_added", [True, False], ids=["holds-the-added-test", "already-removed"])
 def test_6739_discard_passing_ticks_the_open_step_retired_with_the_verifiers_first_reason_line(run_tree, still_added):
+    base = repo_builder.git(run_tree, "rev-parse", "HEAD")
     if still_added:
         (run_tree / "tests" / "test_new.py").write_bytes(ADDED.encode())
     (run_tree / ".tdd" / "verify-pin.reason").write_text("\nthe widget is blue\na second line\n")
@@ -69,6 +70,8 @@ def test_6739_discard_passing_ticks_the_open_step_retired_with_the_verifiers_fir
     events = (run_tree / ".tdd" / "events.jsonl").read_text().splitlines()
     retired = [event for event in map(json.loads, events) if event["event"] == "already-holds-step"]
     assert [event["reason"] for event in retired] == ["the widget is blue"]
+    assert repo_builder.git(run_tree, "diff", "--name-only", base, "HEAD", "--") == ".tdd/issue-12.md"
+    assert repo_builder.git(run_tree, "status", "--porcelain", "--", ".tdd/issue-12.md") == ""
 
 
 @pytest.mark.process("git")
