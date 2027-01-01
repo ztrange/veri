@@ -3,12 +3,13 @@ import importlib
 
 import pytest
 
+from gh_login import answer_user
+
 
 @pytest.fixture
 def author_trust(monkeypatch):
-    module = importlib.import_module("veri.author_trust")
-    monkeypatch.setattr(module, "authenticated_login", lambda: "veri-operator")
-    return module
+    answer_user(monkeypatch, "veri-operator")
+    return importlib.import_module("veri.author_trust")
 
 
 def comment(association, login="someone", body="hello", **more):
@@ -60,38 +61,25 @@ def test_a_member_whose_login_is_the_authenticated_gh_users_is_trusted(author_tr
 
 
 def test_the_authenticated_login_is_read_at_most_once_per_process(author_trust, monkeypatch):
-    reads = []
-    monkeypatch.setattr(author_trust, "authenticated_login", lambda: reads.append("user") or "veri-operator")
+    reads = answer_user(monkeypatch, "veri-operator")
     answers = [author_trust.trusted_comment(comment(association, login=login))
                for association, login in (("NONE", "a"), ("MEMBER", "veri-operator"), ("CONTRIBUTOR", "b"))]
     assert (answers, reads) == ([False, True, False], ["user"])
 
 
 def test_with_the_authenticated_login_unreadable_the_association_alone_answers_and_nothing_raises(author_trust, monkeypatch):
-    reads = []
-
-    def no_answer():
-        reads.append("user")
-        raise author_trust.github.NoAnswer("", "HTTP 502")
-
-    monkeypatch.setattr(author_trust, "authenticated_login", no_answer)
+    reads = answer_user(monkeypatch, returncode=1, stderr="HTTP 502")
     answers = [author_trust.trusted_comment(comment(association, login="veri-operator"))
                for association in ("NONE", "MEMBER", "OWNER", "COLLABORATOR")]
     assert (answers, reads) == ([False, False, True, True], ["user", "user"])
 
 
 def test_a_failed_login_read_is_not_kept_so_a_later_read_that_answers_trusts_the_gh_users_comment(author_trust, monkeypatch):
-    answers = [None, "veri-operator"]
-
-    def login():
-        answer = answers.pop(0)
-        if answer is None:
-            raise author_trust.github.NoAnswer("", "HTTP 502")
-        return answer
-
-    monkeypatch.setattr(author_trust, "authenticated_login", login)
     mine = comment("MEMBER", login="veri-operator")
-    assert [author_trust.trusted_comment(mine), author_trust.trusted_comment(mine)] == [False, True]
+    answer_user(monkeypatch, returncode=1, stderr="HTTP 502")
+    unanswered = author_trust.trusted_comment(mine)
+    answer_user(monkeypatch, "veri-operator")
+    assert [unanswered, author_trust.trusted_comment(mine)] == [False, True]
 
 
 @pytest.mark.parametrize("record, login_readable", [
@@ -114,9 +102,6 @@ def test_a_failed_login_read_is_not_kept_so_a_later_read_that_answers_trusts_the
         "association-not-text", "a-bare-body", "null", "a-list"])
 def test_a_comment_whose_author_cannot_be_read_or_whose_association_the_rule_does_not_list_is_not_trusted(
         author_trust, monkeypatch, record, login_readable):
-    def no_answer():
-        raise author_trust.github.NoAnswer("")
-
     if not login_readable:
-        monkeypatch.setattr(author_trust, "authenticated_login", no_answer)
+        answer_user(monkeypatch, returncode=1)
     assert author_trust.trusted_comment(record) is False

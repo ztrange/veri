@@ -4,6 +4,8 @@ import subprocess
 
 import pytest
 
+from gh_login import answer_user
+
 
 @pytest.fixture
 def author_trust(monkeypatch):
@@ -23,7 +25,9 @@ def comment(association="NONE", login="veri-bot"):
     return {"author_association": association, "user": {"login": login}}
 
 
-def test_authenticated_login_reads_gh_api_through_the_github_module(author_trust, monkeypatch):
+def test_authenticated_login_reads_gh_api_through_the_github_module(author_trust, monkeypatch, tmp_path):
+    (tmp_path / ".git").mkdir()
+    monkeypatch.chdir(tmp_path)
     asked = []
 
     def gh_api(path, stderr=None):
@@ -31,7 +35,7 @@ def test_authenticated_login_reads_gh_api_through_the_github_module(author_trust
         return subprocess.CompletedProcess([], 0, '{"login": "veri-bot"}', "")
     monkeypatch.setattr(importlib.import_module("github"), "gh_api", gh_api)
 
-    assert (author_trust.authenticated_login(), asked) == ("veri-bot", [("user", subprocess.PIPE)])
+    assert (author_trust.login_once_per_run(), asked) == ("veri-bot", [("user", subprocess.PIPE)])
 
 
 @pytest.mark.parametrize("answer, detail", [
@@ -41,11 +45,14 @@ def test_authenticated_login_reads_gh_api_through_the_github_module(author_trust
     ((0, "not json", ""), "gh api user named no login"),
     ((0, "[]", ""), "gh api user named no login"),
 ])
-def test_authenticated_login_without_a_login_raises_no_answer_with_ghs_stderr(author_trust, fake_processes, answer, detail):
+def test_authenticated_login_without_a_login_raises_no_answer_with_ghs_stderr(
+        author_trust, fake_processes, monkeypatch, tmp_path, answer, detail):
+    (tmp_path / ".git").mkdir()
+    monkeypatch.chdir(tmp_path)
     fake_processes.answers({"gh api user": answer})
 
     with pytest.raises(importlib.import_module("github").NoAnswer) as refused:
-        author_trust.authenticated_login()
+        author_trust.login_once_per_run()
 
     assert refused.value.args == ("", detail)
 
@@ -139,6 +146,6 @@ def test_trusting_login_keeps_an_answer_but_not_a_failed_read(author_trust, fake
 def test_trusted_comment_trusts_by_association_or_the_authenticated_login(author_trust, monkeypatch, tmp_path, record, trusted):
     (tmp_path / ".git").mkdir()
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(author_trust, "authenticated_login", lambda: "veri-bot")
+    answer_user(monkeypatch, "veri-bot")
 
     assert author_trust.trusted_comment(record) is trusted
