@@ -3,6 +3,8 @@ import fnmatch
 import importlib
 import json
 
+from gh_login import answer_user
+
 
 def test_no_verb_or_an_unknown_verb_prints_the_usage_line_naming_record_too_exits_2_and_calls_neither_gh_nor_git_5553(
         run_cli, fake_processes):
@@ -27,7 +29,7 @@ def _owed(monkeypatch, fake_processes, tmp_path, comments, push=(0, "", ""), sta
         return json.dumps([{"number": 77, "state": state}])
 
     monkeypatch.setattr(github, "gh_issue_list", listed)
-    monkeypatch.setattr(importlib.import_module("veri.author_trust"), "authenticated_login", lambda: "veri-bot")
+    answer_user(monkeypatch)
     monkeypatch.setattr(github, "issue_comments", lambda number: [
         body if isinstance(body, dict) else {"body": body, "user": {"login": "owner"}, "author_association": "OWNER"}
         for body in comments] + [
@@ -148,11 +150,7 @@ def test_drain_does_not_replay_a_trusted_owed_line_whose_run_is_not_all_digits(
 def test_drain_replays_an_owners_owed_delete_when_gh_refuses_the_authenticated_login_read(
         run_cli, monkeypatch, fake_processes, tmp_path):
     module, seen = _owed(monkeypatch, fake_processes, tmp_path, ["veri-owed: delete refs/veri/runs/77\n"])
-
-    def refused():
-        raise module.github.NoAnswer("", "HTTP 403: Resource not accessible by integration")
-
-    monkeypatch.setattr(importlib.import_module("veri.author_trust"), "authenticated_login", refused)
+    answer_user(monkeypatch, returncode=1, stderr="HTTP 403: Resource not accessible by integration")
 
     code, out, err = run_cli(module, ["drain"])
 
@@ -164,8 +162,7 @@ def test_drain_never_replays_an_owed_delete_github_actions_bot_commented(run_cli
     module, seen = _owed(monkeypatch, fake_processes, tmp_path, [
         {"body": "veri-owed: delete refs/veri/runs/77\n", "user": {"login": "github-actions[bot]"},
          "author_association": "NONE"}])
-    monkeypatch.setattr(importlib.import_module("veri.author_trust"),
-                        "authenticated_login", lambda: "github-actions[bot]")
+    answer_user(monkeypatch, "github-actions[bot]")
 
     code, out, err = run_cli(module, ["drain"])
 
@@ -1243,7 +1240,7 @@ def test_record_5637_for_an_operation_the_issue_holds_undrained_from_a_trusted_a
     github, seen = module.github, []
     kept = [{"body": "veri-owed: delete refs/heads/tdd/7-x\n", "user": {"login": "owner"},
              "author_association": "OWNER"}]
-    monkeypatch.setattr(importlib.import_module("veri.author_trust"), "authenticated_login", lambda: "veri-bot")
+    answer_user(monkeypatch)
     monkeypatch.setattr(github, "issue_comments", lambda number: kept)
     monkeypatch.setattr(github, "gh_comment_post", lambda number, body: seen.append(("comment", number, body)))
     monkeypatch.setattr(github, "gh_label_ensure", lambda label: seen.append(("ensure", label)))
@@ -1261,7 +1258,7 @@ def test_record_5637_for_a_different_operation_than_the_one_the_issue_holds_undr
     github, seen = module.github, []
     kept = [{"body": "veri-owed: delete refs/heads/tdd/7-x\n", "user": {"login": "owner"},
              "author_association": "OWNER"}]
-    monkeypatch.setattr(importlib.import_module("veri.author_trust"), "authenticated_login", lambda: "veri-bot")
+    answer_user(monkeypatch)
     monkeypatch.setattr(github, "issue_comments", lambda number: kept)
     monkeypatch.setattr(github, "gh_comment_post", lambda number, body: seen.append(("comment", number, body)))
     monkeypatch.setattr(github, "gh_label_ensure", lambda label: seen.append(("ensure", label)))
@@ -1280,7 +1277,7 @@ def test_record_5637_for_an_operation_the_issue_holds_only_from_an_untrusted_aut
     github, seen = module.github, []
     kept = [{"body": "veri-owed: delete refs/heads/tdd/7-x\n", "user": {"login": "stranger"},
              "author_association": "NONE"}]
-    monkeypatch.setattr(importlib.import_module("veri.author_trust"), "authenticated_login", lambda: "veri-bot")
+    answer_user(monkeypatch)
     monkeypatch.setattr(github, "issue_comments", lambda number: kept)
     monkeypatch.setattr(github, "gh_comment_post", lambda number, body: seen.append(("comment", number, body)))
     monkeypatch.setattr(github, "gh_label_ensure", lambda label: seen.append(("ensure", label)))
@@ -1301,7 +1298,7 @@ def test_record_5637_for_an_operation_whose_earlier_owed_line_a_later_trusted_do
              "author_association": "OWNER"},
             {"body": "veri-owed-done: delete refs/heads/tdd/7-x", "user": {"login": "owner"},
              "author_association": "OWNER"}]
-    monkeypatch.setattr(importlib.import_module("veri.author_trust"), "authenticated_login", lambda: "veri-bot")
+    answer_user(monkeypatch)
     monkeypatch.setattr(github, "issue_comments", lambda number: kept)
     monkeypatch.setattr(github, "gh_comment_post", lambda number, body: seen.append(("comment", number, body)))
     monkeypatch.setattr(github, "gh_label_ensure", lambda label: seen.append(("ensure", label)))
@@ -1322,7 +1319,7 @@ def test_record_5637_for_an_operation_whose_earlier_owed_line_the_drain_workflow
              "author_association": "OWNER"},
             {"body": "veri-owed-done: delete refs/heads/tdd/7-x", "user": {"login": "github-actions[bot]"},
              "author_association": "NONE"}]
-    monkeypatch.setattr(importlib.import_module("veri.author_trust"), "authenticated_login", lambda: "veri-bot")
+    answer_user(monkeypatch)
     monkeypatch.setattr(github, "issue_comments", lambda number: kept)
     monkeypatch.setattr(github, "gh_comment_post", lambda number, body: seen.append(("comment", number, body)))
     monkeypatch.setattr(github, "gh_label_ensure", lambda label: seen.append(("ensure", label)))
