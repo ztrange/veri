@@ -1,6 +1,9 @@
 import pytest
 from test_direct_git_init import FILES_RUNNING_GIT_INIT, _files_running_git_init
+from test_local_git_helpers import FILES_WITH_A_LOCAL_GIT_HELPER, _files_defining_a_local_git_helper
 from test_local_process_fakes import FILES_WITH_A_LOCAL_PROCESS_FAKE, _files_installing_a_local_process_fake
+from test_local_repo_builders import (FILES_WITH_A_LOCAL_REPO_BUILDER, LOCAL_BUILDERS,
+                                      _files_defining_a_local_repo_builder)
 from test_local_stub_scripts import FILES_WITH_AN_INLINE_STUB, _files_holding_an_inline_stub
 
 
@@ -28,6 +31,16 @@ def test_the_real_test_files_obey_every_shared_rule(tests_py_index):
             "install their own fake on subprocess: use fake_processes.answers instead. "
             "FILES_WITH_A_LOCAL_PROCESS_FAKE only shrinks, never add to it",
             "no longer install a fake on subprocess: remove them from FILES_WITH_A_LOCAL_PROCESS_FAKE"),
+        *_broken(
+            _files_defining_a_local_git_helper(tests_py_index), FILES_WITH_A_LOCAL_GIT_HELPER,
+            "define their own module-level git or _git: use repo_builder.git instead. "
+            "FILES_WITH_A_LOCAL_GIT_HELPER only shrinks, never add to it",
+            "no longer define a module-level git helper: remove them from FILES_WITH_A_LOCAL_GIT_HELPER"),
+        *_broken(
+            _files_defining_a_local_repo_builder(tests_py_index), FILES_WITH_A_LOCAL_REPO_BUILDER,
+            f"define their own {', '.join(LOCAL_BUILDERS)}: build repositories with repo_builder's new_repo and "
+            "commit_all instead. FILES_WITH_A_LOCAL_REPO_BUILDER only shrinks, never add to it",
+            "no longer define a local repo builder: remove them from FILES_WITH_A_LOCAL_REPO_BUILDER"),
     ]
 
     assert not broken, "\n".join(broken)
