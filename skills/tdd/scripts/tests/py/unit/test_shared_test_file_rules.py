@@ -8,6 +8,7 @@ from test_local_repo_builders import (
     _files_defining_a_local_repo_builder,
 )
 from test_local_stub_scripts import FILES_WITH_AN_INLINE_STUB, _files_holding_an_inline_stub
+from test_skill_sections_unused import MODULE, PY_TESTS, unused_public_helpers
 
 import fast_tier_guard
 from conftest import SCRIPTS
@@ -25,6 +26,11 @@ def _fast_tier_offences():
         return fast_tier_guard.offences(SCRIPTS / "tests" / "py" / "unit", fast_tier_guard.EXEMPTIONS)
     except ValueError as refused:
         return [str(refused)]
+
+
+def _unused_helper_offences(indexed):
+    unused = unused_public_helpers(MODULE, PY_TESTS, indexed)
+    return [f"skill_sections.py has unused public helpers: {unused}"] if unused else []
 
 
 @pytest.mark.tree_audit("skills/tdd/scripts/tests/py")
@@ -57,6 +63,7 @@ def test_the_real_test_files_obey_every_shared_rule(tests_py_index):
             "no longer define a local repo builder: remove them from FILES_WITH_A_LOCAL_REPO_BUILDER"),
         *_fast_tier_offences(),
         *_misplaced(SCRIPTS / "tests" / "py"),
+        *_unused_helper_offences(tests_py_index),
     ]
 
     assert not broken, "\n".join(broken)
