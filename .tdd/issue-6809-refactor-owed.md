@@ -36,3 +36,4 @@ not-done | step-failed | Leaky Scope: Move Statements into Function — `USAGE` 
 taken | Leaky Scope: Move Statements into Function — `SHORT_LIMIT` and `USAGE` in `script_help.py` are module-level names that only `main` uses
 not-done | transform-rejected | Leaky Scope: Move Statements into Function — `SHORT_LIMIT` and `USAGE` in `script_help.py` are module-level names that only `main` uses
 not-done | no-progress | Leaky Scope: Move Statements into Function — `SHORT_LIMIT` in `skills/tdd/scripts/veri/script_help.py` is read only by `main`
+not-done | no-progress | Leaky Scope: Move Statements into Function — move `SHORT_LIMIT`, which only `main` reads, into `main` in skills/tdd/scripts/veri/script_help.py (not applied: this is not duplication removal)
