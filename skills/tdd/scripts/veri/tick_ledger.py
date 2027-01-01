@@ -336,6 +336,19 @@ def write_tick(ledger_path, new, step_line, mark):
     return 2, left
 
 
+def mark_and_write(ledger_path, text, matcher, mark, before_write=lambda step_line, new: new):
+    """Mark the step `matcher` names in `text` and write it; write_tick's `(code, left)`. `before_write(step_line, new)`
+    returns the ledger to write, or None to refuse it (code 2)."""
+    code, new = mark_step(text, matcher, mark)
+    if code:
+        return code, ""
+    step_line = changed_line(text, new)
+    new = before_write(step_line, new)
+    if new is None:
+        return 2, ""
+    return write_tick(ledger_path, new, step_line, mark)
+
+
 def tick(ledger_path, matcher, *, cases=(), mark=Mark()):
     """Tick the one unchecked step of the ledger at `ledger_path` that `matcher` names: what `tick-ledger.sh`
     does once its arguments are parsed.
@@ -361,15 +374,15 @@ def tick(ledger_path, matcher, *, cases=(), mark=Mark()):
     text = read_or_refuse(ledger_path)
     if text is None:
         return 2
-    code, new = mark_step(text, matcher, mark)
-    if code:
-        return code
-    step_line = changed_line(text, new)
-    if go_red_refused(ledger_path, matcher, step_line):
-        return 2
-    if mark.phase == "surround":
-        new = with_odd_behaviour(ledger_path, step_line, new)
-    code, left = write_tick(ledger_path, new, step_line, mark)
+
+    def before_write(step_line, new):
+        if go_red_refused(ledger_path, matcher, step_line):
+            return None
+        if mark.phase == "surround":
+            return with_odd_behaviour(ledger_path, step_line, new)
+        return new
+
+    code, left = mark_and_write(ledger_path, text, matcher, mark, before_write)
     if left:
         complain(f"left {left} behind")
     return code
@@ -382,11 +395,7 @@ def retire(ledger_path, matcher, reason_file, reason=None):
         with open(reason_file) as handle:
             reason = first_reason(handle.read())
     mark = Mark(reason_file=reason_file, reason=reason)
-    text = ledger.read_ledger(ledger_path)
-    code, new = mark_step(text, matcher, mark)
-    if code:
-        return code
-    return write_tick(ledger_path, new, changed_line(text, new), mark)[0]
+    return mark_and_write(ledger_path, ledger.read_ledger(ledger_path), matcher, mark)[0]
 
 
 if __name__ == "__main__":
