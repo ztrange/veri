@@ -4,3 +4,6 @@
 - Long Function: Extract Function — `red_report` in `skills/tdd/scripts/veri/red_half.py` is over 30 lines (it already was before this cycle); move its HOLDS and PASSES rejection handling into helpers
 - Magic Literal: Replace Magic Literal — the `NEEDS_VALUE` key is written in both `skills/tdd/scripts/veri/red_half.py` and the regex in `skills/tdd/scripts/veri/run_step.py`; give it one shared constant once the later steps' readers exist
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_red_half.py` is over 400 lines; split it by sub-step
+### `reroute.sh <n> <report>`, on a rerouted Red leaf's report carrying `NEEDS_VALUE: <value> | <why>` in place of its usual lines, stops with exit 1 and the last line `stopped at leaf NEEDS_VALUE: <value> | <why>`, no verifier launched (one small case in `skills/tdd/scripts/tests/py/unit/test_reroute.py`; a report without that line goes on as the committed cases there pin) ⟦criterion 2⟧
+- Magic Literal: Replace Magic Literal — `"AGAINST_UNMODIFIED"`, `"TEST_PATH"` and `"TARGET_TEST"` are each written out 3 or more times in `skills/tdd/scripts/veri/reroute.py`'s `edited`; left because the literals predate this cycle
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_reroute.py` is longer than 400 lines
