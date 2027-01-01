@@ -120,3 +120,18 @@ def test_main_without_full_ends_a_sentence_at_a_period_followed_by_closing_marku
             "**On 0 the call passed.** "
             "*A 3 means nothing to do.*")
     assert (code, " ".join(body.split()).removeprefix("- ")) == (0, kept)
+
+
+def test_main_without_full_prints_an_entry_shorter_than_its_short_form_whole_without_the_closing_line_6809(
+        run_cli, script_help, tmp_path, monkeypatch):
+    entry = ("- `$S/demo.sh <n>` reads the ledger of run `<n>`.\n"
+             + "".join(f"  Exit `{code}` means the step numbered by `<n>` ended in state {code} and the\n"
+                       "  caller reads the ledger again before it launches anything else.\n"
+                       for code in (0, 1, 2, 3))
+             + "  It logs.\n")
+    (tmp_path / "SCRIPTS.md").write_text(entry + "- `$S/other.sh` exits 0.\n")
+    monkeypatch.setattr(script_help, "__file__", str(tmp_path / "scripts" / "veri" / "script_help.py"))
+
+    code, out, err = run_cli(script_help, ["demo.sh"])
+
+    assert (code, out) == (0, entry)
