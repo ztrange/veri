@@ -1,5 +1,8 @@
+import fast_tier_guard
 import pytest
+from conftest import SCRIPTS
 from test_direct_git_init import FILES_RUNNING_GIT_INIT, _files_running_git_init
+from test_fast_tier_guard import _misplaced
 from test_local_git_helpers import FILES_WITH_A_LOCAL_GIT_HELPER, _files_defining_a_local_git_helper
 from test_local_process_fakes import FILES_WITH_A_LOCAL_PROCESS_FAKE, _files_installing_a_local_process_fake
 from test_local_repo_builders import (
@@ -14,6 +17,13 @@ def _broken(found, listed, unlisted_says, gone_says):
     unlisted = [path for path in found if path not in listed]
     gone = [path for path in listed if path not in found]
     return ([f"{unlisted} {unlisted_says}"] if unlisted else []) + ([f"{gone} {gone_says}"] if gone else [])
+
+
+def _fast_tier_offences():
+    try:
+        return fast_tier_guard.offences(SCRIPTS / "tests" / "py" / "unit", fast_tier_guard.EXEMPTIONS)
+    except ValueError as refused:
+        return [str(refused)]
 
 
 @pytest.mark.tree_audit("skills/tdd/scripts/tests/py")
@@ -44,6 +54,8 @@ def test_the_real_test_files_obey_every_shared_rule(tests_py_index):
             f"define their own {', '.join(LOCAL_BUILDERS)}: build repositories with repo_builder's new_repo and "
             "commit_all instead. FILES_WITH_A_LOCAL_REPO_BUILDER only shrinks, never add to it",
             "no longer define a local repo builder: remove them from FILES_WITH_A_LOCAL_REPO_BUILDER"),
+        *_fast_tier_offences(),
+        *_misplaced(SCRIPTS / "tests" / "py"),
     ]
 
     assert not broken, "\n".join(broken)
