@@ -269,7 +269,7 @@ def test_prompt_with_revise_budget_set_holds_one_line_naming_it_and_its_value_27
     text = prompt_claude_was_given(tmp_path, monkeypatch, fake_processes)
 
     named = [line for line in text.splitlines() if "REVISE_BUDGET" in line]
-    assert len(named) == 1 and "3" in named[0], text
+    assert named == ["REVISE_BUDGET=3"], text
 
 
 def test_run_conductor_imports_no_leg_module_and_reads_the_directory_the_leg_pins_from_veri_4051(
