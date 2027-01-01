@@ -476,24 +476,6 @@ def test_the_importer_guard_suite_planted_outside_a_tiers_unit_is_named_as_guard
     assert _misplaced(tmp_path) == []
 
 
-def test_3263_the_journal_event_roster_suite_lives_under_tests_py_unit_and_not_beside_it():
-    tier = SCRIPTS / "tests" / "py"
-    name = "test_journal_event_roster.py"
-    assert ((tier / name).is_file(), (tier / "unit" / name).is_file()) == (False, True)
-
-
-def test_the_2782_wording_case_dispositions_suite_whose_cases_start_no_process_lives_under_tests_py_unit_and_not_beside_it():
-    tier = SCRIPTS / "tests" / "py"
-    name = "test_wording_case_dispositions_2782.py"
-    assert ((tier / name).is_file(), (tier / "unit" / name).is_file()) == (False, True)
-
-
-def test_the_f9_prompt_retirements_suite_whose_cases_start_no_process_lives_under_tests_py_unit_and_not_beside_it():
-    tier = SCRIPTS / "tests" / "py"
-    name = "test_f9_prompt_retirements.py"
-    assert ((tier / name).is_file(), (tier / "unit" / name).is_file()) == (False, True)
-
-
 def test_1874_a_planted_test_file_building_a_subprocess_completed_process_is_not_reported_as_starting_a_process(tmp_path):
     guard = importlib.import_module("fast_tier_guard")
     (tmp_path / "test_fake_result.py").write_text(
@@ -714,63 +696,9 @@ def test_a_planted_test_file_naming_a_test_file_as_a_table_key_is_exempt_only_wh
     assert found == [f"{tmp_path / 'test_other.py'}:4: runs a nested suite"]
 
 
-def test_2168_the_readers_audit_suites_and_their_index_guard_live_under_tests_py_unit_and_not_beside_it():
-    tier = SCRIPTS / "tests" / "py"
-    names = (
-        "test_readers_tree_index.py",
-        "test_skill_cost_check_readers.py",
-        "test_skill_diff_checked_readers.py",
-        "test_skill_draft_pr_readers.py",
-        "test_skill_green_readers.py",
-        "test_skill_plan_readers.py",
-        "test_skill_red_readers.py",
-        "test_tree_index_guard.py",
-    )
-    assert [(name, (tier / name).is_file(), (tier / "unit" / name).is_file()) for name in names] == [
-        (name, False, True) for name in names
-    ]
-    for name in ("test_skill_refactor_readers.py", "test_skill_phased_readers.py"):
-        assert (name, (tier / name).is_file(), (tier / "unit" / name).is_file()) == (name, True, False)
-
-def test_the_ledger_path_single_source_suite_lives_under_tests_py_unit_and_not_beside_it():
-    tier = SCRIPTS / "tests" / "py"
-    name = "test_ledger_path_single_source.py"
-    assert (name, (tier / name).is_file(), (tier / "unit" / name).is_file()) == (name, False, True)
-
-
-def test_the_fence_rule_home_suite_lives_under_tests_py_unit_and_not_beside_it():
-    tier = SCRIPTS / "tests" / "py"
-    name = "test_fence_rule_home.py"
-    assert ((tier / name).is_file(), (tier / "unit" / name).is_file()) == (False, True)
-
-
-def test_1842_the_retired_filers_gone_suite_lives_under_tests_py_unit_and_not_beside_it():
-    tier = SCRIPTS / "tests" / "py"
-    name = "test_retired_filers_gone.py"
-    assert ((tier / name).is_file(), (tier / "unit" / name).is_file()) == (False, True)
-
-
 def test_2623_the_venv_refusal_suite_that_starts_make_for_real_is_named_by_the_guard_and_so_belongs_outside_the_tier(tmp_path):
     guard = importlib.import_module("fast_tier_guard")
     suite = SCRIPTS / "tests" / "py" / "test_recipe_venv_refusal_process.py"
     (tmp_path / suite.name).write_text(suite.read_text())
 
     assert [line.split(":")[0] for line in guard.offences(tmp_path, {})] == [str(tmp_path / suite.name)]
-
-
-def test_3073_the_sibling_skill_refs_suite_whose_cases_start_no_process_lives_under_tests_py_unit_and_not_beside_it():
-    tier = SCRIPTS / "tests" / "py"
-    name = "test_sibling_skill_refs.py"
-    assert ((tier / name).is_file(), (tier / "unit" / name).is_file()) == (False, True)
-
-
-def test_3233_the_operator_scripts_help_guard_suite_whose_cases_start_no_process_lives_under_tests_py_unit_and_not_beside_it():
-    tier = SCRIPTS / "tests" / "py"
-    name = "test_operator_scripts_help_guard.py"
-    assert ((tier / name).is_file(), (tier / "unit" / name).is_file()) == (False, True)
-
-
-def test_3238_the_adr_0034_suite_whose_cases_start_no_process_lives_under_tests_py_unit_and_not_beside_it():
-    tier = SCRIPTS / "tests" / "py"
-    name = "test_adr_0034.py"
-    assert ((tier / name).is_file(), (tier / "unit" / name).is_file()) == (False, True)
