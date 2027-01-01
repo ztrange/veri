@@ -83,6 +83,8 @@ def scenario(fake_processes, take=0, ci=(0,), merged=None, gh_code=0, fail=(), d
             return 0, (PUSHED_HEAD if state["rebased"] else "0000000") + "\n", ""
         if "--git-common-dir" in line:
             return 0, "/main/.git\n", ""
+        if line.endswith("worktree list --porcelain"):
+            return 0, "worktree /main\n", ""
         if "ls-remote --heads origin refs/heads/feature" in line:
             return 0, "9999999\trefs/heads/feature\n", ""  # origin still holds the branch unless a case says otherwise
         if line == "git -C /wt rev-parse --verify refs/tags/v0.11":
@@ -271,6 +273,8 @@ def test_6362_queued_merge_run_again_for_the_pr_whose_earlier_run_left_the_lock_
                 return 0, "t\n", ""
             if taking and "--git-common-dir" in line:
                 return 0, "%s/.git\n" % tmp_path, ""
+            if taking and line.endswith("worktree list --porcelain"):
+                return 0, "worktree %s\n" % tmp_path, ""
             return answer(line, **kwargs)
         return fake_processes(wrapped)
 
@@ -486,6 +490,8 @@ def test_queued_merge_cuts_the_tag_after_one_only_the_main_trees_owed_tags_file_
         def wrapped(line, **kwargs):
             if "--git-common-dir" in line:
                 return 0, "%s\n" % (main_tree / ".git"), ""
+            if line.endswith("worktree list --porcelain"):
+                return 0, "worktree %s\n" % main_tree, ""
             return answer(line, **kwargs)
         return fake_processes(wrapped)
 
@@ -513,6 +519,8 @@ def test_queued_merge_no_longer_counts_an_owed_tags_name_its_issue_answers_done_
         def wrapped(line, **kwargs):
             if "--git-common-dir" in line:
                 return 0, "%s\n" % (tmp_path / ".git"), ""
+            if line.endswith("worktree list --porcelain"):
+                return 0, "worktree %s\n" % tmp_path, ""
             return answer(line, **kwargs)
         return fake_processes(wrapped)
 
@@ -544,6 +552,8 @@ def test_queued_merge_still_counts_an_owed_tags_name_whose_done_answer_precedes_
         def wrapped(line, **kwargs):
             if "--git-common-dir" in line:
                 return 0, "%s\n" % (tmp_path / ".git"), ""
+            if line.endswith("worktree list --porcelain"):
+                return 0, "worktree %s\n" % tmp_path, ""
             return answer(line, **kwargs)
         return fake_processes(wrapped)
 
@@ -574,6 +584,8 @@ def test_queued_merge_counts_a_name_in_both_git_tag_and_the_owed_tags_file_only_
         def wrapped(line, **kwargs):
             if "--git-common-dir" in line:
                 return 0, "%s\n" % (tmp_path / ".git"), ""
+            if line.endswith("worktree list --porcelain"):
+                return 0, "worktree %s\n" % tmp_path, ""
             return answer(line, **kwargs)
         return fake_processes(wrapped)
 
