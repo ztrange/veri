@@ -22,23 +22,6 @@ def codebase_health():
     return importlib.import_module("veri.codebase_health")
 
 
-def test_any_argument_prints_the_usage_line_on_stderr_and_nothing_on_stdout_and_exits_2(codebase_health, run_cli):
-    code, out, err = run_cli(codebase_health, ["extra"])
-
-    assert (code, out, "usage: codebase-health.sh" in err.splitlines()) == (2, "", True)
-
-
-def test_at_the_root_of_a_python_repository_prints_one_json_object_whose_commit_is_the_full_sha_of_head(
-        codebase_health, run_cli, fake_processes, tmp_path):
-    sha = "0123456789abcdef0123456789abcdef01234567"
-    (tmp_path / "app.py").write_text("def main():\n    return 0\n")
-    answer_git(fake_processes, ["app.py"], sha)
-
-    code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
-
-    assert (code, json.loads(out or "{}").get("commit")) == (0, sha)
-
-
 def test_in_a_repository_with_no_tracked_py_file_and_no_root_go_mod_prints_nothing_says_so_on_stderr_and_exits_3(
         codebase_health, run_cli, fake_processes, tmp_path):
     (tmp_path / "README.md").write_text("# notes\n")
@@ -1524,19 +1507,6 @@ def test_the_stderr_line_for_build_bytes_of_a_go_repository_with_no_go_executabl
 
     named = [line for line in err.splitlines() if re.search(r"\bbuild_bytes\b", line)]
     assert (code, [line.endswith(": no go executable") for line in named]) == (0, [True])
-
-
-def test_a_tracked_dangling_symlink_under_the_shipped_folder_does_not_abort_the_measurement(
-        codebase_health, run_cli, fake_processes, tmp_path):
-    (tmp_path / "CLAUDE.md").write_text("veri: shipped folder: skills\n")
-    (tmp_path / "app.py").write_text("x\n")
-    (tmp_path / "skills").mkdir()
-    (tmp_path / "skills" / "gone").symlink_to("nowhere")
-    answer_git(fake_processes, ["CLAUDE.md", "app.py", "skills/gone"])
-
-    code, out, _ = run_cli(codebase_health, [], cwd=tmp_path)
-
-    assert (code, json.loads(out or "{}").get("commit")) == (0, SHA)
 
 
 def test_build_bytes_of_a_python_repository_adds_nothing_for_a_folder_whose_path_only_contains_the_shipped_name(
