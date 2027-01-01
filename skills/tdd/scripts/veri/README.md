@@ -597,6 +597,7 @@ The ledger is a checkbox list; steps carry `⟦…⟧` markers and `⟂` phase m
 - `REGION_RE`: the pattern of one legacy region a step names; `regions(text)`: the regions step <text> names, else the step's text without the ledger's marks; `replaced_code`'s and `tick_ledger`'s.
 - `SEAM_PHASES`: `["seam", "surround"]`, the listed phases of a step that names a legacy region; `build-verify-prompt.sh`'s, `replaced-code.sh`'s and `scope-check.sh`'s.
 - `RETIRE_PINS_MARK`: `⟦retire-pins⟧`, the mark of the step that deletes a run's pins; `case_deletions`', `diff_step`'s, `revise.sh`'s and `scope-check.sh`'s.
+- `FILE_LENGTH_MARK`: `⟦file-length⟧`, the mark of a step that splits a file that is too long; `diff_step`'s.
 - `unmarked(text)`: `text` with each `⟦…⟧` as `[…]` and no `⟂`, so a step built from it carries no mark of its own; `flat(text)`: that on one line.
 
 ## ledger_writers
@@ -1539,7 +1540,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `diff-step.sh`: a ⟦diff-checked⟧ step's clean path in one sliced call, ending on `step-tick.sh`; a ⟦retire-pins⟧ step passes `retire_pins.start_checks` before any verifier (every pin deleted, a pin being a test written after its code), a REJECT exiting 1, and waits on its caller breaks (`waiting on caller-breaks`, exit 3; a row with no answer, exit 2), a break nobody notices run once more against the test files naming the caller not run yet; once the step passes, each one still unnoticed adds two steps.
 - `caller_breaks`: the breaks of a moved caller on a ⟦retire-pins⟧ step, run against the tests left, for `diff_step` and `revise_checks`; a break nobody notices is run once more against the test files naming the caller not run yet, and each one still unnoticed adds two steps that build it again test first, since a pin kept for it would be a test written after its code.
 - `quality_step`: a ⟦test-quality⟧ step's `POSSIBLE-BUG:` route and flip for `diff_step`.
-- `assertion_change`: `diff_step`'s check that an ⟦owed-refactor⟧ step changed no assertion and no case.
+- `assertion_change`: `diff_step`'s checks that an ⟦owed-refactor⟧ step changed no assertion and no case, and a ⟦file-length⟧ step no case.
 - `removal_proof`: `diff_step`'s proof of a removal step, keeping the proven deletions and restoring the rest.
 - `go-red-step.sh`: a ⟦go-red⟧ step's one stage, a mutation probe on its named case, ending on `step-tick.sh`.
 - `step-tick.sh`: the close of a step no cycle closes, in one call.
@@ -1642,6 +1643,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `diff_names(wt, base, *flags)`: what `git diff --name-only` prints for the commits since `base`.
 - `committed_since(n, wt, base)`: the paths a commit since `base` changed, the run's own records aside; `diff_step` and `removal_proof` share it.
 - `changed_assertions(wt, base)`: whether the commits since `base` changed an assertion statement or a case in the test files they touch.
+- `changed_cases(wt, base)`: whether the test files the commits since `base` touch, taken together, hold other cases, by name and body.
 
 ## caller_breaks
 - `start(step_run, reject)`: starts `break-check.sh` through `detach-command.sh start caller-breaks` over the `CALLER_BREAK: <file> | <old> | <new>` rows of a ⟦retire-pins⟧ step's develop-diff report, with the test files `affected-suites.sh` prints for the migrate step's own commits and, after `--`, the command: `green_half.changed_command`'s run over those files, then the preflight's fast command, in one `sh -c` line that goes on to the fast command also when that run's output holds the line `run_line.NO_RESULT`, no path having had a runner (the fast command alone when there is no such argv naming one of them, as with no command for one test file declared), a `\|` of `<old>` and `<new>` read as `surround_mutants.as_in_file` reads it; False, starting nothing, with no row. Before that it calls `reject(step_run, "verify", reason)`, the reason listing the rows, when a row cannot be applied (it lacks one of the three fields, or `break_check.applies` refuses it), and, the reason listing the files, when a file that owes a row has neither a break nor a `CALLER_BREAK: <file> | none` line: a file owes one when the migrate step's own commits changed it, it is at the branch base and at `HEAD`, and it is neither a test file nor under `.tdd/`; a Markdown file (`*.md`) the migrate step changed owes no `CALLER_BREAK:` line.

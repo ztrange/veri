@@ -196,6 +196,7 @@ OWED_REFACTOR_MARK = "⟦owed-refactor⟧"
 REPLACEMENT_MARK = "⟦replacement⟧"
 BRANCH_REPAIR_MARK = "⟦branch-repair⟧"
 RETIRE_PINS_MARK = "⟦retire-pins⟧"
+FILE_LENGTH_MARK = "⟦file-length⟧"
 SEAM_PHASES = ["seam", "surround"]
 REGION_RE = re.compile(r"`[^`]+` in `[^`]+`|[^\s`]+:\d+-\d+")
 

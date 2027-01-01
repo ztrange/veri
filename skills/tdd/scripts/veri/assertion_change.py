@@ -1,4 +1,4 @@
-"""diff_step's check of an owed-refactor step: whether its commits changed an assertion or a case."""
+"""diff_step's checks of what a step's commits changed: assertions and test cases."""
 from collections import Counter
 
 import fused
@@ -27,9 +27,27 @@ def committed_since(n, wt, base):
 def changed_assertions(wt, base):
     """True when the test files the commits since <base> touch, taken together, differ in a case's name with its
     assertion statements, or in the assertion statements of the whole files."""
-    touched = diff_names(wt, base, "--no-renames").splitlines()
-    suites = [path for path in touched if is_test_path(path)]
+    suites = touched_suites(wt, base)
     return asserted(wt, base, suites) != asserted(wt, "HEAD", suites)
+
+
+def changed_cases(wt, base):
+    """True when the test files the commits since <base> touch, taken together, differ in a case's name or body."""
+    suites = touched_suites(wt, base)
+    return cases_by_body(wt, base, suites) != cases_by_body(wt, "HEAD", suites)
+
+
+def touched_suites(wt, base):
+    return [path for path in diff_names(wt, base, "--no-renames").splitlines() if is_test_path(path)]
+
+
+def text_at(wt, rev, path):
+    """The text of <path> at <rev>; "" when <rev> does not hold it."""
+    return fused.call("git", "show", "%s:%s" % (rev, path), cwd=wt)[1]
+
+
+def cases_by_body(wt, rev, suites):
+    return Counter(case for path in suites for case in cut_cases(text_at(wt, rev, path)))
 
 
 def asserted(wt, rev, suites):
@@ -37,7 +55,7 @@ def asserted(wt, rev, suites):
     a file <rev> does not hold adds nothing."""
     cases, statements = Counter(), Counter()
     for path in suites:
-        text = fused.call("git", "show", "%s:%s" % (rev, path), cwd=wt)[1]
+        text = text_at(wt, rev, path)
         statements.update(assertion_statements(text))
         for name, body in cut_cases(text):
             cases[name, tuple(assertion_statements(body))] += 1
