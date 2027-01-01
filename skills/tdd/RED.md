@@ -40,7 +40,9 @@ Then re-call `$S/run-step.sh <n>`. A flagged path that will not restore **bails*
    the `AGAINST_UNMODIFIED` value decides the next sub-step.
    If the wait exits **2 (killed-stuck)**, the leaf hung or ran away — **bail**
    cleanly, after the stop check in *Launching a leaf*; do not retry (see `<base directory>/BAIL.md`).
-2. **Verify (blind).** Branch on the leaf's `AGAINST_UNMODIFIED` line.
+2. **Verify (blind).** First, a report carrying a `NEEDS_VALUE:` line launches no verifier and spends no `REVISE_BUDGET`
+   attempt, whatever else it says: **bail** with cause `needs-user`, the bail's question asking for the value the line names
+   (`Read` `<base directory>/BAIL.md`). Otherwise branch on the leaf's `AGAINST_UNMODIFIED` line.
    On **`UNTESTABLE`** (no test on disk to judge) skip verify-red and verify-pin and **bail** at once with cause
    `untestable-criterion`, the leaf's `WHY:` as the reason (see `<base directory>/BAIL.md`): a **process**
    failure (the criterion cannot be tested as behavior), not broken plumbing.
