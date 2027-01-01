@@ -24,6 +24,23 @@ def _is_veri_link(link, veri_skills):
     return os.path.islink(link) and os.readlink(link).startswith(veri_skills + os.sep)
 
 
+def _list_in_exclude(common, removed):
+    exclude = os.path.join(common, "info", "exclude")
+    os.makedirs(os.path.dirname(exclude), exist_ok=True)
+    with open(exclude, "a+") as out:
+        out.seek(0)
+        listed = out.read().splitlines()
+        if any(line in removed for line in listed):
+            listed = [line for line in listed if line not in removed]
+            out.seek(0)
+            out.truncate()
+            out.write("".join(line + "\n" for line in listed))
+        for name in LINKED:
+            entry_line = "/.claude/skills/" + name
+            if entry_line not in listed:
+                out.write(entry_line + "\n")
+
+
 USAGE = "usage: install-links.sh [repo-root]"
 
 
@@ -33,7 +50,6 @@ def main(argv):
     if done.returncode != 0:
         print("install-links: not a git repository: " + root, file=sys.stderr)
         return 2
-    common = done.stdout.strip()
     target = os.path.join(run_dir.main_tree(root), ".claude", "skills")
     veri_skills = _veri_skills()
     os.makedirs(os.path.dirname(target), exist_ok=True)
@@ -57,20 +73,7 @@ def main(argv):
         if not os.path.islink(link):
             os.symlink(os.path.join(veri_skills, name), link)
             print(name)
-    exclude = os.path.join(common, "info", "exclude")
-    os.makedirs(os.path.dirname(exclude), exist_ok=True)
-    with open(exclude, "a+") as out:
-        out.seek(0)
-        listed = out.read().splitlines()
-        if any(line in removed for line in listed):
-            listed = [line for line in listed if line not in removed]
-            out.seek(0)
-            out.truncate()
-            out.write("".join(line + "\n" for line in listed))
-        for name in LINKED:
-            entry_line = "/.claude/skills/" + name
-            if entry_line not in listed:
-                out.write(entry_line + "\n")
+    _list_in_exclude(done.stdout.strip(), removed)
     return 0
 
 
