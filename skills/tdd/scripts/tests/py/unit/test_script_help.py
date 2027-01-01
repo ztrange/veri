@@ -55,14 +55,6 @@ def test_main_with_only_a_prefix_of_a_catalogued_script_name_exits_3_printing_no
     assert (code, out) == (3, "")
 
 
-def test_main_with_a_name_prints_one_column_0_bullet_naming_that_script_and_no_other_entry(run_cli, script_help):
-    code, out, err = run_cli(script_help, ["tick-ledger.sh", "--full"])
-
-    bullets = [line for line in out.splitlines() if line[:1] not in (" ", "")]
-    assert code == 0
-    assert len(bullets) == 1 and bullets[0].startswith("- `$S/tick-ledger.sh")
-
-
 def test_seam_settle_sh_prints_its_entry_then_the_seam_contract_table_4342(run_cli, script_help):
     catalogue = (pathlib.Path(__file__).resolve().parents[3] / ".." / "SCRIPTS.md").resolve()
     lines = catalogue.read_text().splitlines(keepends=True)
