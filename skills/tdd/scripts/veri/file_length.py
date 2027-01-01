@@ -12,6 +12,7 @@ USAGE = "usage: file-length.sh <base>"
 def main(argv):
     if len(argv) != 1:
         return entry.refuse(usage=USAGE)
+    found = 0
     for name in git.out("diff", "--name-only", "-z", "--diff-filter=A", argv[0]).split("\0"):
         if not name.endswith(codebase_health.SOURCE_SUFFIXES):
             continue
@@ -19,7 +20,8 @@ def main(argv):
         length = codebase_health.line_count(name)
         if length > limit:
             print(name, length, limit)
-    return 1
+            found = 1
+    return found
 
 
 if __name__ == "__main__":
