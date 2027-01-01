@@ -391,8 +391,7 @@ def test_handle_verdict_bails_needs_user_quoting_the_last_paragraph_when_no_verd
     assert launch_run(claude)[0] == 0
     assert ([(row["event"], row.get("cause")) for row in journalled(main_tree)], hub.labels) == (
         [("bail", "needs-user")], [("add", "4242", "bailed"), ("remove", "4242", "pr-ready")])
-    assert hub.comments == [("4242", launching.github.published(
-        "needs-user: the conductor stopped without a verdict.\n\n> Which one?"))]
+    assert hub.comments == [("4242", "needs-user: the conductor stopped without a verdict.\n\n> Which one?")]
 
 
 def test_handle_verdict_answers_2_and_writes_no_bail_when_the_comments_cannot_be_read(
