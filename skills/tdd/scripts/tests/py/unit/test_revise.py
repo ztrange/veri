@@ -692,7 +692,7 @@ HOLDS_THEN_WRITTEN = "TEST_PATH: tests/test_n.py\nTARGET_TEST: tests/test_n.py::
                      "AGAINST_UNMODIFIED: PASSES\nOUTCOME: REWRITTEN\n"
 
 
-def test_4779_a_holds_steps_red_revise_that_writes_a_passing_test_re_verifies_as_pin_over_that_test_and_freezes_it(
+def test_4779_a_holds_steps_red_revise_that_writes_a_passing_test_re_verifies_as_pin_over_that_test(
         revise):
     """PIN.md PN15: a HOLDS step's verify-pin REJECT sends a revise leaf that may write a test instead; its develop-red.out
     names no TEST_PATH:, so the test is the revise report's TEST_PATH: and TARGET_TEST:, re-verified as pin over that one
