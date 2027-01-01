@@ -7,7 +7,8 @@ from pathlib import Path
 import pytest
 from veri.install_links import LINKED as _LINKED
 
-from test_run_dir_process import separate_git_dir, submodule
+from repo_builder import git
+from test_run_dir_process import bare_repository, separate_git_dir, submodule
 
 SCRIPTS = Path(__file__).resolve().parents[2]
 ROOT = SCRIPTS.parents[2]
@@ -515,3 +516,19 @@ def test_install_links_sh_links_into_a_checkout_whose_git_folder_is_elsewhere_an
     listed = {n: lines.count("/.claude/skills/" + n) for n in LINKED}
     assert (done.returncode, targets, sorted(tmp_path.rglob(".claude")), listed) == (
         0, {n: str(clone / "skills" / n) for n in LINKED}, [checkout / ".claude"], {n: 1 for n in LINKED})
+
+
+@pytest.mark.process("git clone --bare and worktree add, then install-links.sh run against that worktree")
+@pytest.mark.tree_audit("copies the scripts lib and veri directories into a scratch clone")
+def test_install_links_sh_refuses_a_worktree_of_a_bare_repository_naming_it_and_writes_nothing_6698(tmp_path):
+    tmp_path = tmp_path.resolve()
+    _, shim = _clone(tmp_path)
+    bare = bare_repository(tmp_path)
+    linked = tmp_path / "outside"
+    git(bare, "worktree", "add", "-q", str(linked), "-b", "r")
+    exclude = bare / "info" / "exclude"
+    before = exclude.read_bytes()
+    done = subprocess.run(["/bin/sh", str(shim), str(linked)], stdin=subprocess.DEVNULL,
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    assert (done.returncode, str(linked) in done.stderr, sorted(tmp_path.rglob(".claude")),
+            exclude.read_bytes() == before) == (2, True, [], True)
