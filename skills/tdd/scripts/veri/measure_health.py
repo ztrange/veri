@@ -128,6 +128,17 @@ def start_measurement(n, wt, name, left):
     return True, before
 
 
+def start_or_resume(n, wt, name, record):
+    left = None
+    if os.path.exists(record):
+        with open(record) as f:
+            left = f.read()
+    waiting = fused.load_wait(wt, n, NAME)
+    if waiting is None:
+        return start_measurement(n, wt, name, left)
+    return True, waiting[1]["untracked"]
+
+
 def run(n):
     settled = fused.read_settled(run_start.preflight_file(n))
     wt = settled["worktree"]
@@ -136,17 +147,10 @@ def run(n):
         return 0
     name = "issue-%s-codebase-health" % n
     detach = fused.script("detach-command.sh")
-    record, left = fused.wait_record(wt, n, NAME), None
-    if os.path.exists(record):
-        with open(record) as f:
-            left = f.read()
-    waiting = fused.load_wait(wt, n, NAME)
-    if waiting is None:
-        started, before = start_measurement(n, wt, name, left)
-        if not started:
-            return 0
-    else:
-        before = waiting[1]["untracked"]
+    record = fused.wait_record(wt, n, NAME)
+    started, before = start_or_resume(n, wt, name, record)
+    if not started:
+        return 0
     waited, code, _ = fused.call(detach, "wait", name, "--total", TOTAL_SECONDS, cwd=wt, err=".tdd/%s.wait.err" % name)
     fused.wait_over(waited, name, record)
     if waited == 2:
