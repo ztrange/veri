@@ -154,11 +154,22 @@ def test_launch_spec_removes_the_conductors_session_variables_and_values_carryin
                            "PYTHONDONTWRITEBYTECODE", "SHELL", "TMPDIR", "VERI_KEEP"]
 
 
-def test_launch_spec_passes_an_allow_listed_variable_through_and_leaves_the_incoming_environment_untouched(spec):
+def test_launch_spec_passes_an_allow_listed_variable_through_and_leaves_the_incoming_environment_untouched(
+        launch, fake_processes, monkeypatch, tmp_path):
+    answers, during = fake_processes.answers, []
+
+    def observing(table, default):
+        def observe(line, **kwargs):
+            during.append(dict(os.environ))
+            raise default
+
+        return answers(table, default=observe)
+
+    monkeypatch.setattr(fake_processes, "answers", observing)
     held = {"VERI_TEST_CMD": "make", "CLAUDE_CODE_SESSION_ID": "s", "VERI_SHIM_SET_COERCE": "1", "PATH": "/p"}
-    before = dict(held)
-    _, env = spec(held, coerce_marker="1")
-    assert env["VERI_TEST_CMD"] == "make" and held == before
+    _, _, [(_, kwargs)] = launch(held, coerce_marker="1")
+    assert kwargs["env"]["VERI_TEST_CMD"] == "make"
+    assert during == [{**held, "HOME": str(tmp_path), "TMPDIR": str(tmp_path)}]
 
 
 ALLOWED = {"PATH": "/usr/bin", "HOME": "/h", "TMPDIR": "/t", "PWD": "/w", "USER": "u", "LOGNAME": "u",
