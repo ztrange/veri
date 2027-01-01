@@ -45,9 +45,9 @@ def overrun(base, old, name, limits):
 def recorded(base):
     names = set()
     for _, record in listed(base):
-        if re.fullmatch(r"\.tdd/issue-\d+-file-length", record):
+        if re.fullmatch(r".tdd/issue-\d+-file-length", record):
             with open(record) as lines:
-                names.update(line.split(" | ")[0] for line in lines)
+                names.update(line.split(" ")[0] for line in lines)
     return names
 
 
@@ -68,9 +68,9 @@ def declared_limits():
 
 
 def main(argv):
-    unrecorded = argv[:1] == ["--unrecorded"]
+    unrecorded = "--unrecorded" in argv
     if unrecorded:
-        argv = argv[1:]
+        argv.remove("--unrecorded")
     if len(argv) != 1:
         return entry.refuse(usage=USAGE)
     found = 0
