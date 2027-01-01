@@ -28,3 +28,17 @@ def test_main_names_a_file_length_line_of_another_form_on_stderr_and_exits_2(tmp
     code, out, err = run_cli(file_length, ["main"], cwd=str(tmp_path))
 
     assert (code, out, line in err) == (2, "", True), err
+
+
+def test_main_names_a_file_length_line_with_no_value_on_stderr_and_exits_2(tmp_path, run_cli, fake_processes):
+    file_length = importlib.import_module("veri.file_length")
+    fake_processes.answers({"git": (0, "", "")})
+    claude_md = tmp_path / "CLAUDE.md"
+    claude_md.write_text("# notes\n")
+    without_line = run_cli(file_length, ["main"], cwd=str(tmp_path))
+    claude_md.write_text("# notes\n\nveri: file length:\n")
+
+    code, out, err = run_cli(file_length, ["main"], cwd=str(tmp_path))
+
+    assert without_line == (0, "", "")
+    assert (code, out, "veri: file length:" in err) == (2, "", True), err
