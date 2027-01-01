@@ -139,3 +139,60 @@ def test_main_prints_nothing_says_why_on_stderr_and_exits_2_for_a_base_that_name
     code, out, err = run_cli(file_length, ["no-such-base"], cwd=str(repo))
 
     assert (code, out, "no-such-base" in err) == (2, "", True), err
+
+
+@pytest.mark.process("file-length's git calls in a repository built by repo_builder")
+def test_main_prints_each_changed_existing_file_over_its_limit_and_not_cut_enough_with_the_length_to_reach(tmp_path, run_cli):
+    file_length = importlib.import_module("veri.file_length")
+    repo = repo_builder.new_repo(tmp_path / "repo")
+    (repo / "bytes.py").write_bytes(b"\xff\n" * 600)
+    (repo / "link.py").symlink_to("target_a.py")
+    base = repo_builder.commit_all(repo, "base", **{
+        ".gitattributes": "generated.py linguist-generated\n",
+        "short_cut.py": lines(600),
+        "test_short_cut.py": lines(1500),
+        "grown.py": lines(600),
+        "near.py": lines(450),
+        "over.py": lines(390),
+        "cut.py": lines(600),
+        "test_cut.py": lines(1500),
+        "at_limit.py": lines(390),
+        "same.py": lines(600),
+        "mode.py": lines(600),
+        "generated.py": lines(600),
+        "target_a.py": lines(600),
+        "target_b.py": lines(600),
+    })
+    (repo / "bytes.py").write_bytes(b"\xff\n" * 550)
+    (repo / "mode.py").chmod(0o755)
+    (repo / "link.py").unlink()
+    (repo / "link.py").symlink_to("target_b.py")
+    repo_builder.commit_all(repo, "change", **{
+        "short_cut.py": lines(501),
+        "test_short_cut.py": lines(1301),
+        "grown.py": lines(650),
+        "near.py": lines(440),
+        "over.py": lines(420),
+        "cut.py": lines(500),
+        "test_cut.py": lines(1300),
+        "at_limit.py": lines(400),
+        "generated.py": lines(650),
+    })
+    reach = [
+        "bytes.py 550 400 reach 500",
+        "grown.py 650 400 reach 500",
+        "near.py 440 400 reach 400",
+        "over.py 420 400 reach 400",
+        "short_cut.py 501 400 reach 500",
+        "test_short_cut.py 1301 1000 reach 1300",
+    ]
+
+    code, out, err = run_cli(file_length, [base], cwd=str(repo))
+
+    assert (code, sorted(out.splitlines())) == (1, reach), err
+
+    repo_builder.commit_all(repo, "add", **{"added.py": lines(450)})
+
+    code, out, err = run_cli(file_length, [base], cwd=str(repo))
+
+    assert (code, sorted(out.splitlines())) == (1, ["added.py 450 300", *reach]), err
