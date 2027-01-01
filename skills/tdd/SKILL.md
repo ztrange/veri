@@ -75,8 +75,8 @@ cannot reach `origin`, shows as the sha changing partway down that file.
 
 The catalogue of every script (arguments, output, exit codes) is `<base directory>/SCRIPTS.md`.
 Before calling a script whose arguments, output or exit codes the step at hand does
-not spell out, read its entry with `$S/script-help.sh <name>`, which prints just that entry;
-do not read or grep the whole file.
+not spell out, run `$S/script-help.sh <name>`, which prints the call and the exit codes, and
+add `--full` only when that does not answer the question; do not read or grep the whole file.
 
 ## Launching a leaf — detach, then wait in the foreground
 
