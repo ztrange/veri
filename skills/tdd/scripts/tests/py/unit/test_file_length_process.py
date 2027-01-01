@@ -213,3 +213,19 @@ def test_main_holds_a_renamed_and_edited_file_to_the_existing_limit_from_its_old
     code, out, err = run_cli(file_length, [base], cwd=str(repo))
 
     assert (code, out.splitlines()) == (1, ["moved.py 550 400 reach 500"]), err
+
+
+@pytest.mark.process("file-length's git calls in a repository built by repo_builder")
+def test_main_takes_the_existing_file_limits_from_the_file_length_line_of_the_root_claude_md(tmp_path, run_cli):
+    file_length = importlib.import_module("veri.file_length")
+    repo = repo_builder.new_repo(tmp_path / "repo")
+    base = repo_builder.commit_all(repo, "base", **{
+        "CLAUDE.md": "# notes\n\nveri: file length: new 100/200, existing 50/60\n",
+        "grown.py": lines(70),
+        "test_grown.py": lines(80),
+    })
+    repo_builder.commit_all(repo, "change", **{"grown.py": lines(71), "test_grown.py": lines(81)})
+
+    code, out, err = run_cli(file_length, [base], cwd=str(repo))
+
+    assert (code, sorted(out.splitlines())) == (1, ["grown.py 71 50 reach 50", "test_grown.py 81 60 reach 60"]), err
