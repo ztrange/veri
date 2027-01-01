@@ -12,3 +12,4 @@
 - test-only | Large Module: Extract Class — split skills/tdd/scripts/tests/py/unit/test_green_half.py (1388 lines) by sub-step
 ### `diff-step.sh <n>`, on a `develop-diff` report carrying `NEEDS_VALUE: <value> | <why>` in place of its usual lines, stops with exit 1 and the last line `stopped at develop NEEDS_VALUE: <value> | <why>`, no verifier launched (one small case in `skills/tdd/scripts/tests/py/unit/test_diff_step.py`; a report without that line goes on as the committed cases there pin) ⟦criterion 4⟧
 - Magic Literal: Replace Magic Literal — name `NEEDS_VALUE` once in `skills/tdd/scripts/veri/fused.py` and use it from `diff_step.py`, `red_half.py`, `reroute.py`, `green_half.py` and `run_step.py`, each of which writes it out itself
+taken | Long Function: Extract Function — `red_report` in `skills/tdd/scripts/veri/red_half.py` is over 30 lines (it already was before this cycle); move its HOLDS and PASSES rejection handling into helpers
