@@ -539,6 +539,7 @@ The ledger of a run: reading its steps and finding the next one to do, growing, 
 - `clear-refactor-pending.sh`: remove a step's `⟂ refactor pending` mark.
 - `criterion-finished.sh`: whether every step of an issue criterion is ticked.
 - `drop-ledger-step.sh`: remove a step from the ledger.
+- `early_code`: `step(open_step)`, the text of the `⟦early-code⟧ ⟦diff-checked⟧` step that deletes the code written ahead of the open step's test; `discard-passing.sh` inserts it before that step.
 - `extra_code`: `step(behaviours)`, the text of the one `⟦diff-checked⟧ ⟦branch-repair⟧` step that deletes the code of every behaviour a branch REJECT left unpinned. Its leaf answers each with one `NEEDED: <behaviour> | <why>` or `NOT_NEEDED: <behaviour> | <why>` line, and adds a `NEEDED:` line for a behaviour of the branch base the step does not name where taking a named one out would need added code to put it back; each `NEEDED:` behaviour, that one included, then becomes a red/green `⟦branch-repair⟧` step whose Red may not pass before its code is written, and each `NOT_NEEDED:` one is listed in the pull request under `## Extra code this run removed`.
 - `ledger-growth.sh`: check every step the verified plan did not hold is recorded and marked `⟦added⟧`; nothing bounds how many there are (ADR-0042).
 - `ledger-steps.sh`: list the ledger's steps.
@@ -556,6 +557,9 @@ The ledger of a run: reading its steps and finding the next one to do, growing, 
 
 ## add_ledger_step
 - `add(request, options=Options())`, with a `Request(path, where, anchor, texts)` and an `Options(criterion=None, planned=False, regrade=False, commit=True)`: what `main` does once parsed, for an in-process caller: inserts `texts` after, before or instead of the one step holding `anchor`; `regrade` skips the skill-edit unit checks, for the regrade steps `diff_step` appends on prose a repair left owing (#4918); `commit=False` leaves the amendment to the caller's commit. Same exit codes (0 inserted, 1 a clean negative, 2 refused) and same stderr as the script.
+
+## early_code
+- `step(open_step)`: the early-code step's text, quoting `open_step` without its trailing marks, its first space a no-break space so that no other ledger line holds the open step's text.
 
 ## extra_code
 - `step(behaviours)`: the extra-code step's text for those behaviours.

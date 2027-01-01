@@ -188,3 +188,32 @@ def test_6739_discard_passing_names_the_discarded_test_before_putting_a_test_fil
     discarded = run_tree / ".tdd" / "issue-12-discarded"
     assert discarded.exists(), ran.stdout + ran.stderr
     assert discarded.read_text() == "%s\ntests/test_new.py::test_added\n1\n" % STEP
+
+
+@pytest.mark.process("git")
+@pytest.mark.parametrize("verdict, marks, added_marks", [
+    ("0", " ⟦criterion 1⟧", " ⟦added⟧ ⟦criterion 1⟧"),
+    ("skipped", "", " ⟦added⟧"),
+], ids=["passed-pin-tagged-step", "skipped-pin-unmarked-step"])
+def test_6741_discard_passing_inserts_one_early_code_step_before_the_open_step_of_a_case_that_fails_at_base(
+        run_tree, verdict, marks, added_marks):
+    step = "a widget is blue" + marks
+    plan = run_tree / ".tdd" / "issue-12.md"
+    plan.write_text("# Plan for #12\n\n- [ ] %s\n" % step)
+    (run_tree / ".tdd" / "verdict-pin.exit").write_text(verdict + "\n")
+    (run_tree / ".tdd" / "fails-at-base.record").write_text("%s\ntests/test_new.py::test_added\n0\n" % step)
+    added = run_tree / "tests" / "test_new.py"
+    added.write_bytes(ADDED.encode())
+
+    ran = subprocess.run([str(SCRIPTS / "discard-passing.sh"), "12"], cwd=run_tree, capture_output=True, text=True)
+
+    assert ran.returncode == 0, ran.stdout + ran.stderr
+    assert "early-code step inserted" in ran.stdout.splitlines(), ran.stdout + ran.stderr
+    assert not added.exists()
+    lines = plan.read_text().splitlines()
+    assert lines[:2] + lines[3:] == ["# Plan for #12", "", "- [ ] " + step]
+    inserted, mark, after = lines[2].partition(" ⟦early-code⟧ ⟦diff-checked⟧")
+    assert (mark != "", after) == (True, added_marks), lines[2]
+    assert inserted.startswith("- [ ] ")
+    assert "a\N{NO-BREAK SPACE}widget is blue" in inserted
+    assert "⟦" not in inserted
