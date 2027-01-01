@@ -11,11 +11,6 @@ RETIRED = ("vcoord", "vready", "vreport", "vstatus", "vstop")
 SKILLS = os.path.realpath(os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", ".."))
 
 
-def _common_dir(path):
-    return subprocess.run(["git", "-C", path, "rev-parse", "--path-format=absolute", "--git-common-dir"],
-                          capture_output=True, text=True)
-
-
 def _veri_skills():
     return os.path.join(run_dir.main_tree(SKILLS), "skills")
 
@@ -46,7 +41,8 @@ USAGE = "usage: install-links.sh [repo-root]"
 
 def main(argv):
     root = argv[0] if argv else os.getcwd()
-    done = _common_dir(root)
+    done = subprocess.run(["git", "-C", root, "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                          capture_output=True, text=True)
     if done.returncode != 0:
         print("install-links: not a git repository: " + root, file=sys.stderr)
         return 2
