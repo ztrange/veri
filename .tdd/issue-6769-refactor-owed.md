@@ -25,3 +25,4 @@
 - test-only | Duplicated Code: Extract Function — in `test_file_length_process.py`, move the shared setup of the `--unrecorded` record tests (new repo, commit the 600-line files, commit the 590-line versions with their records) into one helper, keeping the expected values literal
 - test-only | Magic Literal: Replace Magic Literal — in `test_file_length_process.py`, name the repeated `pytest.mark.process("file-length's git calls in a repository built by repo_builder")` marker once and use it on each case
 taken | Leaky Scope: Move Statements into Function — move the module-level `USAGE` in `skills/tdd/scripts/veri/file_length.py`, used only by `main`, into `main` (not duplication removal, so not applied here)
+not-done | transform-rejected | Leaky Scope: Move Statements into Function — move the module-level `USAGE` in `skills/tdd/scripts/veri/file_length.py`, used only by `main`, into `main` (not duplication removal, so not applied here)
