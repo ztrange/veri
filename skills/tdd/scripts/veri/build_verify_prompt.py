@@ -251,6 +251,9 @@ def _diff_paragraphs(request):
     if extra_code.recognises(request.step_arg):
         extra = _read(f"{PROMPTS}/_verify-diff-extra-code.md") + extra_code.removed_listing(request.spec_arg) + b"\n"
         return ((supersede_slot, supersede), (step_kind_slot, extra)), None
+    if carries_mark(markers, "early-code"):
+        early = _read(f"{PROMPTS}/_verify-diff-early-code.md")
+        return ((supersede_slot, supersede), (step_kind_slot, early)), None
     if request.phase != "diff" or not carries_mark(markers, "lint-repair"):
         return ((supersede_slot, supersede), (step_kind_slot, b"")), None
     root = request.root
