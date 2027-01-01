@@ -48,7 +48,7 @@ def main(argv):
     sentences = short_form(entry_text)
     closing = f"Whole entry: script-help.sh {argv[0]} --full"
     short = " ".join(sentences) + "\n" + closing
-    while len(short) > SHORT_LIMIT:
+    while len(short) >= SHORT_LIMIT:
         sentences.pop()
         short = " ".join(sentences or [CODE_SPAN.search(entry_text)[0]]) + "\nExit codes left out. " + closing
     print(entry_text if "--full" in argv or len(entry_text) < len(short) else short)
