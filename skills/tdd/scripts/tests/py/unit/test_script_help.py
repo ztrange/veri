@@ -135,3 +135,22 @@ def test_main_without_full_prints_an_entry_shorter_than_its_short_form_whole_wit
     code, out, err = run_cli(script_help, ["demo.sh"])
 
     assert (code, out) == (0, entry)
+
+
+def test_main_without_full_ends_no_sentence_at_a_full_stop_in_a_code_span_or_before_a_lowercase_word_6809(
+        run_cli, script_help, tmp_path, monkeypatch):
+    (tmp_path / "SCRIPTS.md").write_text(
+        "- `$S/demo.sh <n>` reads one file, e.g. the ledger. A name, e.g. a step,\n"
+        "  makes it exit 2. It prints `Done. Then\n"
+        "  stop` and exits 0. It runs `wait. Then 2` first. It keeps a long cache of\n"
+        "  every step it has read, so that a later call does not read the ledger again,\n"
+        "  and drops that cache when the ledger changes under it.\n")
+    monkeypatch.setattr(script_help, "__file__", str(tmp_path / "scripts" / "veri" / "script_help.py"))
+
+    code, out, err = run_cli(script_help, ["demo.sh"])
+
+    body = out.rstrip("\n").rpartition("\n")[0]
+    kept = ("`$S/demo.sh <n>` reads one file, e.g. the ledger. "
+            "A name, e.g. a step, makes it exit 2. "
+            "It prints `Done. Then stop` and exits 0.")
+    assert (code, " ".join(body.split()).removeprefix("- ")) == (0, kept)

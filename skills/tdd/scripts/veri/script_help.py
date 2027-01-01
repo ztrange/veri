@@ -27,7 +27,12 @@ def states_exit_code(sentence):
 
 
 def short_form(entry_text):
-    first, *later = re.split(r"(?:(?<=\.)|(?<=\.\*)|(?<=\.\*\*))\s+", entry_text)
+    masked = re.sub(r"`[^`]*`", lambda span: "`" * len(span[0]), entry_text)
+    gaps = [gap.span() for gap in re.finditer(r"(?:(?<=\.)|(?<=\.\*)|(?<=\.\*\*))\s+", masked)
+            if not masked[gap.end():gap.end() + 1].islower()]
+    starts = [0, *(end for _, end in gaps)]
+    ends = [*(start for start, _ in gaps), len(entry_text)]
+    first, *later = [entry_text[start:end] for start, end in zip(starts, ends, strict=True)]
     return " ".join([first, *filter(states_exit_code, later)])
 
 
