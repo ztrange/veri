@@ -1547,3 +1547,12 @@ def test_a_needs_value_report_stops_it_with_exit_1_naming_the_value_and_launches
 
     assert (code, out.splitlines()[-1], fake.launched()) == (1, "stopped at develop " + line, [])
     assert "step-tick.sh" not in fake.names()
+
+
+def test_6735_a_needs_value_report_that_passes_suite_reported_stops_it_with_exit_1_and_launches_no_verifier(diff):
+    line = "NEEDS_VALUE: the release date of v2 | the repository does not hold it"
+    diff(answers={("wait-leaf.sh", "develop-diff"): (3, "")})
+    code, out, err, fake = diff(report=line + "\n")
+
+    assert (code, out.splitlines()[-1], fake.launched()) == (1, "stopped at develop " + line, []), err
+    assert "step-tick.sh" not in fake.names()
