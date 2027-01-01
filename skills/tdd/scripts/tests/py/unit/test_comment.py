@@ -2072,6 +2072,21 @@ def test_6739_retire_names_the_discarded_test_and_says_it_passed_at_once_and_was
     assert "passed at once" in body and "discarded" in body
 
 
+def test_6739_retire_names_no_discarded_test_when_the_discard_record_is_another_steps(
+        monkeypatch, run_cli, tmp_path):
+    comment = importlib.import_module("veri.comment")
+    posted = pin_fixture(monkeypatch, tmp_path, "# Plan for #7\n\n- [x] retired step mike ⟂ retired already holds\n"
+                         "- [x] holding step november ⟂ retired already holds\n")
+    (tmp_path / ".tdd" / "issue-7-discarded").write_text(
+        "retired step mike\ntests/test_oscar.py::test_papa\n1\n")
+
+    code, out, err = run_cli(comment, ["7", "retire"], cwd=tmp_path)
+
+    assert (code, err) == (0, "")
+    body = posted[0][1]
+    assert "tests/test_oscar.py::test_papa" not in body and "discarded" not in body
+
+
 def test_retire_with_no_retired_step_in_the_ledger_exits_2_posting_and_journaling_nothing(
         monkeypatch, run_cli, tmp_path):
     comment = importlib.import_module("veri.comment")
