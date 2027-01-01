@@ -1025,3 +1025,21 @@ def test_main_tree_from_files_answers_the_clone_past_an_undecodable_git_file_abo
     (tmp_path / "up" / ".git").write_bytes(b"gitdir: /x/\xff\xfe\n")
 
     assert run_dir.main_tree_from_files(tmp_path / "up" / "wts" / "w") == str(tmp_path / "main")
+
+
+def test_main_tree_from_files_raises_the_decode_error_of_an_undecodable_git_file_in_the_core_worktree_checkout_6688(
+        tmp_path):
+    run_dir = importlib.import_module("veri.run_dir")
+    common = tmp_path / "super/.git/modules/lib/sub"
+    admin = common / "worktrees" / "12"
+    admin.mkdir(parents=True)
+    (common / "objects").mkdir()
+    (common / "config").write_text("[core]\n\tbare = false\n\tworktree = ../../../../lib/sub\n")
+    (admin / "commondir").write_text("../..\n")
+    (tmp_path / "super/lib/sub").mkdir(parents=True)
+    (tmp_path / "super/lib/sub/.git").write_bytes(b"gitdir: /x/\xff\xfe\n")
+    (tmp_path / "outside").mkdir()
+    (tmp_path / "outside" / ".git").write_text("gitdir: %s\n" % admin)
+
+    with pytest.raises(UnicodeDecodeError):
+        run_dir.main_tree_from_files(tmp_path / "outside")
