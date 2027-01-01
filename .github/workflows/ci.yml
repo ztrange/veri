@@ -84,6 +84,13 @@ jobs:
           cache: pip
           cache-dependency-path: requirements-dev.txt
 
+      - name: file length
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          base=$(git merge-base HEAD "origin/$DEFAULT_BRANCH")
+          skills/tdd/scripts/file-length.sh --unrecorded "$base"
+
       - name: make install-dev
         run: make install-dev
 
