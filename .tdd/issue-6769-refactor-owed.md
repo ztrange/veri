@@ -12,3 +12,8 @@
 - test-only | Duplicated Code: Extract Function — the cases in `skills/tdd/scripts/tests/py/unit/test_file_length_process.py` repeat the same import of `veri.file_length`, `repo_builder.new_repo` and base-commit setup lines
 - test-only | Magic Literal: Replace Magic Literal — the `process` marker string "file-length's git calls in a repository built by repo_builder" is written out on every case in that test file
 - test-only | Long Function: Extract Function — `test_main_prints_each_changed_existing_file_over_its_limit_and_not_cut_enough_with_the_length_to_reach` is longer than 30 lines
+### fix what verify-branch rejected: UNPINNED: only a record under the root `.tdd/` counts; a nested `sub/.tdd/issue-1-file-length` does not (swapping `re.fullmatch` for `re.search` stays green) ⟦branch-repair⟧ ⟦criterion 2⟧
+- Leaky Scope: Move Statements into Function — `USAGE` in `file_length.py` is used only by `main`; a module-level `USAGE` is common under `veri/`, so keeping it matches the house style
+- test-only | Duplicated Code: Extract Function — in `test_file_length_process.py`, the `.bak` suffix case and the nested `sub/.tdd/` case this cycle added repeat the same repo set-up and "600 lines, cut to 590, plus records" commits; a shared helper could build both
+- test-only | Duplicated Code: Extract Function — the `importlib.import_module("veri.file_length")` and `repo_builder.new_repo(tmp_path / "repo")` opening, with the base commit after it, repeats across the cases in `test_file_length_process.py`
+- test-only | Long Function: Extract Function — the changed-existing-files case and the `--unrecorded` case in `test_file_length_process.py` each have bodies over 30 non-blank lines
