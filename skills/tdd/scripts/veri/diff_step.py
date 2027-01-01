@@ -39,6 +39,7 @@ DEVELOP = "develop"
 DEVELOP_DIFF = "develop-diff"
 DEVELOP_DIFF_KILLED = DEVELOP_DIFF + "-killed"
 VERDICT_DIFF = "verdict-diff"
+UNDONE = "undone"
 REPORT = ".tdd/%s.out"
 # The step owed_regrade appends per unit a ⟦branch-repair⟧ left owing a grade.
 REGRADE = "regrade `%s` ⟦skill-edit⟧"
@@ -77,7 +78,7 @@ def run(n):
         at = verify(fused_step.StepRun(n, wt, step, values), settled)
     if at == caller_breaks.LOOK:
         at = after_caller_breaks(fused_step.StepRun(n, wt, step, values), settled)
-    undone = at == "undone" or at == VERDICT_DIFF and await_verdict(fused_step.StepRun(n, wt, step, values))
+    undone = at == UNDONE or at == VERDICT_DIFF and await_verdict(fused_step.StepRun(n, wt, step, values))
     record_verdict(fused_step.StepRun(n, wt, step, values), undone)
     fused.checked("tick", fused.script("step-tick.sh"), n, cwd=wt)
     return 0
@@ -183,7 +184,7 @@ def verify(step_run, settled):
     n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
     if leaf_spoiled(step_run):
         undo_whole_leaf(wt, values)
-        return "undone"
+        return UNDONE
     if extra_code.recognises(step):
         reject_unjudged(step_run, reject)
     if has_kind(step, RETIRE_PINS_MARK):
