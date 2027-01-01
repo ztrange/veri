@@ -33,3 +33,4 @@ taken | Magic Literal: Replace Magic Literal — the mode name `"wait"` is writt
 applied | f2e0074d349bf65b2c4c282c961591625a7f43c1 | 3	refactor: name detach-command's wait mode once as WAIT (#6717)
 taken | Long Function: Extract Function — move the clearing of another conductor's wait record and the start of the measurement (from `record, left = ...` through `fused.save_wait`) out of `run` in `skills/tdd/scripts/veri/measure_health.py`, whose body is over 30 lines
 applied | e959e113efaacea72cc91c6a5db9430ebf722a02 | 3	refactor: move starting or resuming a measurement into start_or_resume (#6717)
+taken | Long Function: Extract Function — `run` in `skills/tdd/scripts/veri/measure_health.py` is over 30 lines; move the start-or-resume block (from reading the wait record to setting `before`) into its own function
