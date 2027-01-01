@@ -232,3 +232,22 @@ def test_6741_discard_passing_retires_the_open_step_and_inserts_none_when_fails_
         "# Plan for #12\n\n- [x] %s ⟂ retired already holds\n" % STEP)
     assert "early-code step inserted" not in ran.stdout.splitlines()
     assert not added.exists()
+
+
+@pytest.mark.process("git")
+def test_6741_discard_passing_commits_the_inserted_step_and_its_added_record_alone_as_a_plan_commit(run_tree):
+    (run_tree / ".tdd" / "fails-at-base.record").write_text("%s\ntests/test_new.py::test_added\n0\n" % STEP)
+    base = repo_builder.git(run_tree, "rev-parse", "HEAD")
+    (run_tree / "tests" / "test_new.py").write_bytes(ADDED.encode())
+    (run_tree / ".tdd" / "staged.txt").write_text("not part of the insertion\n")
+    repo_builder.git(run_tree, "add", "-f", ".tdd/staged.txt")
+
+    ran = subprocess.run([str(SCRIPTS / "discard-passing.sh"), "12"], cwd=run_tree, capture_output=True, text=True)
+
+    assert ran.returncode == 0, ran.stdout + ran.stderr
+    assert repo_builder.git(run_tree, "rev-list", "--count", base + "..HEAD") == "1"
+    subject = repo_builder.git(run_tree, "log", "-1", "--format=%s")
+    assert subject.startswith("plan:") and not subject.startswith(("plan: scope", "plan: rewrite")), subject
+    paths = [".tdd/issue-12-added.md", ".tdd/issue-12.md"]
+    assert repo_builder.git(run_tree, "diff", "--name-only", base, "HEAD").splitlines() == paths
+    assert repo_builder.git(run_tree, "status", "--porcelain", "--", *paths) == ""
