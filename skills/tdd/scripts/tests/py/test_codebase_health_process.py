@@ -365,6 +365,30 @@ def test_functions_tested_leaves_out_a_never_called_function_whose_keyword_only_
     assert (code, printed.get("functions"), printed.get("functions_tested")) == (0, 1, 0), err
 
 
+@pytest.mark.process("git ls-files and a real pytest run by the fast command, calling functions whose default values run code")
+def test_functions_tested_counts_a_called_one_line_function_whose_default_runs_code_below_line_1_6694(
+        tmp_path, run_cli, monkeypatch, request):
+    monkeypatch.setitem(STARTS_PYTEST_EXEMPT, f"test_codebase_health_process.py::{request.node.name}",
+                        "codebase_health.py runs the measured repository's tests with pytest")
+    codebase_health = importlib.import_module("veri.codebase_health")
+    repo = new_repo(tmp_path / "repo")
+    (repo / "CLAUDE.md").write_text("veri: fast tests: `python3 -m pytest`\n")
+    (repo / "m.py").write_text(
+        "# a\n# b\n"
+        "def generator_default(a=tuple(i for i in ())): return a\n"
+        "def lambda_default(a=(lambda: 0)()): return a\n")
+    (repo / "test_cases.py").write_text(
+        "import m\n\n\n"
+        "def test_calls_both():\n"
+        "    assert (m.generator_default(), m.lambda_default()) == ((), 0)\n")
+    commit_all(repo, "cases")
+
+    code, out, err = run_cli(codebase_health, [], cwd=repo)
+
+    printed = json.loads(out or "{}")
+    assert (code, printed.get("functions"), printed.get("functions_tested")) == (0, 2, 2), err
+
+
 @pytest.mark.process("git ls-files and a real pytest run by the fast command, calling a method named like a line-1 function")
 def test_functions_tested_leaves_out_a_never_called_line_1_function_when_a_method_of_its_name_is_called(
         tmp_path, run_cli, monkeypatch, request):
