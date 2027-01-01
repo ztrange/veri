@@ -279,3 +279,21 @@ def test_main_given_unrecorded_leaves_out_existing_files_a_record_added_or_chang
     script = pathlib.Path(__file__).resolve().parents[3] / "file-length.sh"
     assert run_cli(file_length, [], cwd=str(repo)) == (2, "", usage + "\n")
     assert f"# {usage}" in script.read_text().splitlines()
+
+
+@pytest.mark.process("file-length's git calls in a repository built by repo_builder")
+def test_main_given_unrecorded_reads_no_record_from_a_path_that_goes_on_past_file_length(tmp_path, run_cli):
+    file_length = importlib.import_module("veri.file_length")
+    repo = repo_builder.new_repo(tmp_path / "repo")
+    names = ["by_record.py", "by_bak.py", "by_old.py"]
+    base = repo_builder.commit_all(repo, "base", **{name: lines(600) for name in names})
+    repo_builder.commit_all(repo, "change", **{
+        **{name: lines(590) for name in names},
+        ".tdd__issue-1-file-length": "by_record.py | 590 | left\n",
+        ".tdd__issue-1-file-length.bak": "by_bak.py | 590 | left\n",
+        ".tdd__issue-2-file-length-old": "by_old.py | 590 | left\n",
+    })
+
+    code, out, err = run_cli(file_length, ["--unrecorded", base], cwd=str(repo))
+
+    assert (code, sorted(out.splitlines())) == (1, ["by_bak.py 590 400 reach 500", "by_old.py 590 400 reach 500"]), err
