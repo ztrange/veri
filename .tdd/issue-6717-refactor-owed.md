@@ -7,3 +7,6 @@
 - Magic Literal: Replace Magic Literal — the mode name `"wait"` is written out 4 times in `skills/tdd/scripts/veri/detach_command.py`; name it once
 - test-only | Long Function: Extract Function — the case in `skills/tdd/scripts/tests/py/test_measure_health_process.py` is 46 lines; move the run tree and environment setup into a helper
 - test-only | Magic Literal: Replace Magic Literal — `"caller.log"` is written out 3 times in `skills/tdd/scripts/tests/py/test_measure_health_process.py`; bind the path once
+### `measure-health.sh <n>` called again on a head whose `codebase-health` event is in the journal (the event's `commit` is the worktree's `HEAD`) starts no measurement, writes no event and exits 0; small, in `skills/tdd/scripts/tests/py/unit/test_measure_health.py` ⟦criterion 3⟧
+- Long Function: Extract Function — move the clearing of another conductor's wait record and the start of the measurement (from `record, left = ...` through `fused.save_wait`) out of `run` in `skills/tdd/scripts/veri/measure_health.py`, whose body is over 30 lines
+- test-only | Duplicated Code: Extract Function — the run-tree and preflight-file setup repeated across the cases in `skills/tdd/scripts/tests/py/unit/test_measure_health.py`, including this step's new case, into one helper
