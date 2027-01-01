@@ -336,7 +336,7 @@ def test_main_prints_every_record_of_a_replaces_case_ledger_and_current_hands_ou
     }
 
 
-def test_next_phase_prints_expand_on_an_unmarked_phased_step_migrate_once_expand_is_marked_and_exits_3_with_no_unfinished_phased_step(
+def test_next_phase_hands_over_dual_stub_migrate_contract_a_and_contract_b_in_that_order_as_each_is_marked_and_exits_3_with_no_unfinished_phased_step(
         monkeypatch, capsysbinary, ledger_steps):
     phased = "- [ ] rename the slug helper ⟦phases: dual-stub, migrate, contract-a, contract-b⟧ ⟦criterion 1⟧"
     marks = {
@@ -638,7 +638,7 @@ def test_cli_a_human_owed_step_with_the_mark_trailing_its_text_and_no_criterion_
     assert got == [(0, f"1\topen\thuman-owed\t0\t0\t\t{step}\n", ""), (3, "", "")]
 
 
-def test_next_phase_hands_over_cover_new_never_migrate_while_cover_new_is_listed_and_unmarked_and_tick_phase_migrate_exits_2_leaving_the_ledger_byte_identical_2034(
+def test_next_phase_hands_over_dual_stub_never_a_migrate_listed_before_it_and_tick_phase_migrate_exits_2_leaving_the_ledger_byte_identical_2034(
         monkeypatch, tmp_path, capsysbinary, ledger_steps):
     tick_ledger = importlib.import_module("veri.tick_ledger")
     step = "- [ ] rename the slug helper ⟦phases: migrate, dual-stub⟧ ⟦criterion 4⟧"
