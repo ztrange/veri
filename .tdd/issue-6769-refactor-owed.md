@@ -26,3 +26,4 @@
 - test-only | Magic Literal: Replace Magic Literal — in `test_file_length_process.py`, name the repeated `pytest.mark.process("file-length's git calls in a repository built by repo_builder")` marker once and use it on each case
 taken | Leaky Scope: Move Statements into Function — move the module-level `USAGE` in `skills/tdd/scripts/veri/file_length.py`, used only by `main`, into `main` (not duplication removal, so not applied here)
 not-done | transform-rejected | Leaky Scope: Move Statements into Function — move the module-level `USAGE` in `skills/tdd/scripts/veri/file_length.py`, used only by `main`, into `main` (not duplication removal, so not applied here)
+not-done | no-progress | Leaky Scope: Move Statements into Function — `USAGE` in `file_length.py` is used only by `main`; a module-level `USAGE` is common under `veri/`, so keeping it matches the house style
