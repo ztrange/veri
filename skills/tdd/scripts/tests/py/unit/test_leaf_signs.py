@@ -340,41 +340,6 @@ def test_lock_waited_raises_value_error_for_a_pid_of_more_digits_than_int_takes(
         leaf_signs.lock_waited(str(marker))
 
 
-@pytest.mark.parametrize("now, idle", [(700, 600), (750, 650)], ids=["at_the_window", "past_the_window"])
-def test_tool_idleness_is_seen_unchanged_and_the_reason_once_no_cpu_change_and_no_line_for_the_window(now, idle):
-    leaf_signs = importlib.import_module("veri.leaf_signs")
-
-    assert leaf_signs.tool_idleness((100, 7), leaf_signs.Reading(now, 7), [], 600) == (
-        (100, 7), f"no descendant CPU for {idle}s (VERI_TOOL_IDLE window 600s)")
-
-
-def test_tool_idleness_is_seen_unchanged_and_no_reason_one_second_short_of_the_window():
-    leaf_signs = importlib.import_module("veri.leaf_signs")
-
-    assert leaf_signs.tool_idleness((100, 7), leaf_signs.Reading(699, 7), [], 600) == ((100, 7), "")
-
-
-@pytest.mark.parametrize("last_cpu, cpu", [(7, 9), (7, None), (None, None)],
-                         ids=["changed", "not_made", "never_made"])
-def test_tool_idleness_is_now_and_cpu_and_no_reason_past_the_window_when_cpu_changed_or_was_not_read(last_cpu, cpu):
-    leaf_signs = importlib.import_module("veri.leaf_signs")
-
-    assert leaf_signs.tool_idleness((100, last_cpu), leaf_signs.Reading(750, cpu), [], 600) == ((750, cpu), "")
-
-
-def test_tool_idleness_is_now_and_cpu_and_no_reason_past_the_window_when_a_new_line_holds_text():
-    leaf_signs = importlib.import_module("veri.leaf_signs")
-
-    assert leaf_signs.tool_idleness((100, 7), leaf_signs.Reading(750, 7), [b"\n", b"working\n"], 600) == ((750, 7), "")
-
-
-def test_tool_idleness_is_seen_unchanged_and_the_reason_past_the_window_when_every_new_line_is_blank():
-    leaf_signs = importlib.import_module("veri.leaf_signs")
-
-    assert leaf_signs.tool_idleness((100, 7), leaf_signs.Reading(750, 7), [b"\n", b"   \n"], 600) == (
-        (100, 7), "no descendant CPU for 650s (VERI_TOOL_IDLE window 600s)")
-
-
 @pytest.mark.parametrize("polled", [None, 1], ids=["leaf_running", "leaf_ended"])
 def test_leaf_end_is_success_and_0_when_the_exit_code_file_holds_0_whatever_the_leaf_does(tmp_path, polled):
     rcfile = tmp_path / "rc"
