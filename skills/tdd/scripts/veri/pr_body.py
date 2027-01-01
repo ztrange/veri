@@ -36,18 +36,19 @@ def issue_file(body_file, text, suffix):
         return f.read()
 
 
-def length_section(body_file, text):
-    record = issue_file(body_file, text, "-file-length")
+def record_section(body_file, text, suffix, heading):
+    record = issue_file(body_file, text, suffix)
     if record is None:
         return ""
-    return "\n### File length\n\n" + "".join("- %s\n" % line for line in record.splitlines())
+    return "\n%s\n\n" % heading + "".join("- %s\n" % line for line in record.splitlines())
+
+
+def length_section(body_file, text):
+    return record_section(body_file, text, "-file-length", "### File length")
 
 
 def moved_section(body_file, text):
-    gaps = issue_file(body_file, text, "-moved-gaps.md")
-    if gaps is None:
-        return ""
-    return "\n## Untested code this run only moved\n\n" + "".join("- %s\n" % gap for gap in gaps.splitlines())
+    return record_section(body_file, text, "-moved-gaps.md", "## Untested code this run only moved")
 
 
 def unchecked_section(body_file):
