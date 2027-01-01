@@ -25,7 +25,7 @@
 #            prose mention does not count) naming no backticked unit, a unit file that does not exist, or a
 #            unit whose list the issue's Requirements restate no differing row of,
 #            or a ⟦diff-checked⟧ text with no criterion tag, unless it is also marked ⟦suite-repair⟧,
-#            ⟦branch-repair⟧ or ⟦quality-repair⟧, or its anchor is an unticked step marked ⟦ci-repair⟧, ⟦suite-repair⟧ or
+#            ⟦branch-repair⟧, ⟦quality-repair⟧ or ⟦early-code⟧, or its anchor is an unticked step marked ⟦ci-repair⟧, ⟦suite-repair⟧ or
 #            ⟦branch-repair⟧: either is inserted with no criterion tag when there is none to give or inherit,
 #            or a review not yet ended, to be run again when it has: a .tdd/verdict-<phase>.pid of the worktree records a
 #            running process with no .tdd/verdict-<phase>.exit recorded, whatever conductor is live, or a

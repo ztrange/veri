@@ -1192,6 +1192,19 @@ def test_main_refuses_a_diff_checked_step_that_would_carry_no_criterion_naming_t
     assert (code, [(r[2], r[4], r[5]) for r in record]) == (0, [("diff-checked", "1", "2")])
 
 
+def test_6741_main_inserts_an_early_code_diff_checked_text_with_no_criterion_tag_before_a_step_that_has_none(tmp_path, run_cli, add_ledger_step):
+    ledger = tmp_path / "issue-42.md"
+    untagged = "# Plan for #42\n\n- [x] a one ⟦criterion 1⟧\n- [ ] b two\n".encode()
+    ledger.write_bytes(untagged)
+
+    other = run_cli(add_ledger_step, [str(ledger), "before", "b two", "x ⟦diff-checked⟧"])
+    other = (other[0], ledger.read_bytes() == untagged)
+    code, out, err = run_cli(add_ledger_step, [str(ledger), "before", "b two", "x ⟦early-code⟧ ⟦diff-checked⟧"])
+
+    assert (other, code, out, ledger.read_text().split("\n")[3:5]) == (
+        (2, True), 0, "", ["- [ ] x ⟦early-code⟧ ⟦diff-checked⟧ ⟦added⟧", "- [ ] b two"]), err
+
+
 def test_main_adds_a_step_that_only_mentions_the_skill_edit_mark_in_its_prose_as_a_plain_step_3544(tmp_path, run_cli, add_ledger_step):
     ledger = tmp_path / "l.md"
     ledger.write_bytes(LEDGER)

@@ -230,7 +230,7 @@ def untagged_diff_checked(lines, anchor, inserted_lines):
                      and has_mark(anchor_line, ("ci-repair", SUITE_REPAIR, BRANCH_REPAIR)))
     return next((line for line in inserted_lines
                  if not beside_repair and has_kind(line, DIFF_CHECKED_MARK) and CRITERION_TAG not in line
-                 and not has_mark(line, (BRANCH_REPAIR, SUITE_REPAIR, "quality-repair"))), None)
+                 and not has_mark(line, (BRANCH_REPAIR, SUITE_REPAIR, "quality-repair", "early-code"))), None)
 
 
 def follow_up(request, options, lines, grown):
