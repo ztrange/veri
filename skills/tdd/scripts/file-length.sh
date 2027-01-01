@@ -1,5 +1,5 @@
 #!/bin/sh
-# file-length.sh — the source files new since <base> that are over their length limit: a shim over veri/file_length.py.
+# file-length.sh — the source files added or changed since <base> that are over their length limit: a shim over veri/file_length.py.
 #
 # usage: file-length.sh <base>
 # Exit:  2 bad arguments or no answer

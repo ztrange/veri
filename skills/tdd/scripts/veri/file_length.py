@@ -1,5 +1,6 @@
 """file-length.sh's entry point, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import io
 import os
 import re
 import sys
@@ -28,18 +29,30 @@ def main(argv):
         if not form:
             return entry.refuse(refusal + b" " + declared)
         code_limit, test_limit = map(int, form.groups())
-    for name in git.out("diff", "--name-only", "-z", "--find-renames", "--diff-filter=A", argv[0]).split("\0"):
-        if not name.endswith(codebase_health.SOURCE_SUFFIXES) or os.path.islink(name):
-            continue
-        if git.out("check-attr", "-z", "linguist-generated", name).split("\0")[2] in ("set", "true"):
-            continue
-        limit = test_limit if codebase_health.is_test_file(name) else code_limit
-        length = codebase_health.line_count(name)
-        if length > limit:
-            print(name, length, limit)
-            found = 1
+    for status in ("A", "M"):
+        for name in git.out("diff", "--name-only", "-z", "--find-renames", "--diff-filter=" + status,
+                            argv[0]).split("\0"):
+            if not name.endswith(codebase_health.SOURCE_SUFFIXES) or os.path.islink(name):
+                continue
+            if git.out("check-attr", "-z", "linguist-generated", name).split("\0")[2] in ("set", "true"):
+                continue
+            test = codebase_health.is_test_file(name)
+            length = codebase_health.line_count(name)
+            if status == "A":
+                limit = reach = test_limit if test else code_limit
+                tail = ()
+            else:
+                before = git.git("cat-file", "blob", argv[0] + ":" + name, capture_output=True, check=True).stdout
+                with open(name, "rb") as source:
+                    if source.read() == before:
+                        continue
+                limit, cut = (1000, 200) if test else (400, 100)
+                reach = max(limit, len(io.BytesIO(before).readlines()) - cut)
+                tail = ("reach", reach)
+            if length > reach:
+                print(name, length, limit, *tail)
+                found = 1
     return found
-
 
 if __name__ == "__main__":
     entry.run(main, sys.argv[1:])
