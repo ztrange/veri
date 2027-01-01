@@ -539,7 +539,7 @@ The ledger of a run: reading its steps and finding the next one to do, growing, 
 - `clear-refactor-pending.sh`: remove a step's `⟂ refactor pending` mark.
 - `criterion-finished.sh`: whether every step of an issue criterion is ticked.
 - `drop-ledger-step.sh`: remove a step from the ledger.
-- `early_code`: `step(open_step)`, the text of the `⟦early-code⟧ ⟦diff-checked⟧` step that deletes the code written ahead of the open step's test; `discard-passing.sh` inserts it before that step.
+- `early_code`: `step(open_step)`, the text of the `⟦early-code⟧ ⟦diff-checked⟧` step that deletes the code written ahead of the open step's test; `discard-passing.sh` inserts it before that step, at most once per step, when `fails-at-base.sh` exited 0.
 - `extra_code`: `step(behaviours)`, the text of the one `⟦diff-checked⟧ ⟦branch-repair⟧` step that deletes the code of every behaviour a branch REJECT left unpinned. Its leaf answers each with one `NEEDED: <behaviour> | <why>` or `NOT_NEEDED: <behaviour> | <why>` line, and adds a `NEEDED:` line for a behaviour of the branch base the step does not name where taking a named one out would need added code to put it back; each `NEEDED:` behaviour, that one included, then becomes a red/green `⟦branch-repair⟧` step whose Red may not pass before its code is written, and each `NOT_NEEDED:` one is listed in the pull request under `## Extra code this run removed`.
 - `ledger-growth.sh`: check every step the verified plan did not hold is recorded and marked `⟦added⟧`; nothing bounds how many there are (ADR-0042).
 - `ledger-steps.sh`: list the ledger's steps.
@@ -559,7 +559,7 @@ The ledger of a run: reading its steps and finding the next one to do, growing, 
 - `add(request, options=Options())`, with a `Request(path, where, anchor, texts)` and an `Options(criterion=None, planned=False, regrade=False, commit=True)`: what `main` does once parsed, for an in-process caller: inserts `texts` after, before or instead of the one step holding `anchor`; `regrade` skips the skill-edit unit checks, for the regrade steps `diff_step` appends on prose a repair left owing (#4918); `commit=False` leaves the amendment to the caller's commit. Same exit codes (0 inserted, 1 a clean negative, 2 refused) and same stderr as the script.
 
 ## early_code
-- `step(open_step)`: the early-code step's text, quoting `open_step` without its trailing marks, its first space a no-break space so that no other ledger line holds the open step's text.
+- `step(open_step)`: the early-code step's text, quoting `open_step` without its trailing marks, its first space a no-break space so that no other ledger line holds the open step's text. A ledger item starting with it is how `discard_passing` knows that step has had its early-code step.
 
 ## extra_code
 - `step(behaviours)`: the extra-code step's text for those behaviours.
@@ -731,9 +731,9 @@ What a fused script after preflight shares (PRD 027 FC1-FC4, FC10, FC14).
 What a leaf is told (the prompt builders) and what it answers (the `KEY: value` report and the readers of each leaf's report), and the test cases a diff step deleted or a run pinned. Builds on Ledger and plan, Run state and journal, Leaf launch and supervision, Target suites and tiers (the run lines a prompt gives, `run_line`), Frozen tests and case history (the refused test edit an adjudicator's prompt shows, `diff`, and which commits are a step's own) and Foundations.
 
 - `build-adjudicate-prompt.sh`: render the adjudicator leaf's prompt.
-- `build-develop-prompt.sh`: render a developer leaf's prompt (red, green, refactor, revise); a ⟦retire-pins⟧ step's `diff` and `revise diff` prompts alone carry `_develop-diff-retire-pins.md` (delete every pin, since a pin is a test written after its code; a use nobody notices is run once more against the test files naming the caller not run yet, and each one still unnoticed is built again by two added steps), and an extra-code step's alone `_develop-diff-extra-code.md` (a `NEEDED:` or `NOT_NEEDED:` line per named behaviour, plus a `NEEDED:` line for a behaviour of the branch base the step does not name where a named one could not go without added code), followed by the behaviours the run has already removed, without their reasons, when there are any.
+- `build-develop-prompt.sh`: render a developer leaf's prompt (red, green, refactor, revise); a ⟦retire-pins⟧ step's `diff` and `revise diff` prompts alone carry `_develop-diff-retire-pins.md` (delete every pin, since a pin is a test written after its code; a use nobody notices is run once more against the test files naming the caller not run yet, and each one still unnoticed is built again by two added steps), an `⟦early-code⟧` step's alone `_develop-diff-early-code.md` (delete the code of the named behaviour that no existing test needs, adding no test), and an extra-code step's alone `_develop-diff-extra-code.md` (a `NEEDED:` or `NOT_NEEDED:` line per named behaviour, plus a `NEEDED:` line for a behaviour of the branch base the step does not name where a named one could not go without added code), followed by the behaviours the run has already removed, without their reasons, when there are any.
 - `develop_arguments`: `build-develop-prompt.sh`'s argument checks.
-- `build-verify-prompt.sh`: render the blind verifier's prompt; a ⟦retire-pins⟧ step's `diff` prompt is a plain ⟦diff-checked⟧ step's and lists no pin, since every pin is deleted (a pin is a test written after its code; a break nobody notices is run once more and then built again by two added steps, `caller_breaks`); an extra-code step's alone carries `_verify-diff-extra-code.md` (which judges the `NEEDED:` line for a behaviour the step does not name too), followed by the behaviours the run has already removed, without their reasons, when there are any.
+- `build-verify-prompt.sh`: render the blind verifier's prompt; a ⟦retire-pins⟧ step's `diff` prompt is a plain ⟦diff-checked⟧ step's and lists no pin, since every pin is deleted (a pin is a test written after its code; a break nobody notices is run once more and then built again by two added steps, `caller_breaks`); an `⟦early-code⟧` step's alone carries `_verify-diff-early-code.md`; an extra-code step's alone carries `_verify-diff-extra-code.md` (which judges the `NEEDED:` line for a behaviour the step does not name too), followed by the behaviours the run has already removed, without their reasons, when there are any.
 - `case_deletions`: the diff step's search for test cases it deleted, or renamed and changed, and for the pins the Surround steps added, which verify.sh lets a ⟦retire-pins⟧ step delete and `retire_pins` holds it to deleting.
 - `cover-outcome.sh`: read a cover leaf's report on stdin.
 - `legacy-functions.sh`: record the functions of the `develop-legacy` leaf's report whose breaks all stay green.
@@ -1533,7 +1533,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `branch_review`: the branch verifier's review of a run's branch; `start_reviewer(run, leaf, reason)` stops stage `1` with exit 2 when the main working tree holds no branch-base record of issue `run.n`.
 - `seam_contract`: per record-writing stage, the keys the next stage reads that no committed fact holds.
 - `red-half.sh`: a step's Red half on the FAILS path, in one call.
-- `discard-passing.sh`: a plain step's test that passes at once (`PASSES`) is discarded once verify-pin has judged it, never committed, and the step is retired; `red-half.sh` calls it, and it puts each changed test file back as `HEAD` holds it, then ticks the open step retired.
+- `discard-passing.sh`: a plain step's test that passes at once (`PASSES`) is discarded once verify-pin has judged it, never committed; `red-half.sh` calls it, and it puts each changed test file back as `HEAD` holds it, then inserts the `⟦early-code⟧` step before the open step (`fails-at-base.sh` exit 0, once per step) or ticks the open step retired.
 - `green-half.sh`: a step's Green half on the PASS path, in one call.
 - `refactor-half.sh`: a step's first refactor pass, in one call.
 - `step-close.sh`: a step's close-out after a passing verify-refactor, in one call.
@@ -1620,7 +1620,7 @@ What counts as a source file and a test file, and a file's length; `file_length`
 - `rerouted_cases(wt, step)`: the cases the step's reroute events name, once each, in journal order, each event's `case` split into its cases, for `revise.sh`'s tests-frozen exemptions.
 
 ## discard_passing
-- `DISCARDED`: `.tdd/issue-%s-discarded`, the record of the test last discarded, its step's text first; `red-half.sh` reads it to finish the step after a resume, and `comment.sh retire` to name the test.
+- `DISCARDED`: `.tdd/issue-%s-discarded`, the record of the test last discarded, its step's text first; `red-half.sh` reads it to finish the step after a resume, and `comment.sh retire` to name the test. An inserted `⟦early-code⟧` step leaves none, since the open step is not retired.
 
 ## red_half
 - `refused(step)`: the step kinds of `REFUSED` a step is, whose Red is not red-half's (RH1), ⟦go-red⟧ by `ledger.is_go_red`, each stopping `run-step.sh` before any stage on `seam=none`.

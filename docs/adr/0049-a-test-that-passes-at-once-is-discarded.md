@@ -14,7 +14,9 @@ passed at once, against about 111 that failed first.
 ## Decision
 
 - A plain step's test that passes at once is discarded once verify-pin has judged it, and the step is
-  retired. The code that made it pass is kept.
+  retired. The code that made it pass is kept, unless this run wrote it ahead of the test: such code is
+  deleted and written again test first
+  ([ADR 0050](0050-code-written-ahead-of-its-test-is-written-again.md)).
 - verify-pin still judges the test first: its PASS, or its recorded skip, is the proof that the
   criterion holds. A REJECT is revised as before.
 - The step's comment names the discarded test and says whether the code was there before the run, was
