@@ -14,6 +14,7 @@ import time
 import detect_test_command
 import entry
 import git
+import go_fast_run
 import go_measurement
 import health_figures
 import python_coverage
@@ -233,7 +234,7 @@ def repository_figures(names):
         figures.update(package_count(health_figures.DEPENDENCIES_DIRECT, reasons, names))
         figures.update(build_bytes(names, reasons))
     else:
-        figures.update(with_fast_command(reasons, go_measurement.go_fast_run_figures, timed_run,
+        figures.update(with_fast_command(reasons, go_fast_run.go_fast_run_figures, timed_run,
                                          go_unit_tests, go_code_files))
         figures.setdefault(health_figures.TOTAL_TESTS, 0)
         figures.update(go_measurement.go_dependencies(reasons))

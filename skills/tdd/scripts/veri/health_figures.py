@@ -1,4 +1,4 @@
-"""The figure names codebase_health and go_measurement share, and how either leaves a figure out."""
+"""The figure names codebase_health, go_fast_run and go_measurement share, and how each leaves a figure out."""
 import contextlib
 import sys
 
