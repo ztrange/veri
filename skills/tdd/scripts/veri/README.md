@@ -534,7 +534,7 @@ A run's records on origin's `refs/veri/runs/<n>`: a commit with no parent holdin
 
 The ledger of a run: reading its steps and finding the next one to do, growing, dropping and reordering them, the replaces-case steps, and checks of the plan itself. Ticking a step is in Frozen tests and case history (`tick_ledger` imports `tests_frozen`, which this group may not). Builds on Run state and journal and Foundations.
 
-- `add-ledger-step.sh`: append a planned (`⟦added⟧`) step to the ledger.
+- `add-ledger-step.sh`: append a planned (`⟦added⟧`) step to the ledger; an `⟦early-code⟧ ⟦diff-checked⟧` step needs no criterion tag, since the step it goes before may carry none.
 - `add_ledger_refusals`: the refusal checks `add_ledger_step` runs before it writes a ledger.
 - `clear-refactor-pending.sh`: remove a step's `⟂ refactor pending` mark.
 - `criterion-finished.sh`: whether every step of an issue criterion is ticked.
@@ -1532,13 +1532,13 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `verify_branch`: `verify-branch.sh`'s computation, the Draft PR step's whole-branch verifier stage; `VERI_BRANCH_REPAIRS` defaults to 4 repair rounds, and a REJECT naming a behaviour that a closed `⟦branch-repair⟧` step already repaired (marks and spacing aside; the whole reason when it holds no `UNPINNED:` line) bails `branch-rejected` at once, with that behaviour in the bail's note; any other REJECT with rounds left appends one step, in a run with a `⟦replacement⟧` step as in one without, for `UNPINNED:` lines the `extra_code` one; on a PASS with `MOVED_GAP:` lines it writes `.tdd/issue-<n>-moved-gaps.md` and files or updates the `legacy` candidate issue `Replace the untested code #<n> moved` (exit 2 with no answer from GitHub, the issue queued on a secondary rate limit).
 - `branch_review`: the branch verifier's review of a run's branch; `start_reviewer(run, leaf, reason)` stops stage `1` with exit 2 when the main working tree holds no branch-base record of issue `run.n`.
 - `seam_contract`: per record-writing stage, the keys the next stage reads that no committed fact holds.
-- `red-half.sh`: a step's Red half on the FAILS path, in one call.
+- `red-half.sh`: a step's Red half on the FAILS path, in one call; on a plain step's `PASSES` it goes on to verify-pin and `discard-passing.sh`, and stops with exit 1 on `verify-pin PASS, early-code step inserted: <target-test-id>` when that inserted the `⟦early-code⟧` step (its wait record removed, so the open step's next call runs its Red again), on its `verify-pin PASS:` line when that retired the open step.
 - `discard-passing.sh`: a plain step's test that passes at once (`PASSES`) is discarded once verify-pin has judged it, never committed; `red-half.sh` calls it, and it puts each changed test file back as `HEAD` holds it, then inserts the `⟦early-code⟧` step before the open step (`fails-at-base.sh` exit 0, once per step) or ticks the open step retired.
 - `green-half.sh`: a step's Green half on the PASS path, in one call.
 - `refactor-half.sh`: a step's first refactor pass, in one call.
 - `step-close.sh`: a step's close-out after a passing verify-refactor, in one call.
 - `seam-settle.sh`: after a stage done by hand, the record its script would have written.
-- `run-step.sh`: a cycle step's four fused stages in one call, stopping at the first seam.
+- `run-step.sh`: a cycle step's four fused stages in one call, stopping at the first seam; `red-half.sh`'s stop on an inserted `⟦early-code⟧` step is the seam `next=PIN.md`, as its `verify-pin PASS:` stop is, and starts no revise.
 - `step_answers`: what `run-step.sh` answers a REJECT or a Green route with, and the seam record and stage call its series loop shares with that.
 - `revise.sh`: REVISE.md's revise loop for one phase a verifier rejected, sliced like a fused half.
 - `revise_checks`: `revise.sh`'s checks on what a revise leaf left, before the re-verify (REVISE.md sub-step 4); the `diff` phase's holds a ⟦retire-pins⟧ step to `retire_pins.start_checks` on the `revise-diff-<k>` report, a REJECT left in `.tdd/verify-diff.reason` (a pin left at `HEAD` is one, every pin being deleted since a pin is a test written after its code), and waits on the caller breaks once started; a break no test notices spends no attempt: it is run once more against the test files naming the caller not run yet, and each one still unnoticed adds two steps once `diff-step.sh` finishes the step.
