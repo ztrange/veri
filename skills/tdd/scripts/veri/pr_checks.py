@@ -217,14 +217,25 @@ def unrecorded(branch, command, bound):
 
 
 def file_length(branch):
-    """file-length.sh over the range: a finding stops it with exit 1, naming every line it printed."""
+    """file-length.sh over the range: a finding stops it with exit 1, naming every new file's line, then those of the
+    three existing files furthest over their limit."""
+    named_at_most = 3
     where = "file-length"
     call = (fused.script("file-length.sh"), branch.base)
     code, out, _ = fused.call(*call, cwd=branch.wt)
     if code == 1:
-        raise fused.Stop(where, " || ".join(out.splitlines()), 1)
+        new, existing = [], []
+        for line in out.splitlines():
+            (existing if line.split(" ")[-2] == "reach" else new).append(line)
+        furthest = sorted(existing, key=over_limit, reverse=True)[:named_at_most]
+        raise fused.Stop(where, " || ".join(new + furthest), 1)
     if code:
         raise fused.Stop(where, fused.shown(*call) + EXIT % code, 2)
+
+
+def over_limit(line):
+    length, limit = line.rsplit(" ", 4)[1:3]
+    return int(length) - int(limit)
 
 
 def branch_checks(branch):
