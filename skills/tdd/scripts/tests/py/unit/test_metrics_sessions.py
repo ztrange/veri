@@ -71,3 +71,16 @@ def test_each_record_never_takes_a_line_that_is_json_but_no_object_and_still_tak
     importlib.import_module("veri.conductor_records").each_record([line, '{"n": 2}'], taken.append)
 
     assert taken == [{"n": 2}]
+
+
+def test_each_record_still_takes_the_next_object_when_take_raises_a_value_error_on_one():
+    taken = []
+
+    def take(record):
+        taken.append(record)
+        if record["n"] == 1:
+            raise ValueError("cost is not a number")
+
+    importlib.import_module("veri.conductor_records").each_record(['{"n": 1}', '{"n": 2}'], take)
+
+    assert taken == [{"n": 1}, {"n": 2}]
