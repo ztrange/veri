@@ -11,13 +11,14 @@ import entry
 import git
 
 USAGE = "usage: file-length.sh <base>"
+NUL = "\0"
 
 
 def listed(base):
     diff = ("diff", "-z", "--find-renames")
-    for name in git.out(*diff, "--name-only", "--diff-filter=A", base).split("\0"):
+    for name in git.out(*diff, "--name-only", "--diff-filter=A", base).split(NUL):
         yield None, name
-    fields = iter(git.out(*diff, "--name-status", "--diff-filter=MR", base).split("\0"))
+    fields = iter(git.out(*diff, "--name-status", "--diff-filter=MR", base).split(NUL))
     for status in filter(None, fields):
         old = next(fields)
         yield old, next(fields) if status.startswith("R") else old
@@ -67,7 +68,7 @@ def main(argv):
     for old, name in listed(argv[0]):
         if not name.endswith(codebase_health.SOURCE_SUFFIXES) or os.path.islink(name):
             continue
-        if git.out("check-attr", "-z", "linguist-generated", name).split("\0")[2] in ("set", "true"):
+        if git.out("check-attr", "-z", "linguist-generated", name).split(NUL)[2] in ("set", "true"):
             continue
         over = overrun(argv[0], old, name, limits)
         if over:
