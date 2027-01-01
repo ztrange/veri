@@ -120,11 +120,11 @@ def reason(tmp_path_factory):
 
 REBASED_TIP = ("develop-rebase", "develop-reconcile", "verify-rebase")
 NAMED = ("develop-red", "develop-green", "develop-refactor", "develop-cover", "develop-diff", "develop-transform",
-         "develop-structural", "develop-expand", "develop-migrate", "develop-contract-a", "develop-contract-b",
+         "develop-structural", "develop-migrate", "develop-contract-a", "develop-contract-b",
          "develop-revise red", "develop-revise green", "develop-revise refactor", "develop-revise diff",
-         "develop-revise expand", "develop-revise migrate", "develop-revise contract-a", "develop-revise contract-b",
+         "develop-revise migrate", "develop-revise contract-a", "develop-revise contract-b",
          "verify-red", "verify-green", "verify-refactor", "verify-transform", "verify-diff",
-         "verify-expand", "verify-migrate", "verify-contract-a", "verify-contract-b")
+         "verify-migrate", "verify-contract-a", "verify-contract-b")
 
 
 def roster_of(problems, spec, reason, run_cli, build_develop_prompt, build_verify_prompt):
@@ -162,9 +162,9 @@ def roster_of(problems, spec, reason, run_cli, build_develop_prompt, build_verif
         ("develop-rebase", develop("rebase", spec, step, "make test", sha, sha, "a.sh")),
         ("develop-revise diff", develop("revise", "diff", spec, step, "make test", reason, "make unit")),
     ]
-    for phase in ("red", "green", "refactor", "expand", "migrate", "contract-a", "contract-b"):
+    for phase in ("red", "green", "refactor", "migrate", "contract-a", "contract-b"):
         roster.append(("develop-revise " + phase, develop("revise", phase, spec, step, "make test", reason)))
-    for phase in ("expand", "migrate", "contract-a", "contract-b"):
+    for phase in ("migrate", "contract-a", "contract-b"):
         roster.append(("develop-" + phase, develop(phase, spec, step, "make test")))
     roster += [
         ("verify-red", verify("red", spec, "tests/zorblat.test.sh", "zorblat case")),
@@ -175,7 +175,7 @@ def roster_of(problems, spec, reason, run_cli, build_develop_prompt, build_verif
         ("verify-transform", verify("--fast-cmd", "make unit", "transform", spec, "tests/zorblat.test.sh", sha)),
         ("verify-diff", verify("--step", step, "--fast-cmd", "make unit", "--branch-base", sha, "diff", spec, "4567def")),
     ]
-    for phase in ("expand", "migrate", "contract-a", "contract-b"):
+    for phase in ("migrate", "contract-a", "contract-b"):
         roster.append(("verify-" + phase, verify("--fast-cmd", "make unit", phase, spec, "tests/zorblat.test.sh", sha)))
     return roster
 
