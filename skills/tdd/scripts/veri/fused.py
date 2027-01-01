@@ -9,6 +9,7 @@ import run_dir
 from case_history import unquoted
 
 SCRIPTS = os.path.normpath(os.path.join(os.path.dirname(os.path.realpath(__file__)), ".."))
+NEEDS_VALUE = "NEEDS_VALUE"
 
 
 def script(name):

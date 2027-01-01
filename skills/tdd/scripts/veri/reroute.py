@@ -140,7 +140,7 @@ def waited(wt, n, where, name):
 
 def edited(wt, values):
     """The rerouted red's report: the case it edited, to verify, and every test path the re-record covers."""
-    needs_key = "NEEDS_VALUE"
+    needs_key = fused.NEEDS_VALUE
     path_key, target_key, against_key = "TEST_PATH", "TARGET_TEST", "AGAINST_UNMODIFIED"
     got = fused.report("leaf", wt, ".tdd/%s.out" % values["leaf"], path_key, target_key, against_key,
                        needs_key)

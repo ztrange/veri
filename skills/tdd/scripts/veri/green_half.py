@@ -105,7 +105,7 @@ def develop(ctx, settled):
 
 
 # The report lines that route a Green elsewhere (GH4): the conductor's routes, never this call's.
-ROUTES = ("WRONG_TEST", "SUPERSEDED", "SPLIT", "TIDY_FIRST", "NEEDS_VALUE")
+ROUTES = ("WRONG_TEST", "SUPERSEDED", "SPLIT", "TIDY_FIRST", fused.NEEDS_VALUE)
 
 
 def verify(ctx, settled):

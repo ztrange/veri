@@ -338,7 +338,7 @@ def red_report(ctx):
     ⟦replacement⟧ step's HOLDS naming a case no earlier ⟦replacement⟧ step added, is first left as a rejected Red
     for revise.sh."""
     _, wt, step, _ = ctx
-    against_key, needs_key = "AGAINST_UNMODIFIED", "NEEDS_VALUE"
+    against_key, needs_key = "AGAINST_UNMODIFIED", fused.NEEDS_VALUE
     got = fused.report(RED_1, wt, LEAF_OUT, "TEST_PATH", "TARGET_TEST", against_key, "COVERING_TESTS",
                        needs_key)
     if got[needs_key]:
