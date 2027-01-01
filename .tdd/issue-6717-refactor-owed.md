@@ -41,3 +41,5 @@ taken | Long Function: Extract Function — `run` in `skills/tdd/scripts/veri/me
 applied | fe6a112eb24ce73a079defdcbc611a7c09556afa | 3	chore: record the structural pass's taken candidate (#6717)
 taken | Magic Literal: Replace Magic Literal — the `"untracked"` wait-record key is written out 3 times in `run` in `skills/tdd/scripts/veri/measure_health.py`; name it once
 applied | 07398b0b9a0e26a09731d332d47ee4c829e75b92 | 3	refactor: name the untracked wait-record key once, Replace Magic Literal (#6717)
+### fix the branch checks failure of `make test PY_SELECT='-m tree_audit'`: skills/tdd/scripts/tests/py/unit/test_tunable_knobs.py::test_4047_every_name_veri_reads_through_read_read_bytes_or_pop_is_a_knob_or_says_why_not — AssertionError: detach_command.py reads `VERI_DETACH_LIMIT`, which is neither a knob nor listed as a name that says why it is not one ⟦suite-repair⟧ ⟦criterion 4⟧
+- test-only | Magic Literal: Replace Magic Literal — name the "run state" and "test stand-in" reason strings repeated in `READ_NOT_KNOBS` in test_tunable_knobs.py (predates this cycle)
