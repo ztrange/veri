@@ -25,7 +25,7 @@ module or a conftest fixture has no bullet below, or a bullet names one that doe
   the TMPDIR it pins is `veri/leg_tmpdir.py`'s `PINNED_TMPDIR`, which run-conductor's free-space check reads too.
   `make test TESTS="<file or node id> ..."` runs only those, in the same invocation. The leg's internals: *The pytest leg* below; the test-writing contract: root `CLAUDE.md`, "Testing idiom".
 - **A file lives in `unit/` only if `tests/py/fast_tier_guard.py` names none of its calls** (a process start, a real wait),
-  enforced both ways by `test_fast_tier_guard.py`. So `make unit` runs `tests/py/unit/` only, and placement is judged per FILE:
+  enforced both ways by `unit/test_shared_test_file_rules.py`. So `make unit` runs `tests/py/unit/` only, and placement is judged per FILE:
   one case that calls `subprocess` (or sleeps) keeps every small case beside it out of `make unit`, and they run only in
   `make test` and in a leaf's `changed` run. So a file with a process case is split: its small cases move to `unit/test_<name>.py`,
   its process cases to `test_<name>_process.py`. Measured 2026-11-15 with `-m "not process and not tree_audit"`: the 22 files
@@ -102,7 +102,7 @@ Run with `make test TESTS="skills/tdd/scripts/tests/py/<file> ..."`.
 
 | Audit | Enforces |
 |---|---|
-| `test_fast_tier_guard.py` (with `fast_tier_guard.py`) | placement: a file the guard names stays out of `unit/`, a clean one lives in it |
+| `unit/test_shared_test_file_rules.py` (rules: `test_fast_tier_guard.py`, with `fast_tier_guard.py`) | placement: a file the guard names stays out of `unit/`, a clean one lives in it; no offence in `unit/` past `EXEMPTIONS`, and no exemption matching no file |
 | `unit/test_process_mark.py`, `unit/test_conftest_guards.py`, `case_size_guards` | marks carry their argument; an unmarked case starts no process, lists no repo directory, reads no process listing; exemption tables carry reasons |
 | `unit/test_shared_test_file_rules.py` (list: `unit/test_local_process_fakes.py`) | no new file installs its own fake on `subprocess` |
 | `unit/test_shared_test_file_rules.py` (list: `unit/test_local_git_helpers.py`) | no new test file defines a module-level `git`/`_git`; new cases use `repo_builder.git` |

@@ -1,5 +1,4 @@
 """In-process cases for tests/py/fast_tier_guard.py, the fast tier's admission-bar guard."""
-import functools
 import importlib
 
 import pytest
@@ -292,55 +291,6 @@ def test_1641_an_exemption_entry_that_matches_no_file_under_the_root_makes_the_g
         guard.offences(tmp_path, {"unit/test_gone.py:4": "waits on a fake clock"})
 
 
-@functools.lru_cache(maxsize=None)
-def _sweep(directory):
-    """`guard.offences` over a real `directory` under no table, run once per session."""
-    guard = importlib.import_module("fast_tier_guard")
-    return tuple(guard.offences(directory, {}))
-
-
-@pytest.mark.tree_audit("every test_*.py under skills/tdd/scripts/tests/py/unit")
-def test_the_guard_with_the_real_exemption_table_finds_no_offence_in_the_fast_tier_as_committed_and_names_a_planted_one_by_file_and_line(tmp_path):
-    guard = importlib.import_module("fast_tier_guard")
-    offender = tmp_path / "test_offender.py"
-    offender.write_text("import time\n\ndef test_waits():\n    time.sleep(1)\n")
-
-    planted = guard.offences(tmp_path, {})
-    committed = guard.offences(SCRIPTS / "tests" / "py" / "unit", guard.EXEMPTIONS)
-
-    assert ([line.split(": ")[0] for line in planted], committed) == ([f"{offender}:4"], [])
-
-
-@pytest.mark.tree_audit("every test_*.py under tests/py and tests/py/unit")
-def test_1641_a_real_exemption_keyed_relative_to_tests_py_is_not_reported_stale_by_any_case_that_reads_the_real_table(tmp_path, monkeypatch):
-    guard = importlib.import_module("fast_tier_guard")
-    assert (SCRIPTS / "tests" / "py" / "unit" / "test_add_ledger_step.py").is_file()
-    monkeypatch.setattr(guard, "EXEMPTIONS", {"unit/test_add_ledger_step.py:1": "planted: a real-keyed entry no case may report stale"})
-
-    offender = tmp_path / "test_offender.py"
-    offender.write_text("import time\n\ndef test_waits():\n    time.sleep(1)\n")
-
-    planted = guard.offences(tmp_path, {})
-    committed = guard.offences(SCRIPTS / "tests" / "py" / "unit", guard.EXEMPTIONS)
-    misplaced = _misplaced(SCRIPTS / "tests" / "py")
-
-    assert ([line.split(": ")[0] for line in planted], committed, misplaced) == ([f"{tmp_path / 'test_offender.py'}:4"], [], [])
-
-
-def test_the_shared_sweep_runs_guard_offences_once_per_real_directory_however_often_the_cases_request_it(monkeypatch, request):
-    guard = importlib.import_module("fast_tier_guard")
-    swept = []
-    monkeypatch.setattr(guard, "offences", lambda directory, table: swept.append(directory) or [])
-    _sweep.cache_clear()
-    request.addfinalizer(_sweep.cache_clear)
-    tier = SCRIPTS / "tests" / "py"
-
-    for directory in (tier / "unit", tier, tier / "unit", tier, tier / "unit"):
-        _sweep(directory)
-
-    assert sorted(swept) == sorted({tier, tier / "unit"})
-
-
 def test_offences_raises_instead_of_returning_an_empty_list_when_its_root_does_not_exist(tmp_path):
     guard = importlib.import_module("fast_tier_guard")
     missing = tmp_path / "no-such-tier"
@@ -405,7 +355,7 @@ FROZEN_OUTSIDE_THE_TIER = ("test_events_jsonl_openers.py", "test_events_jsonl_op
 def _misplaced(tier):
     """Criterion 1's placement rule over `tier` and its `unit/`, judged against no exemption table."""
     guard = importlib.import_module("fast_tier_guard")
-    named = {line.split(":")[0] for line in (_sweep(tier) if tier.is_relative_to(SCRIPTS) else guard.offences(tier, {}))}
+    named = {line.split(":")[0] for line in guard.offences(tier, {})}
     files = sorted(tier.glob("test_*.py")) + sorted((tier / "unit").glob("test_*.py"))
     return [
         f"{path.relative_to(tier)}: {'named by the guard, inside the tier' if str(path) in named else 'guard-clean, outside the tier'}"
@@ -417,11 +367,6 @@ def _misplaced(tier):
 
 # #4667's criterion names the porcelain guard's path beside the tier, not under unit/.
 FROZEN_OUTSIDE_THE_TIER += ("test_gh_porcelain_guard.py",)
-
-
-@pytest.mark.tree_audit("every test_*.py under tests/py and tests/py/unit")
-def test_every_guard_clean_pytest_file_lives_under_tests_py_unit_and_every_file_the_guard_names_stays_outside_it():
-    assert _misplaced(SCRIPTS / "tests" / "py") == []
 
 
 def test_the_placement_audit_still_names_an_offending_file_inside_the_tier_that_the_exemption_table_lists(tmp_path, monkeypatch):
