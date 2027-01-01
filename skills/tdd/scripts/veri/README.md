@@ -997,7 +997,7 @@ Choosing and running the suites of the project veri works on: finding its test c
 The tests-frozen rule: recording and checking that a step's tests are not changed afterwards, ticking a ledger step (which re-records the earlier steps' cases), gating an already-holding step, routing a wrong test, and the git history of cases. Builds on Ledger and plan, Run state and journal and Foundations.
 
 - `case_identity`: when a case in the tree is the same case as a recorded one (moves, renames, refactors) and the digest of the helpers it calls; tests_frozen decides, this module only identifies.
-- `moved_case`: the one other test file holding a recorded case whose own file has moved, and the record line naming it; `tests_frozen_rerecord` and `verify_prompt_frozen_changes` call it.
+- `moved_case`: the one other test file holding a recorded case that has moved, and the record line naming it; `tests_frozen_rerecord` and `verify_prompt_frozen_changes` call it.
 - `tests_frozen_shared`: what `tests-frozen.sh`'s command modules share.
 - `tests_frozen_record`: its `record` command.
 - `tests_frozen_rewritten`: the judgement of a frozen record line after a refactor or a rebase rewrote the history under it; `tests_frozen_rerecord` calls it and writes the records.
@@ -1040,9 +1040,9 @@ When a case in the tree is the same case as a recorded one; `tests_frozen`, `tes
 - `as_recorded(body, digests)`: the variant of `body` one of `digests` matches, else `body`. `moved_path(name, case, digests)`: where a moved case now lives. `renamed_to(recorded, text, consumed)`: the case a rename left, where `recorded` is a `Recorded` namedtuple of `(name, case, digest)`. `changed_by_refactor(name, case)`: whether a refactor changed the case.
 
 ## moved_case
-The one other test file holding a recorded case whose own file has moved; `tests_frozen_rerecord` and `verify_prompt_frozen_changes` call it.
+The one other test file holding a recorded case that has moved; `tests_frozen_rerecord` and `verify_prompt_frozen_changes` call it.
 - `sole_holder(name, case)`: `(path, bodies)` of the one other test file holding `case` at HEAD, when HEAD no longer holds `name`; else `None`. `holders(name, case)`: `(path, bodies)` of every test file holding `case` at HEAD.
-- `moved_to(name, case, recorded)`: `sole_holder`'s answer as `(path, body)` when that body keeps `recorded`'s assertion lines, else `None`. `moved_line(found, case)`: the record line naming it, with its `helpers:` line when the body calls a helper.
+- `moved_to(name, case, recorded)`: for a case `name` no longer holds, `(path, body)` of the one test file holding it, once, at HEAD, when that body keeps `recorded`'s assertion lines, else `None`. `moved_line(found, case)`: the record line naming it, with its `helpers:` line when the body calls a helper.
 - `HEAD`: the revision string `"HEAD"`.
 
 ## frozen_record

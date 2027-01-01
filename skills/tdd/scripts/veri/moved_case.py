@@ -1,4 +1,4 @@
-"""The one other test file holding a recorded case whose own file has moved, and the record line naming it."""
+"""The one other test file holding a recorded case that has moved, and the record line naming it."""
 import os
 
 import case_history
@@ -32,11 +32,12 @@ def holders(name, case):
 
 
 def moved_to(name, case, recorded):
-    """`sole_holder`'s answer when its body keeps `recorded`'s assertion lines; else None."""
-    found = sole_holder(name, case)
-    if not found or len(found[1]) != 1:
+    """(path, body) of the one test file holding `case`, once, at HEAD, when that body keeps `recorded`'s assertion
+    lines; else None. For a `case` that `name` no longer holds."""
+    found = holders(name, case)
+    if len(found) != 1 or len(found[0][1]) != 1:
         return None
-    path, (body,) = found
+    path, (body,) = found[0]
     if case_identity.assertion_lines(body) == case_identity.assertion_lines(recorded):
         return path, body
     return None
