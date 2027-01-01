@@ -11,6 +11,7 @@ from datetime import datetime
 import pytest
 
 from dispatch_world import FakeWorld
+from gh_login import answer_user
 
 _USAGE_LINE = "usage: dispatch.sh [--target <N>]  (N a whole number >= 0; --target 0 holds dispatch: keeps watching and reporting exits, launches nothing; with no --target, N and the launch order come from .tdd/role-dev.state in the main working tree (.tdd/role-dev-<lane>.state under a VERI_LABEL of ready-for-agent:<lane>): its last n= line (a whole number, or auto: floor((T - W_other)/d), at least 1, at most live + the launchable queue), overridden by an unexpired timed-n line, and each override line pulls the issue it names to the front; exit 2 if that file is unreadable, has no n= line, or has a malformed n=, timed-n or override line; at its first poll, then at most once per VERI_RELEASE_PARKS_INTERVAL seconds (default 300), it releases, as release-issue.sh does, each parked issue whose Blocked by: issues have all closed; a transient queue-read failure is retried until VERI_DISPATCH_TRANSIENT_BOUND seconds (default 300) of consecutive failed reads, any other failed queue read, save a rate limit, exits 2)\n"
 
@@ -3938,7 +3939,7 @@ def test_exit_line_skips_an_untrusted_done_comment_after_a_trusted_bailed_one_an
         _authored("OWNER", "### ⛔ Bailed — green (process failure)\n\nbody", login="veri-operator"),
         _authored("NONE", "### ✅ Done — https://github.com/o/r/pull/666"),
     ]
-    monkeypatch.setattr(importlib.import_module("veri.author_trust"), "authenticated_login", lambda: "veri-operator")
+    answer_user(monkeypatch, "veri-operator")
     monkeypatch.setattr(dispatch.github, "gh_rest_list", lambda path, *args: json.dumps(comments), raising=False)
 
     assert dispatch.exit_line("3969") == "bail 3969"
@@ -3951,7 +3952,7 @@ def test_exit_line_prints_silent_exit_when_the_only_outcome_comment_is_untrusted
         _authored("MEMBER", outcome),
         _authored("NONE", "a stranger's note"),
     ]
-    monkeypatch.setattr(importlib.import_module("veri.author_trust"), "authenticated_login", lambda: "veri-operator")
+    answer_user(monkeypatch, "veri-operator")
     monkeypatch.setattr(dispatch.github, "gh_rest_list", lambda path, *args: json.dumps(comments), raising=False)
 
     assert dispatch.exit_line("3969") == "silent-exit 3969"
@@ -3975,8 +3976,8 @@ def test_exit_line_reads_every_page_so_the_newest_trusted_outcome_on_page_2_deci
         read.append(page)
         return subprocess.CompletedProcess(["gh", "api", path], 0, json.dumps(pages[page]), "")
 
-    monkeypatch.setattr(importlib.import_module("veri.author_trust"), "authenticated_login", lambda: "veri-operator")
     monkeypatch.setattr(dispatch.github, "gh_api", gh_api)
+    answer_user(monkeypatch, "veri-operator")
 
     assert dispatch.exit_line("3969") == "done 3969 https://github.com/o/r/pull/77"
     assert sorted(set(read) - {3}) == [1, 2]

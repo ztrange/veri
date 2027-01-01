@@ -6,6 +6,8 @@ import subprocess
 
 import pytest
 
+from gh_login import answer_user
+
 # The author fields of a comment author_trust.trusted_comment trusts: veri's own parked comments carry them (#3972).
 OWNER = {"author_association": "OWNER", "user": {"login": "veri-operator"}}
 
@@ -514,9 +516,9 @@ def serve_thread(monkeypatch, parked_issues, thread, blockers=None):
         number = path.rsplit("/", 1)[1]
         return subprocess.CompletedProcess(["gh"], 0, json.dumps({"number": int(number), "state": blockers[number]}), "")
 
-    monkeypatch.setattr(importlib.import_module("veri.author_trust"), "authenticated_login", lambda: "veri-operator")
     monkeypatch.setattr(parked_issues.github, "gh_rest_list", fake_rest_list)
     monkeypatch.setattr(parked_issues.github, "gh_api", fake_api)
+    answer_user(monkeypatch, "veri-operator")
 
 
 def test_main_3972_takes_the_last_trusted_parked_comment_skipping_a_later_untrusted_one(monkeypatch, parked_issues, run_cli):
@@ -592,7 +594,7 @@ STRANGER = {"author_association": "NONE", "user": {"login": "someone"}}
 def test_issue_4100_the_sixth_field_says_question_while_the_newest_parks_question_has_no_trusted_answer(
         monkeypatch, parked_issues, run_cli, comments, sixth):
     listing = [{"number": 42, "title": "An issue"}]
-    monkeypatch.setattr(importlib.import_module("veri.author_trust"), "authenticated_login", lambda: "veri-operator")
+    answer_user(monkeypatch, "veri-operator")
     monkeypatch.setattr(parked_issues.github, "gh_rest_list",
                         lambda path, *args, **kwargs: json.dumps(comments if "/comments" in path else listing))
 
@@ -611,10 +613,10 @@ def answering(monkeypatch, parked_issues, answers):
         code, stdout = next(v for k, v in answers.items() if path.endswith(k))
         return subprocess.CompletedProcess(args=["gh"], returncode=code, stdout=stdout, stderr="")
 
-    monkeypatch.setattr(importlib.import_module("veri.author_trust"), "authenticated_login", lambda: "veri-operator")
     monkeypatch.setattr(parked_issues.github, "gh_rest_list", lambda path, *args, **kwargs: json.dumps(
         [{**OWNER, "body": body}] if "/comments" in path else [{"number": 42, "title": "An issue"}]))
     monkeypatch.setattr(parked_issues.github, "gh_api", fake_api)
+    answer_user(monkeypatch, "veri-operator")
 
 
 def waiting_fifth_field(run_cli, parked_issues):
