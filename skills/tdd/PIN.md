@@ -5,9 +5,10 @@ behaviour exists, and the step is an **outcome**, not a failure. Such an already
 takes one of two forms. Either the Red leaf names the existing tests that cover the criterion
 (`AGAINST_UNMODIFIED: HOLDS`, with `COVERING_TESTS: <id> | <id>…`, the ids separated by ` | `) and writes nothing, or no existing
 test covers it and the leaf adds one test that passes against the unmodified code
-(`AGAINST_UNMODIFIED: PASSES`). `HOLDS` owes no fail-at-base. A plain step's `PASSES` test reaches
-verify-pin after `$S/fails-at-base.sh`, whatever it answered; when the test passed at the branch base too,
-or the check gave no answer, the step's pin comment says so. Neither form owes a mutation: no production code is
+(`AGAINST_UNMODIFIED: PASSES`). On a plain step that added test is discarded once verify-pin has judged it,
+never committed. `HOLDS` owes no fail-at-base. A plain step's `PASSES` test reaches
+verify-pin after `$S/fails-at-base.sh`, whatever it answered; the step's comment says whether the code it tests
+was there before the run, was written by this run, or could not be told. Neither form owes a mutation: no production code is
 broken to watch the test go red. You reach this section from
 Red, which ran `$S/holds-step.sh` on `HOLDS` and then `$S/verify.sh pin …` in place of verify-red, with the
 `COVERING_TESTS:` ids on `HOLDS` and the step's `TARGET_TEST` on `PASSES`. The verify-pin verdict replaces the
@@ -15,14 +16,17 @@ Red, which ran `$S/holds-step.sh` on `HOLDS` and then `$S/verify.sh pin …` in 
 `$S/comment.sh <n> verify-red` would otherwise post.
 
 verify-pin judges only that the named tests pass now and cover the criterion, and their quality: it runs
-no probe and applies no mutation, so no file but the test is committed with a `PASSES` pin's tick.
+no probe and applies no mutation, so when a plain step's `PASSES` test is discarded, no test and no other file
+but the ledger is committed.
 
 **Switched off:** with `pin` listed in `.tdd/issue-<n>-skip-verify`, no verify-pin launches on any
 step — not on Red's `PASSES` or `HOLDS`, not as a
 revised red's re-verify. Record `VERI_ISSUE=<n> VERI_ACTOR=conductor VERI_STEP="$($S/next-unchecked.sh < .tdd/issue-<n>.md)" $S/event.sh verify-pin-skipped reason=switched-off`,
-write `skipped` to `.tdd/verdict-pin.exit`, and take the PASS branch below as on exit 0: on `PASSES`
-with `pin-fast-tier.sh` (and `rerun-alone.sh` on its exit 1), on `HOLDS` with the tick resting on
-`holds-step.sh` exit 0 alone, or the `⟦replaces-case⟧` deletion path. The
+write `skipped` to `.tdd/verdict-pin.exit`, and take the PASS branch below as on exit 0: a plain step's
+`PASSES` test is discarded there as after a PASS, never committed, and a `⟦replaces-case⟧` step takes the
+deletion path. On `HOLDS`, first write `verify-pin SKIPPED (switched off)` to `.tdd/verify-pin.reason`,
+the non-empty reason file the tick needs; the tick then rests on `$S/holds-step.sh` exit 0 and on
+`$S/tick-ledger.sh --already-holds`, which runs each named case again. The
 `### 📌 Already satisfied — <STEP>` mirror comment carries `verify-pin — SKIPPED (switched off)` where it would
 carry the verifier's reason.
 
@@ -49,42 +53,19 @@ Every other step takes the verdict as follows:
 - **PASS (exit 0) — on a `⟦replaces-case⟧` step, take the deletion path above instead.**
   **On `HOLDS`** retire the step, with no commit of a test: tick it with
   `$S/tick-ledger.sh --already-holds .tdd/verify-pin.reason --case '<id>' .tdd/issue-<n>.md "$($S/next-unchecked.sh < .tdd/issue-<n>.md)"`,
-  one `--case` per `COVERING_TESTS:` id, each id one quoted shell word so its spaces stay in it, which marks it ` ⟂ retired already holds`; commit that
-  ticked ledger alone, post `$S/comment.sh <n> retire`, run no Green and no Refactor, and loop back
-  to the top of **step 3** for the next unchecked ledger step.
-  **On `PASSES`** commit the test as the pin, ticking the ledger atomically. Same
-  tick-and-commit shape as Green, but the commit carries the **test alone** and the `test:`
-  type, because no production code was written, so the tree holds only the new test and the
-  ticked ledger:
-  Before it, run `$S/pin-fast-tier.sh '<fast-cmd>'`: on exit 1 first run
-  `$S/rerun-alone.sh '<alone-cmd>' .tdd/verify-pin.reason`, where `<alone-cmd>` is the value of
-  the repo CLAUDE.md's `veri: one test file:` line (the repo's own runner for one test target,
-  a test file or a pytest node id, taking the target as `$1`: `make test TESTS="$1"` on veri), read with
-  `$S/detect-test-command.sh --tier "one test file"`. When the repo declares no such line
-  (that call exits 3), skip `rerun-alone.sh` and, on `pin-fast-tier.sh` exit 1, enter the
-  revise loop for red exactly as on a `rerun-alone.sh` exit 1 below, never guessing a runner. On
-  its exit 0 every target the red output names (a failing pytest node id, else a file) passed alone, and the script itself has written
-  the one `suite-flake` event naming those targets: tick and commit
-  `test: pin` as below. On its exit 1 (a target stays red, or the output names none) the pin
-  tripped a fast-tier guard, so commit nothing and enter the revise loop for red with
-  `.tdd/verify-pin.reason` (the fast tier's output) as the reason, spending a `REVISE_BUDGET`
-  attempt as a verify-pin REJECT does (when a verifier answers `REJECT`, `Read`
-  `<base directory>/REVISE.md`). On `pin-fast-tier.sh` exit 0
-  tick and commit `test: pin` as below; on exit 2 from either script bail as a system failure.
-  ```
-  $S/tick-ledger.sh .tdd/issue-<n>.md "$($S/next-unchecked.sh < .tdd/issue-<n>.md)"
-  git add -A && git commit -m "test: pin <STEP summary> (#<n>)"
-  ```
-  Then **mirror**, immediately after that commit and before any stop is asked for: post a
-  `### 📌 Already satisfied — <STEP>` comment carrying the
-  verifier's reason with `$S/comment.sh <n> pin`, ask whether the step's criterion is finished
+  one `--case` per `COVERING_TESTS:` id, each id one quoted shell word so its spaces stay in it, which marks it ` ⟂ retired already holds`, and commit that
+  ticked ledger alone.
+  **On a plain step's `PASSES`** the added test is discarded and the step ticked ` ⟂ retired already holds`
+  in a commit of the ledger alone, both by `$S/discard-passing.sh <n>`. `$S/red-half.sh` has already run it
+  when it stops on its `verify-pin PASS:` line; run it yourself only after a Red by hand. On a nonzero exit
+  from your own run, bail as a system failure (`<base directory>/BAIL.md`).
+  Then **mirror** the retired step, on either form, before any stop is asked for: post
+  `$S/comment.sh <n> retire`, which on `PASSES` names the discarded test, ask whether the step's criterion is finished
   (`$S/criterion-finished.sh <k> < .tdd/issue-<n>.md`) and on exit **0** tick it in the
   **issue body** (`$S/tick-issue-criterion.sh <n> "$(gh api repos/{owner}/{repo}/issues/<n> -q .body | $S/ledger-steps.sh criterion <k>)"`) — on exit **3** tick
-  nothing — and mark it in the log —
-  `VERI_ISSUE=<n> VERI_ACTOR=conductor VERI_STEP="$($S/ledger-steps.sh last-done < .tdd/issue-<n>.md)" VERI_PHASE=pin $S/event.sh pin`,
-  then mark the same step finished:
+  nothing — and mark the step finished:
   `VERI_ISSUE=<n> VERI_ACTOR=conductor VERI_STEP="$($S/ledger-steps.sh last-done < .tdd/issue-<n>.md)" $S/event.sh step-done`.
-  **Once the pin is mirrored and marked in the log, run `$S/stop-requested.sh`**: the pin
+  **Once the step is mirrored and marked in the log, run `$S/stop-requested.sh`**: the retire
   commit is a ledger commit like Green's, so handle its exit 0 and exit 2 as the stop check in
   `GREEN.md`'s *Green* does after its push (on a stop, `Read` `<base directory>/STOPPING.md`);
   on exit 3 carry on.
