@@ -18,3 +18,4 @@
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_script_help.py`, move the repeated planted-catalogue setup (write `SCRIPTS.md`, patch `script_help.__file__`) into one helper
 - test-only | Duplicated Code: Extract Function — in the same test file, share the splitting of output into body and closing line, and the normalising of the body, which several cases repeat
 taken | Leaky Scope: Move Statements into Function — `USAGE` in `script_help.py` is used only by `main`
+not-done | transform-rejected | Leaky Scope: Move Statements into Function — `USAGE` in `script_help.py` is used only by `main`
