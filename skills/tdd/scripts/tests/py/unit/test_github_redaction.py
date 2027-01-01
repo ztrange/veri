@@ -424,3 +424,12 @@ def test_redact_local_replaces_a_listed_variables_value_on_every_line_the_first_
     said = redaction.redact_local("a not-a-real-secret\nb\nc not-a-real-secret", str(tmp_path))
 
     assert said == "a [redacted]\nb\nc [redacted]"
+
+
+def test_redact_local_replaces_only_the_line_the_fail_closed_layer_catches_6750(monkeypatch, tmp_path):
+    redaction = importlib.import_module("veri.redaction")
+    monkeypatch.setenv("HOME", "/Users/mariox")
+    monkeypatch.setattr("getpass.getuser", lambda: "mariox")
+    text = "first line\nsee %25252Fmariox there\nlast line"
+
+    assert redaction.redact_local(text, str(tmp_path)) == "first line\n<redacted>\nlast line"
