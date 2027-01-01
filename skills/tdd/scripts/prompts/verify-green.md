@@ -48,6 +48,12 @@ A developer agent has written the implementation intended to make the target tes
 6. **No exit code is discarded.** Run `{{DISCARDED_EXIT}}` in the worktree. REJECT each
    `<file>:<line>` it prints, naming that line, unless the spec says that call's failure is
    ignored. Its exit 0 or 3 passes this check; on its exit 2, write no `VERDICT:` line.
+7. **Outside-world values are true.** A value that must be true of the outside world (a version,
+   a hash, a checksum, a release date, an outside address) is checked against the repository, the
+   issue or its real source. REJECT a change holding such a value when one of these contradicts it,
+   or when its real source shows no such value, and name the value in your reason. A source you
+   cannot reach is no reason to REJECT: name the value in your reason as unchecked. Made-up sample
+   data is not such a value.
 
 For every finding of a REJECT that is text in the step's test files (a comment, docstring,
 name or message there), which this step's developer may not edit, put one
