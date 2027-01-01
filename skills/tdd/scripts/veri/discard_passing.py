@@ -2,7 +2,9 @@
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import sys
 
+import add_ledger_step
 import case_history
+import early_code
 import entry
 import fused_step
 import git
@@ -43,8 +45,14 @@ def main(argv):
     with open(DISCARDED % argv[0], "w") as handle:
         handle.write(record)
     put_back(tests)
-    skipped = verdict == "skipped"
     path = run_dir.ledger(".", argv[0])
+    if record.splitlines()[2] != "1":
+        code = add_ledger_step.add(add_ledger_step.Request(path, "before", step, (early_code.step(step),)))
+        if code:
+            return code
+        print("early-code step inserted")
+        return 0
+    skipped = verdict == "skipped"
     code = tick_ledger.retire(path, step, ".tdd/verify-pin.reason",
                               "verify-pin SKIPPED (switched off)" if skipped else None)
     if code:
