@@ -36,6 +36,13 @@ def issue_file(body_file, text, suffix):
         return f.read()
 
 
+def length_section(body_file, text):
+    record = issue_file(body_file, text, "-file-length")
+    if record is None:
+        return ""
+    return "\n### File length\n\n" + "".join("- %s\n" % line for line in record.splitlines())
+
+
 def moved_section(body_file, text):
     gaps = issue_file(body_file, text, "-moved-gaps.md")
     if gaps is None:
@@ -72,7 +79,8 @@ def main(argv):
     current = json.loads(read.stdout)["body"] or ""
     with open(argv[1]) as f:
         text = f.read()
-    sections = moved_section(argv[1], text) + unchecked_section(argv[1]) + removed_section(argv[1], text)
+    sections = (length_section(argv[1], text) + moved_section(argv[1], text) + unchecked_section(argv[1])
+                + removed_section(argv[1], text))
     mine = BEGIN + "\n" + text + sections + "\n" + END
     pattern = re.compile(re.escape(BEGIN) + ".*?" + re.escape(END), re.S)
     body, replaced = pattern.subn(lambda _: mine, current)

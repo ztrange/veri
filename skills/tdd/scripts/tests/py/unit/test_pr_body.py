@@ -439,3 +439,33 @@ def test_6660_main_puts_the_removed_extra_code_section_last_after_the_moved_gaps
         "- UNCHECKED: the spring recoils",
         "## Extra code this run removed",
         "- a cam lifts | nothing asks for it"]
+
+
+def test_6767_main_writes_the_file_length_record_beside_the_body_file_as_a_section_ahead_of_its_other_sections(
+        run_cli, pr_body, fake_processes, tmp_path):
+    written = fake_gh_pr_body(fake_processes, "")
+    body_file = tmp_path / "issue-12-pr-body.md"
+    body_file.write_text("Closes #12 — ready\n\n## Summary\n\nthe gears moved\n")
+    (tmp_path / "issue-12-file-length").write_text(
+        "src/gear train.py | 612 | left out by the cap of 3 files a run\n"
+        "tests/test_springs.py | 1240 | its step failed or cut too little\n")
+    (tmp_path / "issue-13-file-length").write_text("src/other_run.py | 900 | left out by the cap of 3 files a run\n")
+    (tmp_path / "issue-12-moved-gaps.md").write_text(
+        "MOVED_GAP: lib/gears.py | mesh | an empty train raises | #40\n")
+    (tmp_path / "verify-branch.reason").write_text("UNCHECKED: the spring recoils\n")
+    (tmp_path / "issue-12.md").write_text(
+        "# Plan for #12\n\n## Extra code this run removed\n\n- a cam lifts | nothing asks for it\n")
+
+    code, out, err = run_cli(pr_body, ["42", str(body_file)])
+
+    assert code == 0, err
+    run_part = written[0].partition(END)[0]
+    section = run_part.partition("\n### File length\n")[2].partition("\n## ")[0]
+    named = [(line[:2], [all(part in line for part in parts)
+                         for parts in (("src/gear train.py", "612", "left out by the cap of 3 files a run"),
+                                       ("tests/test_springs.py", "1240", "its step failed or cut too little"))])
+             for line in section.split("\n") if line]
+    assert ([line for line in run_part.split("\n") if line.startswith("#")], named) == (
+        ["## Summary", "### File length", "## Untested code this run only moved",
+         "## Behaviours the last review could not check", "## Extra code this run removed"],
+        [("- ", [True, False]), ("- ", [False, True])])
