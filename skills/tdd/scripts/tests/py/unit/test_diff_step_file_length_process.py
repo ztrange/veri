@@ -14,6 +14,7 @@ ONE = "\n\ndef test_total_of_one():\n    got = add_up([1])\n    assert got == 1\
 NONE = "\n\ndef test_total_of_none():\n    got = add_up([])\n    assert got == 0\n"
 SUITE = IMPORT + TWO + ONE + NONE
 REORDERED = IMPORT + ONE + TWO + NONE
+RECORDED_IN, MOVED_TO = "tests/test_calc.py", "tests/test_more.py"
 
 
 @pytest.mark.process("diff-step's and step-tick's git calls in a repository built by repo_builder, and tick-ledger.sh")
@@ -113,7 +114,7 @@ def test_6766_a_case_a_file_length_step_moves_to_a_new_file_is_re_recorded_there
     case = "test_total_of_one"
     record = wt / frozen_record.record_path(earlier)
     record.write_text(frozen_record.format_line() + "".join(frozen_record.case_lines(
-        "tests/test_calc.py", case, dict(case_reader.cut_cases(SUITE))[case])))
+        RECORDED_IN, case, dict(case_reader.cut_cases(SUITE))[case])))
     launched = []
 
     def answer(name, *args, cwd=None, env=None, **kw):
@@ -138,7 +139,7 @@ def test_6766_a_case_a_file_length_step_moves_to_a_new_file_is_re_recorded_there
     assert code == 0, out + err
     assert launched == ["develop-diff", "verdict-diff"]
     assert "- [x] %s" % split_step in repo_builder.git(wt, "show", "HEAD:.tdd/issue-12.md")
-    moved = frozen_record.body_line("tests/test_more.py", case, dict(case_reader.cut_cases(IMPORT + ONE))[case])
+    moved = frozen_record.body_line(MOVED_TO, case, dict(case_reader.cut_cases(IMPORT + ONE))[case])
     assert moved in record.read_text().splitlines()
     code, out, err = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=str(wt))
     assert code == 0, out + err
