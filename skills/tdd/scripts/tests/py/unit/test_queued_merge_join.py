@@ -124,6 +124,8 @@ class World:
             return 0, "", ""
         if line.endswith("--git-common-dir"):
             return 0, CLONE + "/.git\n", ""
+        if line.endswith("worktree list --porcelain"):
+            return 0, "worktree %s\n" % CLONE, ""
         return 0, "", ""
 
     @property
@@ -753,6 +755,8 @@ def test_6362_a_join_run_again_for_the_pr_whose_killed_join_left_the_lock_takes_
                 return 0, "t\n", ""
             if taking and "--git-common-dir" in line:
                 return 0, "%s/.git\n" % tmp_path, ""
+            if taking and line.endswith("worktree list --porcelain"):
+                return 0, "worktree %s\n" % tmp_path, ""
             return answer(line, **kwargs)
 
         world.answer = wrapped
