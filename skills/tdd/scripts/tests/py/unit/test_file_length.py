@@ -59,7 +59,7 @@ def test_main_names_a_file_length_line_with_a_blank_value_on_stderr_and_exits_2(
     "carriage-return", "spaces-carriage-return", "empty-backticks-carriage-return", "form-feed", "empty-backticks-spaces"])
 def test_main_refuses_a_value_blank_in_any_way_and_still_reads_the_declared_form(tmp_path, run_cli, fake_processes, rest):
     file_length = importlib.import_module("veri.file_length")
-    fake_processes.answers({"git diff": (0, "long.py\0", ""),
+    fake_processes.answers({"git diff": lambda line, **_: (0, "long.py\0" if "--diff-filter=A" in line.split() else "", ""),
                             "git check-attr": (0, "long.py\0linguist-generated\0unspecified\0", "")})
     (tmp_path / "long.py").write_text("x = 1\n" * 101)
     claude_md = tmp_path / "CLAUDE.md"
