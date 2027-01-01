@@ -3,6 +3,7 @@ from collections import Counter
 
 import fused
 import run_dir
+from affected_suites import unquoted
 from case_identity import assertion_statements
 from case_reader import cut_cases, is_test_path
 from ledger import added_file
@@ -12,8 +13,9 @@ SINCE_RANGE = "%s..HEAD"
 
 
 def diff_names(wt, base, *flags):
-    """What `git diff --name-only <flags> <base>..HEAD` prints in <wt>."""
-    return fused.checked(DEVELOP, "git", "diff", "--name-only", *flags, SINCE_RANGE % base, cwd=wt)
+    """The paths `git diff --name-only <flags> <base>..HEAD` names in <wt>, one per line, a quoted one unquoted."""
+    printed = fused.checked(DEVELOP, "git", "diff", "--name-only", *flags, SINCE_RANGE % base, cwd=wt)
+    return "".join(unquoted(line) + "\n" for line in printed.splitlines())
 
 
 def committed_since(n, wt, base):
