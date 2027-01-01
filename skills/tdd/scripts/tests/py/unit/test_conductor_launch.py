@@ -258,9 +258,9 @@ def launch_run(launching, main_tree, monkeypatch, fake_processes, hub, signals_r
     (main_tree / "SKILL.md").write_text("# skill\n")
     (main_tree / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/o/r.git\n')
 
-    def run(claude=(0, "", ""), git=(), handover=launching.NO_HANDOVER):
+    def run(claude=(0, "", ""), git=(), **given):
         fake = fake_processes.answers(dict(git, claude=claude), default=(0, "", ""))
-        return launching.launch(str(main_tree), "4242", None, handover), fake
+        return launching.launch(str(main_tree), "4242", None, **given), fake
 
     return run
 
