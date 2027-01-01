@@ -128,3 +128,14 @@ def test_main_takes_the_new_file_limits_from_the_file_length_line_of_the_root_cl
     code, out, err = run_cli(file_length, [base], cwd=str(repo))
 
     assert (code, sorted(out.splitlines())) == (1, ["long.py 101 100", "test_long.py 201 200"]), err
+
+
+@pytest.mark.process("file-length's git calls in a repository built by repo_builder")
+def test_main_prints_nothing_says_why_on_stderr_and_exits_2_for_a_base_that_names_no_commit(tmp_path, run_cli):
+    file_length = importlib.import_module("veri.file_length")
+    repo = repo_builder.new_repo(tmp_path / "repo")
+    repo_builder.commit_all(repo, "base", **{"long.py": lines(301)})
+
+    code, out, err = run_cli(file_length, ["no-such-base"], cwd=str(repo))
+
+    assert (code, out, "no-such-base" in err) == (2, "", True), err
