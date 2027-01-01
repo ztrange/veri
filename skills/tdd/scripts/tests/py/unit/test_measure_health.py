@@ -908,3 +908,32 @@ def test_6717_a_head_no_codebase_health_event_names_is_measured_once_beside_an_e
     assert len(started) == 1, err
     assert events == [("codebase-health", sorted("%s=%s" % item for item in FIGURES.items()))], err
     assert code == 0, err
+
+
+def test_6717_an_untracked_list_git_cannot_give_before_the_measurement_leads_to_no_file_being_removed(
+        monkeypatch, run_cli, tmp_path):
+    fused = importlib.import_module("veri.fused")
+    measure_health = importlib.import_module("veri.measure_health")
+    wt = tmp_path / "run-tree"
+    (wt / ".tdd").mkdir(parents=True)
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / "notes.txt").write_text("here before the measurement\n")
+    listings = []
+
+    def fake(name, *args, cwd=None, env=None, **kw):
+        base = os.path.basename(name)
+        if base == "git" and "ls-files" in args:
+            listings.append(args)
+            return (128, "", "fatal: index file corrupt\n") if len(listings) == 1 else (0, "notes.txt\0", "")
+        if base == "detach-command.sh" and args[0] == "start":
+            (wt / ".tdd" / (args[1] + ".out")).write_text(json.dumps(FIGURES) + "\n")
+            (wt / ".tdd" / (args[1] + ".exit")).write_text("0\n")
+        return 3 if base == "stop-requested.sh" else 0, "", ""
+
+    monkeypatch.setattr(fused, "run_script", fake)
+
+    code, out, err = run_cli(measure_health, ["12"], cwd=str(tmp_path))
+
+    assert (wt / "notes.txt").exists(), err
+    assert code == 0, err
