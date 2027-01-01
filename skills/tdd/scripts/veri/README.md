@@ -1004,7 +1004,6 @@ The tests-frozen rule: recording and checking that a step's tests are not change
 - `tests_frozen_check_earlier`: its `check-earlier` command and the judgement of a frozen case.
 - `case_history`: the git history queries tests_frozen's record policy asks; it decides, this module only looks.
 - `holds-step.sh`: an already-holding step's gate: refuse a worktree that differs from the step's start, then run each named covering case.
-- `discard-passing.sh`: a plain step's `PASSES` test past verify-pin; `red-half.sh` calls it, and it puts each changed test file back as `HEAD` holds it, then ticks the open step retired.
 - `production-frozen.sh`: whether production code changed in a range.
 - `restore-production.sh`: restore production files changed against the frozen record.
 - `tick-ledger.sh`: tick a ledger step, re-recording the earlier steps' frozen cases.
@@ -1526,6 +1525,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `branch_review`: the branch verifier's review of a run's branch; `start_reviewer(run, leaf, reason)` stops stage `1` with exit 2 when the main working tree holds no branch-base record of issue `run.n`.
 - `seam_contract`: per record-writing stage, the keys the next stage reads that no committed fact holds.
 - `red-half.sh`: a step's Red half on the FAILS path, in one call.
+- `discard-passing.sh`: a plain step's `PASSES` test past verify-pin; `red-half.sh` calls it, and it puts each changed test file back as `HEAD` holds it, then ticks the open step retired.
 - `green-half.sh`: a step's Green half on the PASS path, in one call.
 - `refactor-half.sh`: a step's first refactor pass, in one call.
 - `step-close.sh`: a step's close-out after a passing verify-refactor, in one call.
