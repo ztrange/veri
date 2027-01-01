@@ -48,7 +48,7 @@ def text_at(wt, rev, path):
 
 
 def cases_by_body(wt, rev, suites):
-    return {case for path in suites for case in cut_cases(text_at(wt, rev, path))}
+    return Counter(case for path in suites for case in cut_cases(text_at(wt, rev, path)))
 
 
 def asserted(wt, rev, suites):
