@@ -263,3 +263,18 @@ def test_main_without_full_prints_the_short_form_of_an_entry_exactly_as_long_and
     assert "X" not in short
     assert run(entry(padding)) == (0, short)
     assert run(entry(padding - 1)) == (0, entry(padding - 1) + "\n")
+
+
+def test_main_without_full_keeps_a_sentence_whose_exit_word_sits_only_in_a_code_span_6809(
+        run_cli, script_help, tmp_path, monkeypatch):
+    (tmp_path / "SCRIPTS.md").write_text(
+        "- `$S/demo.sh <n>` reads the ledger. It ends with `exit 2`. Pass `--depth 2` to\n"
+        "  look further. The `exit` status is then `1`. The log is kept for a later call,\n"
+        "  so that the ledger is not read again.\n")
+    monkeypatch.setattr(script_help, "__file__", str(tmp_path / "scripts" / "veri" / "script_help.py"))
+
+    code, out, err = run_cli(script_help, ["demo.sh"])
+
+    body = out.rstrip("\n").rpartition("\n")[0]
+    kept = "`$S/demo.sh <n>` reads the ledger. It ends with `exit 2`. The `exit` status is then `1`."
+    assert (code, " ".join(body.split()).removeprefix("- ")) == (0, kept)

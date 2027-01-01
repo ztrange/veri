@@ -25,8 +25,7 @@ def states_exit_code(sentence):
     number = r"(?<!\w)[0-3](?!\w|\.\d)"
     if re.search(number, CODE_SPAN.sub(" ", sentence)):
         return True
-    exit_word = re.search(r"[Ee]xit", CODE_SPAN.sub(" ", sentence))
-    return bool("non-zero" in sentence or exit_word and re.search(number, sentence))
+    return bool("non-zero" in sentence or re.search(r"[Ee]xit", sentence) and re.search(number, sentence))
 
 
 def short_form(entry_text):
