@@ -126,6 +126,8 @@
 | RD16 | Step 4 carries the same MATCHED/DIVERGED definition as RP11. | develop-red.md renders its own copy of the step. |
 | RD74 | The report section asks for one `SETUP: <n> \| <what>` line, `<n>` the number of stubs, fakes, spies and fixtures the case needed beyond the code under test (0 when none) and `<what>` naming them, and the `REPORT-FORMAT red` line declares `SETUP:`, as an optional key (`SETUP:?`). | `build-develop-prompt.sh red` renders this file, not `_develop-red-run-and-report.md`, so the Red leaf is asked here (PRD 032, TY1, TY2); optional, so a report without it is never a missing report (TY9, C14). |
 | RD75 | `{{FIXTURE_REPAIR}}` follows `{{CI_REPAIR}}` on the line that ends the paragraph after `{{STEP}}`, so a marked step's extra paragraph lands there. (The line after `{{STEP}}`.) | The fixture-repair fragment reaches Red only through this slot. |
+| RD76 | The prompt says that a value that must be true of the outside world (a version, a hash, a checksum, a release date, an outside address) is taken from the repository, the issue or its real source, never invented, and the report says where it came from. Made-up sample data is not such a value. | An invented version or hash looks right and passes its own test (PRD 069 D3). |
+| RD77 | A leaf that cannot find such a value leaves the tree as it found it and reports one `NEEDS_VALUE: <value> \| <why>` line in place of its usual report lines, in a declared report format of its own that needs no suite run. | No one answers a headless run, and a guess would be committed (PRD 069 C8). |
 
 ## skills/tdd/scripts/prompts/develop-red-supersede.md
 
