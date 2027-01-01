@@ -996,7 +996,7 @@ def test_main_renders_no_ci_repair_green_paragraph_for_a_step_naming_the_mark_mi
         tmp_path, capsysbinary, build_verify_prompt, "ci-repair", _fragment_line("_verify-green-ci-repair.md")) == [False, True]
 
 
-def test_main_refuses_an_expand_or_a_migrate_call_without_fast_cmd_with_exit_2_and_its_message_then_the_usage_line(
+def test_main_refuses_a_dual_stub_or_a_migrate_call_without_fast_cmd_with_exit_2_and_its_message_then_the_usage_line(
         tmp_path, capsysbinary, build_verify_prompt):
     spec = tmp_path / "spec.md"
     spec.write_bytes(b"# spec\n")
@@ -1010,7 +1010,7 @@ def test_main_refuses_an_expand_or_a_migrate_call_without_fast_cmd_with_exit_2_a
         for phase in ("dual-stub", "migrate")}
 
 
-def test_main_admits_an_expand_migrate_contract_a_or_contract_b_base_sha_only_as_7_to_40_lowercase_hex_and_refuses_any_other_with_exit_2_as_refactor_does(
+def test_main_admits_a_dual_stub_migrate_contract_a_or_contract_b_base_sha_only_as_7_to_40_lowercase_hex_and_refuses_any_other_with_exit_2_as_refactor_does(
         tmp_path, capsysbinary, build_verify_prompt):
     spec = tmp_path / "spec.md"
     spec.write_bytes(b"# spec\n")
@@ -1036,7 +1036,7 @@ def test_main_admits_an_expand_migrate_contract_a_or_contract_b_base_sha_only_as
     assert admitted == dict.fromkeys(phases, (0, b""))
 
 
-def test_main_of_both_prompt_builders_refuses_an_unknown_phase_with_exit_2_naming_expand_migrate_contract_a_and_contract_b_among_the_phases_it_accepts(
+def test_main_of_both_prompt_builders_refuses_an_unknown_phase_with_exit_2_naming_migrate_contract_a_and_contract_b_among_the_phases_it_accepts(
         tmp_path, capsysbinary, build_verify_prompt):
     spec = tmp_path / "spec.md"
     spec.write_bytes(b"# spec\n")
@@ -1101,7 +1101,7 @@ def test_main_renders_a_check_that_every_case_the_step_asks_for_exists_and_passe
     assert carries == {"migrate": (0, False), "contract-a": (0, True)}
 
 
-def test_main_renders_no_every_case_exists_check_in_the_expand_or_migrate_prompt_of_a_step_listing_expand_migrate_contract_a_1495(
+def test_main_renders_no_every_case_exists_check_in_the_dual_stub_or_migrate_prompt_of_a_step_listing_dual_stub_migrate_contract_a_1495(
         tmp_path, capsysbinary, build_verify_prompt):
     spec = tmp_path / "spec.md"
     spec.write_bytes(b"zorblat(nitz) replaces frob(nitz, quux), with a case refusing a sibling start.\n")
@@ -1121,7 +1121,7 @@ def test_main_renders_no_every_case_exists_check_in_the_expand_or_migrate_prompt
     assert carries == {"dual-stub": (0, False), "migrate": (0, False)}
 
 
-def test_main_numbers_the_last_phase_check_4_outside_expand_cover_new_and_migrate_6558(
+def test_main_numbers_the_last_phase_check_4_in_contract_a_6558(
         tmp_path, capsysbinary, build_verify_prompt):
     spec = tmp_path / "spec.md"
     spec.write_bytes(b"zorblat(nitz) replaces frob(nitz, quux).\n")
@@ -1149,7 +1149,7 @@ def test_main_numbers_the_last_phase_check_5_in_migrate_6558(
     assert (code, re.findall(rb"(?m)^(\d+)\. \*\*Every case the step asks for exists", out)) == (0, [b"5"])
 
 
-def test_main_renders_the_expand_migrate_contract_a_and_contract_b_verify_prompts_with_exit_0_no_stderr_and_each_its_own_phase_heading(
+def test_main_renders_the_dual_stub_migrate_contract_a_and_contract_b_verify_prompts_with_exit_0_no_stderr_and_each_its_own_phase_heading(
         tmp_path, capsysbinary, build_verify_prompt):
     spec = tmp_path / "spec.md"
     spec.write_bytes(b"zorblat(nitz) replaces frob(nitz, quux).\n")
