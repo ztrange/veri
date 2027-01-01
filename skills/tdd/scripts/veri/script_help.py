@@ -38,11 +38,8 @@ def main(argv):
     entry_text = entry_for(argv[0])
     if entry_text is None:
         return 3
-    if "--full" in argv:
-        print(entry_text)
-    else:
-        print(short_form(entry_text))
-        print(f"Whole entry: script-help.sh {argv[0]} --full")
+    short = f"{short_form(entry_text)}\nWhole entry: script-help.sh {argv[0]} --full"
+    print(entry_text if "--full" in argv or len(entry_text) < len(short) else short)
     if argv[0] == "seam-settle.sh":
         import seam_contract
         print("\n" + seam_contract.table(), end="")
