@@ -341,3 +341,16 @@ def test_main_without_full_prints_the_last_sentence_of_each_own_exit_code_of_eve
             failures[name] = (code, wrong)
 
     assert (named - entries.keys(), failures) == (set(), {})
+
+
+def test_main_without_full_prints_the_last_sentence_holding_a_code_that_no_exit_word_states_6825(
+        run_cli, script_help, tmp_path, monkeypatch):
+    earlier = "A 3 also means " + "very " * 700 + "late."
+    after = [f"Exit 1 is case {number:03} of the run." for number in range(120)]
+    sentences = ["`$S/demo.sh` reads.", earlier, "A **3** means nothing to do.", "A 1 shows as `3` here.", *after]
+    (tmp_path / "SCRIPTS.md").write_text("- " + "\n  ".join(sentences) + "\n")
+    monkeypatch.setattr(script_help, "__file__", str(tmp_path / "scripts" / "veri" / "script_help.py"))
+
+    code, out, _ = run_cli(script_help, ["demo.sh"])
+
+    assert (code, "A **3** means nothing to do." in out.splitlines(), len(out) <= 3000) == (0, True, True)
