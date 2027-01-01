@@ -2057,6 +2057,21 @@ def test_retire_posts_the_retirement_naming_the_last_retired_step_with_the_verif
     assert [(e["event"], e["kind"]) for e in events] == [("comment", "retire")]
 
 
+def test_6739_retire_names_the_discarded_test_and_says_it_passed_at_once_and_was_discarded(
+        monkeypatch, run_cli, tmp_path):
+    comment = importlib.import_module("veri.comment")
+    posted = pin_fixture(monkeypatch, tmp_path, "# Plan for #7\n\n- [x] retired step mike ⟂ retired already holds\n")
+    (tmp_path / ".tdd" / "issue-7-discarded").write_text(
+        "retired step mike\ntests/test_oscar.py::test_papa\n1\n")
+
+    code, out, err = run_cli(comment, ["7", "retire"], cwd=tmp_path)
+
+    assert (code, err) == (0, "")
+    body = posted[0][1]
+    assert "tests/test_oscar.py::test_papa" in body
+    assert "passed at once" in body and "discarded" in body
+
+
 def test_retire_with_no_retired_step_in_the_ledger_exits_2_posting_and_journaling_nothing(
         monkeypatch, run_cli, tmp_path):
     comment = importlib.import_module("veri.comment")
