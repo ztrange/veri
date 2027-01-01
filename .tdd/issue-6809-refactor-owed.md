@@ -41,3 +41,6 @@ not-done | no-progress | Leaky Scope: Move Statements into Function — move `SH
 - Leaky Scope: Move Statements into Function — `SHORT_LIMIT` in `skills/tdd/scripts/veri/script_help.py` is used only by `main`
 - Leaky Scope: Move Statements into Function — `USAGE` in `skills/tdd/scripts/veri/script_help.py` is used only by `main`
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_script_help.py`, move the repeated write-catalogue, patch `__file__`, run and split-off-closing-line steps of the `test_main_without_full_*` cases (including the new code-span exit-word case) into one helper, leaving assertion lines unchanged
+### fix what verify-branch rejected: UNPINNED: the closing line says Whole entry before the --full command ⟦branch-repair⟧ ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — in `test_script_help.py`, move the repeated `monkeypatch.setattr(script_help, "__file__", …)`, `run_cli(…)` and closing-line split in the `_6809` cases into one shared helper
+- test-only | Magic Literal: Replace Magic Literal — in `test_script_help.py`, the fake module path `tmp_path / "scripts" / "veri" / "script_help.py"` is written out in most of the `_6809` cases
