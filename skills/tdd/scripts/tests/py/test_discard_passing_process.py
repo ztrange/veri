@@ -100,3 +100,24 @@ def test_6739_discard_passing_commits_the_ticked_ledger_alone_and_not_as_a_pin(r
     assert repo_builder.git(run_tree, "diff", "--name-only", base, "HEAD") == ".tdd/issue-12.md"
     assert repo_builder.git(run_tree, "diff", "--name-only", "HEAD", "--", ".tdd/issue-12.md") == ""
     assert not repo_builder.git(run_tree, "log", "-1", "--format=%s").startswith("test: pin")
+
+
+@pytest.mark.process("git")
+def test_6739_discard_passing_refuses_a_changed_path_that_is_no_test_file(run_tree):
+    added = run_tree / "tests" / "test_new.py"
+    added.write_bytes(ADDED.encode())
+    (run_tree / "src").mkdir()
+    (run_tree / "src" / "widget.py").write_text("BLUE = True\n")
+    head = repo_builder.git(run_tree, "rev-parse", "HEAD")
+    tree = changed_outside_run_state(run_tree)
+    ledger = (run_tree / ".tdd" / "issue-12.md").read_bytes()
+
+    ran = subprocess.run([str(SCRIPTS / "discard-passing.sh"), "12"], cwd=run_tree, capture_output=True, text=True)
+
+    assert ran.returncode == 1, ran.stdout + ran.stderr
+    assert "src/widget.py" in ran.stdout + ran.stderr
+    assert changed_outside_run_state(run_tree) == tree
+    assert added.read_bytes() == ADDED.encode()
+    assert (run_tree / "src" / "widget.py").read_text() == "BLUE = True\n"
+    assert (run_tree / ".tdd" / "issue-12.md").read_bytes() == ledger
+    assert repo_builder.git(run_tree, "rev-parse", "HEAD") == head
