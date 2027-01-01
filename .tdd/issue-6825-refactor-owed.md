@@ -16,3 +16,6 @@ applied | 98acc619aa | Leaky Scope: Move Statements into Function — `SHORT_LIM
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_script_help.py` is 414 lines; split the short-form cases into their own test module
 - test-only | Duplicated Code: Extract Function — the cases in `test_script_help.py` that read the real `SCRIPTS.md` each repeat the code that finds and slices out an entry
 - test-only | Magic Literal: Replace Magic Literal — the `script_help.__file__` path `tmp_path / "scripts" / "veri" / "script_help.py"` is written out in many cases of `test_script_help.py`; one fixture can set it
+### fix what verify-branch rejected: UNPINNED: criterion 1, the default prints the last sentence that states each of the script's own exit codes (a regex digit or setting value in an exit-word sentence displaces it) ⟦branch-repair⟧ ⟦criterion 5⟧
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_script_help.py`, move the repeated "write the temporary `SCRIPTS.md`, patch `script_help.__file__`, run the CLI" lines into one helper, including the copy in the newest case
+- test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_script_help.py` is over 400 lines; the exit-code selection cases and their helpers could move to a sibling test file
