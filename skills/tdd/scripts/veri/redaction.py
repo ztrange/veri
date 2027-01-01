@@ -217,13 +217,15 @@ def _redact(text, values):
     return "".join(out)
 
 
-MAC_PREFIXES = ("/System/Volumes/Data", "/private")
+DATA_VOLUME = "/System/Volumes/Data"
+PRIVATE = "/private"
+MAC_PREFIXES = (DATA_VOLUME, PRIVATE)
 PREFERENCES = "/Library/Preferences/SystemConfiguration/preferences.plist"
 # A path ends where a path component cannot go on: a sensitive path followed by a letter, digit, `_` or `-` is another
 # path (`/Users/<name>2`), left alone.
 PATH_END = r"(?![A-Za-z0-9_-])"
 PATH_START = r"(?<![A-Za-z0-9_.-])"
-GENERIC_TEMP = re.compile(PATH_START + r"(?:/System/Volumes/Data)?(?:/private)?"
+GENERIC_TEMP = re.compile(PATH_START + rf"(?:{DATA_VOLUME})?(?:{PRIVATE})?"
                           r"(?:/var/folders/[^/\s\"'`]+/[^/\s\"'`]+/[A-Z]"
                           r"|/tmp)" + PATH_END)
 # A whole word: no letter or digit on either side, and not the inside of a placeholder (`<user>`), so a second pass
@@ -241,7 +243,7 @@ def _path_bases(path):
             bare = bare.removeprefix(prefix)
         if not bare.strip("/"):
             continue
-        bases |= {bare, "/private" + bare, "/System/Volumes/Data" + bare, "/System/Volumes/Data/private" + bare}
+        bases |= {bare, PRIVATE + bare, DATA_VOLUME + bare, DATA_VOLUME + PRIVATE + bare}
     return bases
 
 
