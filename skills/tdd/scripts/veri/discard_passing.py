@@ -16,7 +16,12 @@ USAGE = "usage: discard-passing.sh <n>"
 def main(argv):
     if len(argv) != 1 or not argv[0].isdigit():
         return entry.refuse(usage=USAGE)
-    for name in case_history.changed_test_files():
+    tests = case_history.changed_test_files()
+    stray = [name for name in case_history.changed_files() if name not in tests and not name.startswith(".tdd/")]
+    if stray:
+        entry.refuse(*stray, prefix="discard-passing.sh: changed and no test file: ")
+        return 1
+    for name in tests:
         if git.ok("cat-file", "-e", "HEAD:" + name):
             git.out("checkout", "HEAD", name)
         else:
