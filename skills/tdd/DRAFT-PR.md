@@ -412,14 +412,22 @@ step, so both checkpoints apply to the repair step as they do in step 3.
    not clean after one repair step, and goes on to the branch checks and the checks after them.
    **The file length check.** `pr-checks.sh` runs `$S/file-length.sh <base>` right after the lint run (or its skip) and
    before the branch checks, which come after both. When it stops at `file-length`, its last line names each new file that
-   is too long, with its length and its limit, joined by ` || `
-   (`stopped at file-length <file> <length> <limit> || <file> <length> <limit>`). Append one step per file named, as the
+   is too long, with its length and its limit, and then the existing files the run changed that get a step, each with the
+   length to reach, joined by ` || `
+   (`stopped at file-length <file> <length> <limit> || <file> <length> <limit> reach <length to reach>`). Append one step per file named, as the
    owed-refactor steps are appended (in one call, with the same anchor, `step-added` event, `plan:` commit, return to step
-   3 and exit routes; their once-per-run and refactor-kind limits do not apply). Each step's text names its file, the
+   3 and exit routes; their once-per-run and refactor-kind limits do not apply). Each new file's step text names its file, the
    file's length and its limit, says that the file is split by moving code or cases into other files, that no behaviour
    and no test case changes and that each file the split makes is under the new-file limit, and ends
    `⟦file-length⟧ ⟦diff-checked⟧`, in that order. A new file that already had such a step and is still too long **bails**
-   with cause `file-too-long`, naming the file and its length (`Read` `<base directory>/BAIL.md`). Where an exit route
+   with cause `file-too-long`, naming the file and its length (`Read` `<base directory>/BAIL.md`).
+   For existing files the run changed, append one `⟦file-length⟧ ⟦diff-checked⟧` step for each one named with `reach`, its
+   marks in that order: at most 3 in a run, those furthest over their limit first and never two for one file, which is how
+   `pr-checks.sh` already picks the ones it names. Each such step's text names the file by its whole path and the length it
+   has to reach, as `reach <length>`. An existing file left longer than asked, by a failed step or by the cap, neither
+   bails nor holds the run: `pr-checks.sh` records it in `.tdd/issue-<n>-file-length`, commits that file and goes on, and
+   `pr-body.sh` lists it in the pull request body under `### File length`, so write no such section yourself. The
+   `file-too-long` bail is for new files only. Where an exit route
    appends no step and does not bail, go on from the branch checks by the prose below.
    **The branch checks.** After the lint run (or its skip) and the file length check, `pr-checks.sh` runs the target
    repository's branch checks, the command `$S/detect-test-command.sh --tier "branch checks"` prints from the `veri: branch checks:` line in
