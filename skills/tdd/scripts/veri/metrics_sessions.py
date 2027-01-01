@@ -135,12 +135,6 @@ class ConductorLog:
         self.calls, self.commands = {}, {}
         start_session(self.opened)
 
-    def take_line(self, text):
-        with contextlib.suppress(ValueError):
-            record = json.loads(text)
-            if isinstance(record, dict):
-                self.take_record(record)
-
     def take_record(self, record):
         if record.get(TYPE_KEY) == "system" and record.get("subtype") == "init":
             self.close_unended()
