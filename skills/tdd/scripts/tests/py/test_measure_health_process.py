@@ -195,3 +195,56 @@ def test_6717_a_file_the_fast_command_leaves_untracked_does_not_change_the_workt
     assert (measured.returncode, ran.exists()) == (0, True), measured.stderr
     assert (git(wt, "status", "--porcelain"), (wt / "notes.txt").read_text()) == (
         before, "untracked before the measurement\n"), measured.stderr
+
+
+@pytest.mark.process("git, measure-health.sh, its detached measurement and that measurement's fast command")
+@pytest.mark.parametrize("ending, given_up_at, said", [
+    ("kill -KILL $PPID", None, "codebase-health.sh exited 137"),
+    ("while :; do sleep 0.1; done", 600, "the measurement was given up"),
+], ids=["the measuring command exits non-zero", "given up at 600 seconds"])
+def test_6717_a_measurement_with_no_figures_leaves_the_worktrees_git_status_unchanged(
+        tmp_path, ending, given_up_at, said):
+    clock, ran, log_path = tmp_path / "now", tmp_path / "ran", tmp_path / "caller.log"
+    clock.write_text("")
+    (tmp_path / "clock").mkdir()
+    (tmp_path / "clock" / "sitecustomize.py").write_text(STOPPED_CLOCK % str(clock))
+    wt = new_repo(tmp_path / "run-tree")
+    (wt / "app.py").write_text("x = 1\n")
+    (wt / ".gitignore").write_text(".tdd/\n")
+    (wt / "CLAUDE.md").write_text(
+        "veri: fast tests: `echo left > left-by-the-measurement.txt; echo $$ > '%s'; %s`\n" % (ran, ending))
+    commit_all(wt, "tree")
+    (wt / "notes.txt").write_text("untracked before the measurement\n")
+    (wt / ".tdd").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    env = dict(os.environ, PYTHONPATH=str(tmp_path / "clock"), VERI_HOME=str(tmp_path / "veri-home"),
+               VERI_POLL="0.05", VERI_STOP_KILL_GRACE="0.2")
+    before = git(wt, "status", "--porcelain")
+
+    with open(log_path, "w") as log:
+        caller = subprocess.Popen([str(SCRIPT), "12"], cwd=tmp_path, env=env, stdin=subprocess.DEVNULL,
+                                  stdout=log, stderr=log, start_new_session=True)
+    measurement = None
+    try:
+        deadline = time.monotonic() + 30
+        while number_written(ran) is None and caller.poll() is None and time.monotonic() < deadline:
+            time.sleep(0.05)
+        assert number_written(ran) is not None, log_path.read_text()
+        if given_up_at is not None:
+            measurement = os.getpgid(number_written(ran))
+            recorded = (wt / ".tdd" / "issue-12-codebase-health.pid").read_text().splitlines()[1]
+            started = calendar.timegm(time.strptime(recorded.strip(), "%a %b %d %H:%M:%S %Y"))
+            (tmp_path / "now.tmp").write_text(str(started + given_up_at))
+            os.replace(tmp_path / "now.tmp", clock)
+        returncode = caller.wait(timeout=30)
+    finally:
+        for group in (caller.pid, measurement):
+            if group is not None:
+                with contextlib.suppress(ProcessLookupError):
+                    os.killpg(group, signal.SIGKILL)
+        caller.wait()
+
+    assert (returncode, said in log_path.read_text()) == (0, True), log_path.read_text()
+    assert (git(wt, "status", "--porcelain"), (wt / "notes.txt").read_text()) == (
+        before, "untracked before the measurement\n"), log_path.read_text()
