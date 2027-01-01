@@ -5,6 +5,7 @@ import sys
 from dataclasses import dataclass
 
 import detect_test_command
+import early_code
 import entry
 import event_log
 import extra_code
@@ -251,7 +252,7 @@ def _diff_paragraphs(request):
     if extra_code.recognises(request.step_arg):
         extra = _read(f"{PROMPTS}/_verify-diff-extra-code.md") + extra_code.removed_listing(request.spec_arg) + b"\n"
         return ((supersede_slot, supersede), (step_kind_slot, extra)), None
-    if carries_mark(markers, "early-code"):
+    if carries_mark(markers, early_code.MARK):
         early = _read(f"{PROMPTS}/_verify-diff-early-code.md")
         return ((supersede_slot, supersede), (step_kind_slot, early)), None
     if request.phase != "diff" or not carries_mark(markers, "lint-repair"):

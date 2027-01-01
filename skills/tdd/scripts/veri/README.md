@@ -559,6 +559,7 @@ The ledger of a run: reading its steps and finding the next one to do, growing, 
 - `add(request, options=Options())`, with a `Request(path, where, anchor, texts)` and an `Options(criterion=None, planned=False, regrade=False, commit=True)`: what `main` does once parsed, for an in-process caller: inserts `texts` after, before or instead of the one step holding `anchor`; `regrade` skips the skill-edit unit checks, for the regrade steps `diff_step` appends on prose a repair left owing (#4918); `commit=False` leaves the amendment to the caller's commit. Same exit codes (0 inserted, 1 a clean negative, 2 refused) and same stderr as the script.
 
 ## early_code
+- `MARK`: the early-code step's mark name, which `add_ledger_step`, `build_develop_prompt` and `build_verify_prompt` test a step for.
 - `step(open_step)`: the early-code step's text, quoting `open_step` without its trailing marks, its first space a no-break space so that no other ledger line holds the open step's text. A ledger item starting with it is how `discard_passing` knows that step has had its early-code step.
 
 ## extra_code
