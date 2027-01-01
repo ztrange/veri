@@ -2358,3 +2358,41 @@ def test_in_a_python_repository_the_fast_runs_figures_and_reasons_come_before_th
     printed = [key for key in json.loads(out or "{}") if key in ordered]
     left_out = [line.partition(" left out: ")[0].split()[-1] for line in err.splitlines() if " left out: " in line]
     assert (code, printed, left_out) == (0, list(ordered), ["functions_tested", "dependencies_direct"])
+
+
+def test_in_a_go_repository_the_fast_runs_figures_and_reasons_come_before_those_of_the_dependencies_and_build_bytes(
+        codebase_health, run_cli, fake_processes, monkeypatch, tmp_path):
+    monkeypatch.setattr(codebase_health, "clock", lambda: 100.0)
+    files = {"main.go": "package main\nfunc main() {}\n",
+             "main_test.go": "package main\nfunc TestOne(t *testing.T) {}\n",
+             "CLAUDE.md": "veri: fast tests: `./check.sh`\n"}
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+
+    def build(line, **kwargs):
+        Path(line.split()[3]).write_bytes(b"x")
+        return 0, "", ""
+
+    fast_in_a_shell = " ".join(str(byte) for byte in b"./check.sh")
+    fake_processes.answers({"git rev-parse HEAD": (0, SHA + "\n", ""),
+                            "git ls-files": (0, "".join(name + "\0" for name in ["go.mod", *files]), ""),
+                            fast_in_a_shell: (0, "", ""),
+                            "go tool cover": (1, "", ""),
+                            "go list": (0, "example.test/m\n", ""),
+                            "go build": build})
+
+    def measured():
+        code, out, err = run_cli(codebase_health, [], cwd=tmp_path)
+        ordered = ("unit_seconds", "unit_tests", "dependencies", "dependencies_direct", "build_bytes")
+        printed = [key for key in json.loads(out or "{}") if key in ordered]
+        left_out = [line.partition(" left out: ")[0].split()[-1] for line in err.splitlines() if " left out: " in line]
+        return code, printed, left_out
+
+    without_go_mod = measured()
+    (tmp_path / "go.mod").write_text("module example.test/m\n")
+    with_go_mod = measured()
+
+    assert without_go_mod == (0, ["unit_seconds", "unit_tests", "build_bytes"],
+                              ["functions_tested", "dependencies", "dependencies_direct"])
+    assert with_go_mod == (0, ["unit_seconds", "unit_tests", "dependencies", "dependencies_direct", "build_bytes"],
+                           ["functions_tested"])
