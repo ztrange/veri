@@ -57,3 +57,18 @@ def test_6767_a_file_length_step_names_a_file_by_its_whole_path_without_backtick
 
     named = [asked, other] if named_again else [other]
     assert (code, out.splitlines()[-1]) == (1, "stopped at file-length " + " || ".join(named)), out + err
+
+
+def test_6767_a_file_length_step_counts_toward_the_three_only_when_a_number_follows_its_reach(checks):
+    step = "- [ ] split `%s`, %s ⟦file-length⟧ ⟦diff-checked⟧\n"
+    ledger = (test_pr_checks.LEDGER + step % ("src/done.py", "450 lines over 400, to reach 400")
+              + step % ("src/new.py", "320 lines, to reach at most 300 lines")
+              + step % ("src/other.py", "out of reach of its limit at 320 lines"))
+    over_50 = "src/a.py 450 400 reach 400"
+    over_300 = "tests/test_big.py 1300 1000 reach 1100"
+    over_500 = "src/c.py 900 400 reach 800"
+    printed = "".join(line + "\n" for line in (over_50, over_300, over_500))
+    code, out, err, _ = checks(answers={("file-length.sh", None): (1, printed)}, ledger=ledger)
+
+    named = [over_500, over_300]
+    assert (code, out.splitlines()[-1]) == (1, "stopped at file-length " + " || ".join(named)), out + err

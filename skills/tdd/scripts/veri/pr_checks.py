@@ -4,6 +4,7 @@ at each judgement (PRD 038.8)."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import glob
 import os
+import re
 import sys
 import time
 from dataclasses import dataclass
@@ -232,7 +233,7 @@ def file_length(branch):
             (existing if line.split(" ")[-2] == "reach" else new).append(line)
         steps = [step for step in said(branch.wt, LEDGER % branch.n).splitlines() if has_kind(step, "⟦file-length⟧")]
         unstepped = [line for line in existing if not named_by(steps, line.rsplit(" ", TAIL_FIELDS)[0])]
-        taken = sum("reach " in step for step in steps)
+        taken = sum(bool(re.search(r"reach \d", step)) for step in steps)
         furthest = sorted(unstepped, key=over_limit, reverse=True)[:named_at_most - taken]
         if new or furthest:
             raise fused.Stop(FILE_LENGTH, " || ".join(new + furthest), 1)
