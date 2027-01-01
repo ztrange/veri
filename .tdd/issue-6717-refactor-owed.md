@@ -39,3 +39,4 @@ taken | Long Function: Extract Function — `run` in `skills/tdd/scripts/veri/me
 applied | 93afeb6fdf7d0ee4655e476193b672b0d9aef5c7 | 3	chore: record the structural pass's taken candidate (#6717)
 taken | Long Function: Extract Function — `run` in `skills/tdd/scripts/veri/measure_health.py` is over 30 lines; move the start branch (stop the old measurement, read the untracked files, start, save the wait) into its own function
 applied | fe6a112eb24ce73a079defdcbc611a7c09556afa | 3	chore: record the structural pass's taken candidate (#6717)
+taken | Magic Literal: Replace Magic Literal — the `"untracked"` wait-record key is written out 3 times in `run` in `skills/tdd/scripts/veri/measure_health.py`; name it once
