@@ -5,6 +5,8 @@ import subprocess
 
 import pytest
 
+from gh_login import answer_user
+
 
 @pytest.fixture
 def release(monkeypatch, tmp_path):
@@ -366,7 +368,7 @@ def authored(association, body, login="someone"):
 def serve_comments(monkeypatch, release_issue, labels, comments):
     """gh answering <labels> and the issue's comments <comments> (REST records), on both comment routes."""
     github = release_issue.github
-    monkeypatch.setattr(importlib.import_module("veri.author_trust"), "authenticated_login", lambda: "veri-operator")
+    answer_user(monkeypatch, "veri-operator")
     monkeypatch.setattr(github, "issue_comments", lambda number: comments)
     monkeypatch.setattr(github, "gh_issue_view", lambda number, field: "".join(
         c["body"] + "\n" for c in comments) if field == "comments" else "\n".join(labels))

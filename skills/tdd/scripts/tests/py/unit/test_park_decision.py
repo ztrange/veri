@@ -4,6 +4,8 @@ import importlib
 
 import pytest
 
+from gh_login import answer_user
+
 OWNER = {"author_association": "OWNER", "user": {"login": "the-owner"}}
 COLLABORATOR = {"author_association": "COLLABORATOR", "user": {"login": "a-collaborator"}}
 PARK = {**OWNER, "body": "### ⏸ Parked\nCause: two designs\nUnblock: the owner picks one\n"}
@@ -14,7 +16,7 @@ def decision(monkeypatch):
     """(park_decision, set_comments): the comments github.issue_comments answers for the issue, oldest first."""
     park_decision = importlib.import_module("veri.park_decision")
     answer = {"comments": []}
-    monkeypatch.setattr(importlib.import_module("veri.author_trust"), "authenticated_login", lambda: "veri-bot")
+    answer_user(monkeypatch)
     monkeypatch.setattr(park_decision.github, "issue_comments", lambda number: answer["comments"])
     return park_decision, lambda comments: answer.update(comments=comments)
 

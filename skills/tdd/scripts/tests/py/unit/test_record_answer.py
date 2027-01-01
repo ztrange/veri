@@ -8,6 +8,8 @@ import socket
 
 import pytest
 
+from gh_login import answer_user
+
 ME = {"author_association": "NONE", "user": {"login": "veri-bot"}}
 OWNER = {"author_association": "OWNER", "user": {"login": "the-owner"}}
 STRANGER = {"author_association": "NONE", "user": {"login": "someone"}}
@@ -27,7 +29,7 @@ def world(monkeypatch, tmp_path):
     def post(number, body):
         posted.append((number, body))
         comments.append({**ME, "body": body})
-    monkeypatch.setattr(importlib.import_module("veri.author_trust"), "authenticated_login", lambda: "veri-bot")
+    answer_user(monkeypatch)
     monkeypatch.setattr(github, "issue_comments", lambda number: list(comments))
     monkeypatch.setattr(github, "gh_comment_post", post)
 
