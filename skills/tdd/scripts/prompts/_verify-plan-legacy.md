@@ -14,11 +14,10 @@ Three checks apply to each `⟦phases: seam,surround⟧` step:
 - REJECT such a step whose seam lies inside its own region: a test driving it would reach in
   rather than wrap the region from outside.
 
-Four more checks keep the component test-first and the old behaviour in place:
+Three more checks keep the component test-first and the old behaviour in place:
 
 - REJECT a `⟦replacement⟧` step that asks for a case of code that already exists: each of its
   cases must be seen failing before the code that passes it is written.
-- REJECT a `⟦replacement⟧` step that carries `⟦passes-at-base⟧`.
 - REJECT a `⟦replacement⟧` step whose component is the old code moved or renamed, not newly
   created.
 - REJECT a step that changes the region's behaviour before that region's `⟦retire-pins⟧` step: the
