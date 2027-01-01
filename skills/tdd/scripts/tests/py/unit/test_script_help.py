@@ -282,3 +282,62 @@ def test_main_without_full_prints_each_kept_sentence_on_its_own_line_6809(
 
     assert demo == ["`$S/demo.sh <n>` reads the ledger.", "A 2 means it died.", "Exit 0 is a pass."]
     assert set(cut[1:]) - set(many) == set()
+
+
+def _sentences(entry):
+    masked = re.sub(r"`[^`]*`", lambda span: "`" * len(span[0]), entry)
+    gaps = [gap.span() for gap in re.finditer(r"(?:(?<=\.)|(?<=\.\*)|(?<=\.\*\*))\s+", masked)
+            if not masked[gap.end():gap.end() + 1].islower()]
+    starts = [0, *(end for _, end in gaps)]
+    ends = [*(start for start, _ in gaps), len(entry)]
+    return [" ".join(entry[start:end].split()) for start, end in zip(starts, ends, strict=True)]
+
+
+def _last_stating_each_code(sentences):
+    last = {}
+    for index, sentence in enumerate(sentences):
+        if re.search(r"\b[Ee]xit(?:s|ed|ing)?\b", sentence):
+            last.update(dict.fromkeys(re.findall(r"(?<!\w)[0-3](?!\w|\.\d)", sentence), index))
+    return last
+
+
+def _not_printed_in_order(text, labelled):
+    position = 0
+    for label, sentence in labelled:
+        found = text.find(sentence, position)
+        if found < 0:
+            yield label
+        else:
+            position = found + len(sentence)
+
+
+def test_main_without_full_prints_the_last_sentence_of_each_own_exit_code_of_every_real_entry_6825(
+        run_cli, script_help):
+    lines = (pathlib.Path(__file__).resolve().parents[4] / "SCRIPTS.md").read_text().splitlines(keepends=True)
+    entries = {}
+    for start, line in enumerate(lines):
+        if line.startswith("- `$S/"):
+            end = next((i for i in range(start + 1, len(lines)) if lines[i][:1] != " "), len(lines))
+            name = line.removeprefix("- `$S/").split()[0].split("`")[0]
+            entries.setdefault(name, "".join(lines[start:end]).rstrip("\n"))
+    named = {"run-step.sh", "red-half.sh", "green-half.sh", "preflight.sh", "verify.sh", "revise.sh"}
+
+    failures = {}
+    for name, entry in entries.items():
+        code, out, _ = run_cli(script_help, [name])
+        if name == "seam-settle.sh":
+            out = out.partition("\nSeam contracts (")[0] + "\n"
+        sentences = _sentences(entry)
+        last = _last_stating_each_code(sentences)
+        wanted = [("first sentence" if index == 0 else
+                   "exit " + ",".join(sorted(c for c, at in last.items() if at == index)), sentences[index])
+                  for index in sorted({0, *last.values()})]
+        closing = out.rstrip("\n").rpartition("\n")[2]
+        alone = "\n".join([*(sentence for _, sentence in wanted), closing]) + "\n"
+        wrong = list(_not_printed_in_order(" ".join(out.split()), wanted))
+        if len(out) > 3000 and (name in named or len(alone) <= 3000):
+            wrong.append(f"{len(out)} characters")
+        if code != 0 or wrong:
+            failures[name] = (code, wrong)
+
+    assert (named - entries.keys(), failures) == (set(), {})
