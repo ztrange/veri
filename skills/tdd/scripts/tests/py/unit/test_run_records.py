@@ -390,7 +390,7 @@ def test_a_records_ref_push_ended_at_veri_git_network_timeout_is_not_followed_by
 def test_push_raises_git_failed_when_origin_refuses_both_the_veri_ref_and_the_veri_runs_branch_6135(
         tmp_path, monkeypatch, fake_processes, run_records):
     monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
-    fake_processes.answers({
+    fake = fake_processes.answers({
         "git hash-object": (0, "b" * 40 + "\n", ""),
         "git mktree": (0, "c" * 40 + "\n", ""),
         "git commit-tree": (0, "d" * 40 + "\n", ""),
@@ -400,6 +400,9 @@ def test_push_raises_git_failed_when_origin_refuses_both_the_veri_ref_and_the_ve
 
     with pytest.raises(importlib.import_module("git").GitFailed):
         run_records.push(str(tmp_path), "7")
+
+    pushes = [argv[-1] for argv, kwargs in fake.seen if argv[1:2] == ["push"]]
+    assert pushes == ["d" * 40 + ":refs/veri/runs/7", "d" * 40 + ":refs/heads/veri-runs/7"]
 
 
 def test_outside_a_cloud_session_a_push_refused_on_both_refs_is_one_stderr_line_naming_both_6135(
