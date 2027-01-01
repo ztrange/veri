@@ -82,3 +82,63 @@ def test_6766_a_file_length_step_that_leaves_other_test_cases_is_undone_unverifi
     assert "- [x] %s" % other_cases in repo_builder.git(wt, "show", "HEAD:.tdd/issue-12.md")
     assert not (wt / ".tdd" / "issue-12-diff-step-rejected-wait").exists()
     assert not {"revise", "bail"} & set(events), events
+
+
+@pytest.mark.process("diff-step's, step-tick's and tests-frozen's git calls in a repository built by repo_builder, and "
+                     "tick-ledger.sh")
+def test_6766_a_case_a_file_length_step_moves_to_a_new_file_is_re_recorded_there_for_the_step_that_froze_it(
+        tmp_path, monkeypatch, run_cli):
+    fused = importlib.import_module("veri.fused")
+    diff_step = importlib.import_module("veri.diff_step")
+    step_tick = importlib.import_module("veri.step_tick")
+    tests_frozen = importlib.import_module("veri.tests_frozen")
+    frozen_record = importlib.import_module("veri.frozen_record")
+    case_reader = importlib.import_module("veri.case_reader")
+    real = fused.run_script
+    wt = repo_builder.new_repo(tmp_path / ".tdd" / "wt" / "12")
+    repo_builder.git(wt, "config", "user.name", "veri")
+    repo_builder.git(wt, "config", "user.email", "veri@example.test")
+    rule = importlib.import_module("veri.ensure_run_state_ignored").RULE
+    (wt / ".tdd").mkdir()
+    earlier, later = "add_up sums its items ⟦criterion 1⟧", "add_up takes a tuple ⟦criterion 2⟧"
+    split_step = STEP % ("tests/test_calc.py", 501, 500)
+    ledger = wt / ".tdd" / "issue-12.md"
+    ledger.write_text("# Plan for #12\n\n- [x] %s\n- [ ] %s\n- [ ] %s\n" % (earlier, split_step, later))
+    base = repo_builder.commit_all(wt, "plan", **{"src__calc.py": "def add_up(items):\n    return sum(items)\n",
+                                                  "tests__test_calc.py": SUITE,
+                                                  ".gitignore": "".join(line + "\n" for line in rule)})
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    (wt / ".tdd" / "issue-12-spec.md").write_text("# spec\n")
+    case = "test_total_of_one"
+    record = wt / frozen_record.record_path(earlier)
+    record.write_text(frozen_record.format_line() + "".join(frozen_record.case_lines(
+        "tests/test_calc.py", case, dict(case_reader.cut_cases(SUITE))[case])))
+    launched = []
+
+    def answer(name, *args, cwd=None, env=None, **kw):
+        script = os.path.basename(name)
+        if script in ("git", "tick-ledger.sh"):
+            return real(name, *args, cwd=cwd, env=env, **kw)
+        if script == "step-tick.sh":
+            return step_tick.main(list(args)), "", ""
+        if script == "detach-leaf.sh":
+            launched.append(args[1])
+        if script == "detach-leaf.sh" and args[1] == "develop-diff":
+            (wt / ".tdd" / "develop-diff.out").write_text("SUITE: make unit 1 passed\n")
+            repo_builder.commit_all(wt, "refactor: split (#12)", **{"tests__test_calc.py": IMPORT + TWO + NONE,
+                                                                   "tests__test_more.py": IMPORT + ONE})
+        nothing = ("stop-requested.sh", "diff-leaf-deviation.sh", "criterion-finished.sh", "next-unchecked.sh")
+        return 3 if script in nothing else 0, "", ""
+
+    monkeypatch.setattr(fused, "run_script", answer)
+    monkeypatch.setenv("VERI_ISSUE", "12")
+    code, out, err = run_cli(diff_step, ["12"], cwd=str(tmp_path))
+
+    assert code == 0, out + err
+    assert launched == ["develop-diff", "verdict-diff"]
+    assert "- [x] %s" % split_step in repo_builder.git(wt, "show", "HEAD:.tdd/issue-12.md")
+    moved = frozen_record.body_line("tests/test_more.py", case, dict(case_reader.cut_cases(IMPORT + ONE))[case])
+    assert moved in record.read_text().splitlines()
+    code, out, err = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=str(wt))
+    assert code == 0, out + err

@@ -40,8 +40,8 @@
 #
 # rerecord-earlier, for a ⟦diff-checked⟧ step, rewrites the earlier steps' frozen records of the cases
 # that step's own diff (step base..HEAD) changed, at their content at HEAD; any other step exits 3. It follows a case
-# an earlier step moved to another file: when the recorded file is gone at HEAD and the one other test file holding
-# the case keeps its recorded assertion lines, the case is re-recorded at that file.
+# an earlier step moved to another file: when the recorded file no longer holds it at HEAD and the one test file
+# holding the case keeps its recorded assertion lines, the case is re-recorded at that file.
 #
 # Exit: 0 recorded, the path printed, or every recorded file is byte-identical (nothing on stdout),
 #         or, for check-earlier once the step has its own record, each changed earlier case keeps its frozen assertions
