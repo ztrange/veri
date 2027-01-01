@@ -103,10 +103,10 @@ def record_verdict(step_run, undone):
 
 
 def await_verdict(step_run):
-    """The verdict-diff wait: a removal or owed-refactor step's REJECT (exit 1) drops the leaf's commits,
-    returns True and goes on; any other non-zero exit is a stop."""
+    """The verdict-diff wait: a removal, owed-refactor or ⟦file-length⟧ step's REJECT (exit 1) drops the leaf's
+    commits, returns True and goes on; any other non-zero exit is a stop."""
     n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
-    undoable = has_kind(step, "⟦redundant-case⟧") or has_kind(step, OWED_REFACTOR_MARK)
+    undoable = any(has_kind(step, mark) for mark in ("⟦redundant-case⟧", OWED_REFACTOR_MARK, FILE_LENGTH_MARK))
     code = fused.wait(wt, n, NAME, VERDICT_DIFF, rejected_step=None if undoable else step)
     rejected = undoable and code == 1
     if rejected:
