@@ -237,6 +237,16 @@ def test_4392_an_unwired_finding_stops_it_at_unwired_writing_no_pending_record_a
     assert not (checks.wt / ".tdd" / "issue-12-pr-checks").exists()
 
 
+def test_6766_a_file_length_finding_stops_it_at_file_length_naming_every_line_right_after_the_lint_run(checks):
+    findings = ["src/z.py 301 300", "tests/test_b.py 501 500", "src/a.py 900 300", "src/m.py 302 300"]
+    code, out, err, fake = checks(answers={("file-length.sh", None): (1, "".join(f + "\n" for f in findings))})
+
+    assert (code, out.splitlines()[-1]) == (1, "stopped at file-length " + " || ".join(findings))
+    assert fake.names()[-2:] == ["event.sh", "file-length.sh"]
+    assert (fake.calls[-1][1], fake.calls[-1][2]) == ((BASE,), str(checks.wt))
+    assert TIER_CALL not in [(c[0], c[1]) for c in fake.calls]
+
+
 def test_4392_a_lint_wait_that_runs_out_exits_3_and_a_second_call_only_waits_again(checks):
     code, out, err, fake = checks(answers={("detach-command.sh", ("wait",)): (3, "")})
 
