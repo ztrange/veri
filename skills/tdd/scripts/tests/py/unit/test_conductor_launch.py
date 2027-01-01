@@ -420,68 +420,31 @@ def test_6367_handle_verdict_neither_bails_labels_nor_comments_when_the_runs_wor
 
 
 def test_6367_conduct_leaves_a_worktree_removed_under_the_session_gone_with_no_event_label_or_comment(
-        launching, main_tree, monkeypatch, capfd, fake_processes):
-    (main_tree / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/o/r.git\n')
+        launch_run, main_tree, monkeypatch, capfd, hub):
     run_state_of(main_tree).mkdir(parents=True)
     worktree = run_state_of(main_tree).parent
-    labels, comments = [], []
     monkeypatch.delenv("VERI_STATE_LABEL_ISSUE", raising=False)
-    monkeypatch.setattr(launching, "prepare_environment", lambda env, issue: None)
-    monkeypatch.setattr(launching.tunables, "claude_bin", lambda: "claude")
-    monkeypatch.setattr(launching, "verdict_posted", lambda issue: False)
-    monkeypatch.setattr(launching.run_mirror, "state_labels",
-                        lambda event, issue: issue and labels.append((event, issue)))
-    monkeypatch.setattr(launching.github, "gh_issue_comment", lambda issue, body: comments.append(issue))
 
-    def claude_whose_worktree_is_removed(line, **kwargs):
+    def remove_the_worktree():
         shutil.rmtree(worktree)
-        labels.clear()
-        usage = dict.fromkeys(("input_tokens", "output_tokens", "cache_read_input_tokens",
-                               "cache_creation_input_tokens"), 5)
-        record = {"type": "result", "result": "all done", "duration_ms": 1, "duration_api_ms": 1, "num_turns": 1,
-                  "total_cost_usd": 0.5, "usage": usage}
-        os.write(1, json.dumps(record).encode() + b"\n")
-        return 0, "", ""
+        hub.labels.clear()
 
-    fake_processes.answers({"claude": claude_whose_worktree_is_removed}, default=(0, "", ""))
+    launch_run(claude_saying(result_record(result="all done"), before=remove_the_worktree))
 
-    launching.conduct(b"the prompt", "4242", {})
-
-    journal = main_tree / "home" / "runs" / "o-r" / "4242.jsonl"
-    events = [json.loads(line)["event"] for line in journal.read_text().splitlines()] if journal.exists() else []
-    assert (worktree.exists(), events, labels, comments) == (False, [], [], [])
+    events = [row["event"] for row in journalled(main_tree)]
+    assert (worktree.exists(), events, hub.labels, hub.comments) == (False, [], [], [])
 
 
 def test_6367_conduct_bails_needs_user_labels_and_comments_when_the_session_ends_with_its_worktree_still_there(
-        launching, main_tree, monkeypatch, capfd, fake_processes):
-    (main_tree / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/o/r.git\n')
+        launching, launch_run, main_tree, monkeypatch, capfd, hub):
     run_state_of(main_tree).mkdir(parents=True)
-    labels, comments = [], []
     monkeypatch.delenv("VERI_STATE_LABEL_ISSUE", raising=False)
-    monkeypatch.setattr(launching, "prepare_environment", lambda env, issue: None)
-    monkeypatch.setattr(launching.tunables, "claude_bin", lambda: "claude")
-    monkeypatch.setattr(launching, "verdict_posted", lambda issue: False)
-    monkeypatch.setattr(launching.run_mirror, "state_labels",
-                        lambda event, issue: issue and labels.append((event, issue)))
-    monkeypatch.setattr(launching.github, "gh_issue_comment", lambda issue, body: comments.append((issue, body)))
 
-    def claude_that_ends_without_a_verdict(line, **kwargs):
-        labels.clear()
-        usage = dict.fromkeys(("input_tokens", "output_tokens", "cache_read_input_tokens",
-                               "cache_creation_input_tokens"), 5)
-        record = {"type": "result", "result": "all done", "duration_ms": 1, "duration_api_ms": 1, "num_turns": 1,
-                  "total_cost_usd": 0.5, "usage": usage}
-        os.write(1, json.dumps(record).encode() + b"\n")
-        return 0, "", ""
+    launch_run(claude_saying(result_record(result="all done"), before=hub.labels.clear))
 
-    fake_processes.answers({"claude": claude_that_ends_without_a_verdict}, default=(0, "", ""))
-
-    launching.conduct(b"the prompt", "4242", {})
-
-    journal = main_tree / "home" / "runs" / "o-r" / "4242.jsonl"
-    events = [(row["event"], row.get("cause")) for row in map(json.loads, journal.read_text().splitlines())]
-    assert (events, labels, comments) == (
-        [("usage", None), ("bail", "needs-user")], [(b"bail", "4242")],
+    events = [(row["event"], row.get("cause")) for row in journalled(main_tree)]
+    assert (events, hub.labels, hub.comments) == (
+        [("usage", None), ("bail", "needs-user")], [("add", "4242", "bailed"), ("remove", "4242", "pr-ready")],
         [("4242", launching.github.published("needs-user: the conductor stopped without a verdict.\n\n> all done"))])
 
 
@@ -492,18 +455,17 @@ def assistant_record(message_id, **session):
 
 
 @pytest.fixture
-def turn_lines_before_exit(launching, main_tree, monkeypatch, capfd, fake_processes):
-    (main_tree / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/o/r.git\n')
+def posted_verdict(launching, hub, monkeypatch):
+    comment = {"body": "### ✅ Done", "author_association": "OWNER", "user": {"login": "owner"}}
+    monkeypatch.setattr(launching.github, "gh_json_page", lambda jq, path: json.dumps([comment]))
+
+
+@pytest.fixture
+def turn_lines_before_exit(launch_run, main_tree, capfd, posted_verdict):
     run_state_of(main_tree).mkdir(parents=True)
-    journal = main_tree / "home" / "runs" / "o-r" / "4242.jsonl"
-    monkeypatch.setattr(launching, "prepare_environment", lambda env, issue: None)
-    monkeypatch.setattr(launching.tunables, "claude_bin", lambda: "claude")
-    monkeypatch.setattr(launching, "verdict_posted", lambda issue: True)
-    monkeypatch.setattr(launching.run_mirror, "state_labels", lambda event, issue: None)
 
     def turn_lines():
-        rows = map(json.loads, journal.read_text().splitlines()) if journal.exists() else []
-        return [row for row in rows if row["event"] == "conductor-turn"]
+        return [row for row in journalled(main_tree) if row["event"] == "conductor-turn"]
 
     def conducted(records, awaited_session):
         seen = []
@@ -517,11 +479,35 @@ def turn_lines_before_exit(launching, main_tree, monkeypatch, capfd, fake_proces
             seen.extend(turn_lines())
             return 0, "", ""
 
-        fake_processes.answers({"claude": claude_that_waits_for_its_turn_line}, default=(0, "", ""))
-        launching.conduct(b"the prompt", "4242", {})
+        launch_run(claude_that_waits_for_its_turn_line)
         return seen
 
     return conducted
+
+
+def on_turn_line_write(monkeypatch, act):
+    """Fakes os.write for a journalled turn line alone: `act()` answers the byte count, or None to write it."""
+    write = os.write
+
+    def written(descriptor, data):
+        if isinstance(data, bytes) and b'"conductor-turn"' in data:
+            count = act()
+            if count is not None:
+                return count
+        return write(descriptor, data)
+
+    monkeypatch.setattr(os, "write", written)
+
+
+def on_timed_join(monkeypatch, shortened):
+    """Fakes Thread.join for a call given a timeout, which waits `shortened(timeout)`; answers the real join."""
+    join = threading.Thread.join
+
+    def joined(thread, timeout=None):
+        join(thread, timeout if timeout is None else shortened(timeout))
+
+    monkeypatch.setattr(threading.Thread, "join", joined)
+    return join
 
 
 def test_6604_conduct_journals_a_conductor_turn_line_for_an_assistant_message_while_the_stream_is_still_open(
@@ -670,54 +656,40 @@ def test_6604_conduct_journals_a_turn_on_a_model_with_no_known_price_as_one_more
 
 
 def test_6604_conduct_journals_no_turn_line_and_leaves_the_worktree_gone_for_a_message_after_its_removal(
-        launching, main_tree, monkeypatch, capfd, fake_processes):
-    (main_tree / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/o/r.git\n')
+        launch_run, main_tree, capfd):
     run_state_of(main_tree).mkdir(parents=True)
     worktree = run_state_of(main_tree).parent
-    monkeypatch.setattr(launching, "prepare_environment", lambda env, issue: None)
-    monkeypatch.setattr(launching.tunables, "claude_bin", lambda: "claude")
-    monkeypatch.setattr(launching.run_mirror, "state_labels", lambda event, issue: None)
 
     def claude_that_speaks_after_its_worktree_is_removed(line, **kwargs):
         shutil.rmtree(worktree)
         os.write(1, json.dumps(assistant_record("msg_1", session_id="4d1a")).encode() + b"\n")
         return 0, "", ""
 
-    fake_processes.answers({"claude": claude_that_speaks_after_its_worktree_is_removed}, default=(0, "", ""))
+    launch_run(claude_that_speaks_after_its_worktree_is_removed)
 
-    launching.conduct(b"the prompt", "4242", {})
-
-    journal = main_tree / "home" / "runs" / "o-r" / "4242.jsonl"
-    events = [json.loads(line)["event"] for line in journal.read_text().splitlines()] if journal.exists() else []
+    events = [row["event"] for row in journalled(main_tree)]
     assert (worktree.exists(), "conductor-turn" in events) == (False, False)
 
 
-def test_6604_conduct_relays_and_journals_the_later_messages_and_keeps_its_exit_code_when_a_turn_line_fails(
-        launching, main_tree, monkeypatch, capfd, fake_processes):
-    monkeypatch.setenv("VERI_RUN_RECORDS_INTERVAL", "60")
-    (main_tree / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/o/r.git\n')
-    git_dir = run_state_of(main_tree).parent / ".git"
+def run_branch_worktree(main):
+    git_dir = run_state_of(main).parent / ".git"
     git_dir.mkdir(parents=True)
     (git_dir / "HEAD").write_text("ref: refs/heads/tdd/4242-slug\n")
     (git_dir / "config").write_text('[remote "origin"]\n\turl = https://github.com/o/r.git\n')
-    monkeypatch.setattr(launching, "prepare_environment", lambda env, issue: None)
-    monkeypatch.setattr(launching.tunables, "claude_bin", lambda: "claude")
-    monkeypatch.setattr(launching.run_mirror, "state_labels", lambda event, issue: None)
-    append_once = launching.journal_files.append_once
-    short_writes, pushes = [], []
 
-    def append_once_short_on_the_first_turn_line(path, data):
-        if b'"conductor-turn"' in data and not short_writes:
-            short_writes.append(path)
-            sys.exit(2)
-        append_once(path, data)
 
-    def push_that_raises(top, issue):
-        pushes.append(issue)
-        raise OSError("push failed")
+def test_6604_conduct_relays_and_journals_the_later_messages_and_keeps_its_exit_code_when_a_turn_line_fails(
+        launch_run, main_tree, monkeypatch, capfd):
+    monkeypatch.setenv("VERI_RUN_RECORDS_INTERVAL", "60")
+    run_branch_worktree(main_tree)
+    short_writes = []
 
-    monkeypatch.setattr(launching.journal_files, "append_once", append_once_short_on_the_first_turn_line)
-    monkeypatch.setattr(importlib.import_module("run_records"), "push", push_that_raises)
+    def short_on_the_first_turn_line():
+        if not short_writes:
+            short_writes.append(True)
+            return 0
+
+    on_turn_line_write(monkeypatch, short_on_the_first_turn_line)
     records = [assistant_record("msg_%d" % number, session_id="4d1a") for number in (1, 2, 3)]
     stream = "".join(json.dumps(record) + "\n" for record in records + [{"type": "system"}])
 
@@ -725,29 +697,19 @@ def test_6604_conduct_relays_and_journals_the_later_messages_and_keeps_its_exit_
         os.write(1, stream.encode())
         return 3, "", ""
 
-    fake_processes.answers({"claude": claude_that_exits_3}, default=(0, "", ""))
+    code, fake = launch_run(claude_that_exits_3, git={"git push": RuntimeError("push failed")})
 
-    code = launching.conduct(b"the prompt", "4242", {})
-
-    journal = main_tree / "home" / "runs" / "o-r" / "4242.jsonl"
-    rows = map(json.loads, journal.read_text().splitlines()) if journal.exists() else []
-    turns = [int(row["num_turns"]) for row in rows if row["event"] == "conductor-turn"]
+    turns = [int(row["num_turns"]) for row in journalled(main_tree) if row["event"] == "conductor-turn"]
+    pushes = [call.rsplit("/", 1)[1] for call in fake.calls if call.startswith("git push")]
     assert (capfd.readouterr().out, turns, len(short_writes), pushes, code) == (
         stream, [2, 3], 1, ["4242", "4242"], 3)
 
 
 @pytest.mark.parametrize("blocked_on", ["write", "publish"])
 def test_6604_conduct_relays_the_later_lines_to_the_terminal_while_a_turn_line_is_blocked(
-        launching, main_tree, monkeypatch, fake_processes, blocked_on):
+        launch_run, main_tree, monkeypatch, posted_verdict, blocked_on):
     monkeypatch.setenv("VERI_RUN_RECORDS_INTERVAL", "60")
-    git_dir = run_state_of(main_tree).parent / ".git"
-    git_dir.mkdir(parents=True)
-    (git_dir / "HEAD").write_text("ref: refs/heads/tdd/4242-slug\n")
-    for config in (git_dir / "config", main_tree / ".git" / "config"):
-        config.write_text('[remote "origin"]\n\turl = https://github.com/o/r.git\n')
-    monkeypatch.setattr(launching, "prepare_environment", lambda env, issue: None)
-    monkeypatch.setattr(launching.tunables, "claude_bin", lambda: "claude")
-    monkeypatch.setattr(launching.run_mirror, "state_labels", lambda event, issue: None)
+    run_branch_worktree(main_tree)
     blocked, released = threading.Event(), threading.Event()
 
     def block_once():
@@ -755,16 +717,13 @@ def test_6604_conduct_relays_the_later_lines_to_the_terminal_while_a_turn_line_i
             blocked.set()
             released.wait(5)
 
-    append_once = launching.journal_files.append_once
-
-    def append_once_that_can_block(path, data):
-        if blocked_on == "write" and b'"conductor-turn"' in data:
+    def push(line, **kwargs):
+        if blocked_on == "publish":
             block_once()
-        append_once(path, data)
+        return 0, "", ""
 
-    monkeypatch.setattr(launching.journal_files, "append_once", append_once_that_can_block)
-    monkeypatch.setattr(importlib.import_module("run_records"), "push",
-                        lambda top, issue: block_once() if blocked_on == "publish" else None)
+    if blocked_on == "write":
+        on_turn_line_write(monkeypatch, block_once)
     records = [assistant_record("msg_%d" % number, session_id="4d1a") for number in (1, 2, 3)]
     stream = "".join(json.dumps(record) + "\n" for record in records + [{"type": "system"}]).encode()
     terminal_read, terminal_write = os.pipe()
@@ -782,13 +741,10 @@ def test_6604_conduct_relays_the_later_lines_to_the_terminal_while_a_turn_line_i
         released.set()
         return 0, "", ""
 
-    fake_processes.answers({"claude": claude_that_reads_the_terminal_while_the_turn_line_is_blocked},
-                           default=(0, "", ""))
-    monkeypatch.setattr(launching, "verdict_posted", lambda issue: True)
     stdout = os.dup(1)
     os.dup2(terminal_write, 1)
     try:
-        launching.conduct(b"the prompt", "4242", {})
+        launch_run(claude_that_reads_the_terminal_while_the_turn_line_is_blocked, git={"git push": push})
     finally:
         os.dup2(stdout, 1)
         for descriptor in (stdout, terminal_read, terminal_write):
@@ -798,135 +754,84 @@ def test_6604_conduct_relays_the_later_lines_to_the_terminal_while_a_turn_line_i
 
 
 def test_6604_conduct_journals_a_turn_line_still_being_written_at_stream_end_ahead_of_the_closing_usage_line(
-        launching, main_tree, monkeypatch, capfd, fake_processes):
-    (main_tree / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/o/r.git\n')
+        launch_run, main_tree, monkeypatch, capfd, posted_verdict):
     run_state_of(main_tree).mkdir(parents=True)
-    monkeypatch.setattr(launching, "prepare_environment", lambda env, issue: None)
-    monkeypatch.setattr(launching.tunables, "claude_bin", lambda: "claude")
-    monkeypatch.setattr(launching, "verdict_posted", lambda issue: True)
-    monkeypatch.setattr(launching.run_mirror, "state_labels", lambda event, issue: None)
     released, held_past_stream_end = threading.Event(), []
-    append_once, relay = launching.journal_files.append_once, launching.relay
 
-    def append_once_that_blocks_a_turn_line(path, data):
-        if b'"conductor-turn"' in data:
-            released.wait(5)
-        append_once(path, data)
+    def wait_for_release():
+        released.wait(5)
 
-    def relay_that_releases_the_write_after_the_stream_ends(stream, terminal, collectors):
-        relay(stream, terminal, collectors)
+    def release_the_write_after_the_stream_ends(timeout):
         held_past_stream_end.append(not released.is_set())
         threading.Timer(0.05, released.set).start()
+        return timeout
 
-    monkeypatch.setattr(launching.journal_files, "append_once", append_once_that_blocks_a_turn_line)
-    monkeypatch.setattr(launching, "relay", relay_that_releases_the_write_after_the_stream_ends)
-    usage = dict.fromkeys(("input_tokens", "output_tokens", "cache_read_input_tokens",
-                           "cache_creation_input_tokens"), 5)
-    result = {"type": "result", "session_id": "4d1a", "duration_ms": 1, "duration_api_ms": 1, "num_turns": 1,
-              "total_cost_usd": 0.5, "usage": usage}
-    records = [assistant_record("msg_1", session_id="4d1a"), result]
+    on_turn_line_write(monkeypatch, wait_for_release)
+    on_timed_join(monkeypatch, release_the_write_after_the_stream_ends)
 
-    def claude_that_ends_its_stream(line, **kwargs):
-        os.write(1, b"".join(json.dumps(record).encode() + b"\n" for record in records))
-        return 0, "", ""
+    launch_run(claude_saying(assistant_record("msg_1", session_id="4d1a"), result_record(session_id="4d1a")))
 
-    fake_processes.answers({"claude": claude_that_ends_its_stream}, default=(0, "", ""))
-
-    launching.conduct(b"the prompt", "4242", {})
-
-    journal = main_tree / "home" / "runs" / "o-r" / "4242.jsonl"
-    events = [json.loads(line)["event"] for line in journal.read_text().splitlines()]
+    events = [row["event"] for row in journalled(main_tree)]
     assert (held_past_stream_end, [name for name in events if name in ("conductor-turn", "usage")]) == (
         [True], ["conductor-turn", "usage"])
 
 
 @pytest.mark.parametrize("blocked_on", ["write", "publish"])
 def test_6604_conduct_stops_waiting_for_a_turn_line_still_blocked_at_session_end_and_keeps_its_exit_code(
-        launching, main_tree, monkeypatch, capfd, fake_processes, blocked_on):
+        launch_run, main_tree, monkeypatch, capfd, blocked_on):
     monkeypatch.setenv("VERI_RUN_RECORDS_INTERVAL", "60")
-    git_dir = run_state_of(main_tree).parent / ".git"
-    git_dir.mkdir(parents=True)
-    (git_dir / "HEAD").write_text("ref: refs/heads/tdd/4242-slug\n")
-    for config in (git_dir / "config", main_tree / ".git" / "config"):
-        config.write_text('[remote "origin"]\n\turl = https://github.com/o/r.git\n')
-    monkeypatch.setattr(launching, "prepare_environment", lambda env, issue: None)
-    monkeypatch.setattr(launching.tunables, "claude_bin", lambda: "claude")
-    monkeypatch.setattr(launching.run_mirror, "state_labels", lambda event, issue: None)
-    monkeypatch.setattr(launching, "TURN_WAIT_SECONDS", 0.05, raising=False)
+    run_branch_worktree(main_tree)
+    join = on_timed_join(monkeypatch, lambda timeout: 0.05)
     released, unblocked = threading.Event(), threading.Event()
 
     def block():
         released.wait(1)
         unblocked.set()
 
-    append_once = launching.journal_files.append_once
-
-    def append_once_that_can_block(path, data):
-        if blocked_on == "write" and b'"conductor-turn"' in data:
+    def push(line, **kwargs):
+        if blocked_on == "publish":
             block()
-        append_once(path, data)
+        return 0, "", ""
 
-    monkeypatch.setattr(launching.journal_files, "append_once", append_once_that_can_block)
-    monkeypatch.setattr(importlib.import_module("run_records"), "push",
-                        lambda top, issue: block() if blocked_on == "publish" else None)
+    if blocked_on == "write":
+        on_turn_line_write(monkeypatch, block)
 
     def claude_that_exits_3(line, **kwargs):
         os.write(1, json.dumps(assistant_record("msg_1", session_id="4d1a")).encode() + b"\n")
         return 3, "", ""
 
-    fake_processes.answers({"claude": claude_that_exits_3}, default=(0, "", ""))
-
     threads_before = set(threading.enumerate())
 
-    code = launching.conduct(b"the prompt", "4242", {})
+    code, _ = launch_run(claude_that_exits_3, git={"git push": push})
     returned_while_blocked = not unblocked.is_set()
     released.set()
     for thread in set(threading.enumerate()) - threads_before:
-        thread.join(1)
+        join(thread, 1)
 
     assert (returned_while_blocked, unblocked.wait(1), code) == (True, True, 3)
 
 
 def test_6604_conduct_never_writes_the_turn_lines_queued_behind_one_it_gave_up_on(
-        launching, main_tree, monkeypatch, capfd, fake_processes):
+        launch_run, main_tree, monkeypatch, capfd, posted_verdict):
     monkeypatch.setenv("VERI_RUN_RECORDS_INTERVAL", "60")
-    git_dir = run_state_of(main_tree).parent / ".git"
-    git_dir.mkdir(parents=True)
-    (git_dir / "HEAD").write_text("ref: refs/heads/tdd/4242-slug\n")
-    for config in (git_dir / "config", main_tree / ".git" / "config"):
-        config.write_text('[remote "origin"]\n\turl = https://github.com/o/r.git\n')
-    monkeypatch.setattr(launching, "prepare_environment", lambda env, issue: None)
-    monkeypatch.setattr(launching.tunables, "claude_bin", lambda: "claude")
-    monkeypatch.setattr(launching.run_mirror, "state_labels", lambda event, issue: None)
-    monkeypatch.setattr(launching, "TURN_WAIT_SECONDS", 0.05)
+    run_branch_worktree(main_tree)
+    join = on_timed_join(monkeypatch, lambda timeout: 0.05)
     blocked, released = threading.Event(), threading.Event()
 
-    def push_that_blocks_once(top, issue):
+    def push_that_blocks_once(line, **kwargs):
         if not blocked.is_set():
             blocked.set()
             released.wait(5)
-
-    monkeypatch.setattr(importlib.import_module("run_records"), "push", push_that_blocks_once)
-    usage = dict.fromkeys(("input_tokens", "output_tokens", "cache_read_input_tokens",
-                           "cache_creation_input_tokens"), 5)
-    result = {"type": "result", "session_id": "4d1a", "duration_ms": 1, "duration_api_ms": 1, "num_turns": 3,
-              "total_cost_usd": 0.5, "usage": usage}
-    records = [assistant_record("msg_%d" % number, session_id="4d1a") for number in (1, 2, 3)] + [result]
-
-    def claude_that_ends_its_session(line, **kwargs):
-        os.write(1, b"".join(json.dumps(record).encode() + b"\n" for record in records))
         return 0, "", ""
 
-    fake_processes.answers({"claude": claude_that_ends_its_session}, default=(0, "", ""))
-    monkeypatch.setattr(launching, "verdict_posted", lambda issue: True)
+    records = [assistant_record("msg_%d" % number, session_id="4d1a") for number in (1, 2, 3)]
     threads_before = set(threading.enumerate())
 
-    launching.conduct(b"the prompt", "4242", {})
+    launch_run(claude_saying(*records, result_record(session_id="4d1a", num_turns=3)),
+               git={"git push": push_that_blocks_once})
     released.set()
     for thread in set(threading.enumerate()) - threads_before:
-        thread.join(1)
+        join(thread, 1)
 
-    journal = main_tree / "home" / "runs" / "o-r" / "4242.jsonl"
-    rows = map(json.loads, journal.read_text().splitlines())
-    assert [(row["event"], row.get("num_turns")) for row in rows if row["event"] in ("conductor-turn", "usage")] == [
-        ("conductor-turn", "1"), ("usage", "3")]
+    assert [(row["event"], row.get("num_turns")) for row in journalled(main_tree)
+            if row["event"] in ("conductor-turn", "usage")] == [("conductor-turn", "1"), ("usage", "3")]
