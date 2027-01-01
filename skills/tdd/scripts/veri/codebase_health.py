@@ -34,6 +34,7 @@ UNIT_TESTS = "unit_tests"
 UNIT_SECONDS = "unit_seconds"
 RUN_KEYS = (UNIT_TESTS, UNIT_SECONDS, FUNCTIONS_TESTED)
 GO_UNDECLARING = re.compile(rb"""/\*.*?\*/|//[^\n]*|`[^`]*`|(["'])(?:\\.|[^\\])*?\1""", re.DOTALL)
+SOURCE_SUFFIXES = (PYTHON_SUFFIX, GO_SUFFIX, ".sh", ".js", ".css")
 
 
 def is_test_file(name):
@@ -314,7 +315,6 @@ def count_file(name, kind, line_limit, figures):
 
 
 def tally_files(names, language, reasons):
-    source_suffixes = (PYTHON_SUFFIX, GO_SUFFIX, ".sh", ".js", ".css")
     code_kind = "code"
     line_limits = {code_kind: 400, "test": 1000}
     figures = {"code_files": 0, "code_lines": 0, "test_files": 0, "test_lines": 0,
@@ -323,7 +323,7 @@ def tally_files(names, language, reasons):
     go_unit_tests = 0
     go_code_files = []
     for name in names:
-        if not name.endswith(source_suffixes) or os.path.islink(name):
+        if not name.endswith(SOURCE_SUFFIXES) or os.path.islink(name):
             continue
         kind = "test" if is_test_file(name) else code_kind
         lost = (f"{kind}_lines", f"{kind}_files_over")
