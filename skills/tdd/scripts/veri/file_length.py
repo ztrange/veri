@@ -45,7 +45,7 @@ def overrun(base, old, name, limits):
 def recorded(base):
     names = set()
     for _, record in listed(base):
-        if re.fullmatch(r"\.tdd/issue-\d+-file-length", record):
+        if re.search(r"\.tdd/issue-.*-file-length", record):
             with open(record) as lines:
                 names.update(line.split(" | ")[0] for line in lines)
     return names
@@ -84,7 +84,7 @@ def main(argv):
         if git.out("check-attr", "-z", "linguist-generated", name).split(NUL)[2] in ("set", "true"):
             continue
         over = overrun(argv[0], old, name, limits)
-        if over and not (old is not None and name in left_out):
+        if over and old not in left_out:
             print(*over)
             found = 1
     return found
