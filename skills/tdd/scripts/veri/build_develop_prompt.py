@@ -5,6 +5,7 @@ import re
 import shlex
 import sys
 
+import early_code
 import entry
 import event
 import event_log
@@ -87,7 +88,7 @@ def _diff_step_fragment(phase, revised_phase, step):
     markers = trailing_markers(step)
     if extra_code.recognises(step):
         return "_develop-diff-extra-code.md"
-    if carries_mark(markers, "early-code"):
+    if carries_mark(markers, early_code.MARK):
         return "_develop-diff-early-code.md"
     if carries_mark(markers, "retire-pins"):
         return "_develop-diff-retire-pins.md"
