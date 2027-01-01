@@ -348,6 +348,21 @@ def test_6739_a_plain_steps_pin_pass_or_skip_runs_discard_passing_in_the_worktre
     assert (code, out.splitlines()[-1]) == (1, "stopped at 2 verify-pin PASS: " + target), out
 
 
+@pytest.mark.parametrize("step, test_path, target", [
+    (STEP, None, "tests/test_b.py::test_held"),
+    ("port it: replaces 'case one' in tests/py/test_x.py ⟦replaces-case⟧ ⟦criterion 1⟧", "tests/test_a.py",
+     "tests/test_a.py::test_one"),
+], ids=["revised HOLDS", "replaces-case"])
+def test_6739_a_revised_holds_or_replaces_case_pin_pass_stops_with_no_discard(red, step, test_path, target):
+    values = {"refresh": 0, "test_path": test_path, "target_test": target, "revised": True}
+    (red.wt / ".tdd" / "issue-12-red-half-wait").write_text(json.dumps({"conductor": None, "at": "verdict-pin",
+                                                                         "values": values}))
+    code, out, err, fake = red(step=step)
+
+    assert "discard-passing.sh" not in fake.names(), (out, err)
+    assert (code, out.splitlines()[-1]) == (1, "stopped at 2 verify-pin PASS: " + target), out
+
+
 def test_6441_with_pin_switched_off_a_plain_steps_passes_still_runs_fails_at_base_on_the_target_test(red):
     (red.wt / ".tdd" / "issue-12-skip-verify").write_text("pin\n")
     code, out, err, fake = red(fake=Fake(report=REPORT.replace("FAILS", "PASSES")))
