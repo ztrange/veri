@@ -35,3 +35,5 @@
 ### A revised Red that reports `PASSES` on a `⟦replaces-case⟧` step is recorded with `tests-frozen.sh record` past its verify-pin PASS, since its replacement cases are kept (one small case in `unit/test_revise.py`) ⟦criterion 3⟧
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_revise.py`, the repeated `RED_REPORT.replace("AGAINST_UNMODIFIED: FAILS", "AGAINST_UNMODIFIED: PASSES")` setup and the `tests-frozen.sh record` call filter (the new case, its plain-step sibling and others) could each move into a shared helper
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_revise.py` is longer than 400 lines and could be split by revise phase
+### `comment.sh <n> retire` names the discarded test, the case id `.tdd/issue-<n>-discarded` holds, and says it passed at once and was discarded (one small case in `unit/test_comment.py`); this step's code does not compare the step the file names, the next step's work ⟦criterion 2⟧
+- test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_comment.py` (3185 lines) by comment kind into smaller test files
