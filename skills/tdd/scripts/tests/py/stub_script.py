@@ -14,6 +14,8 @@ def write_stub(path, body):
 
 
 def holds_an_inline_stub(source):
-    """True when `source` holds a string literal (an f-string's leading piece included) that starts `#!/bin/sh`."""
+    """True when `source`, text or the nodes of its parsed tree, holds a string literal (an f-string's leading piece
+    included) that starts `#!/bin/sh`."""
+    nodes = ast.walk(ast.parse(source)) if isinstance(source, str) else source
     return any(isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value.startswith(HEADER)
-               for node in ast.walk(ast.parse(source)))
+               for node in nodes)

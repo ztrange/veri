@@ -47,7 +47,7 @@ def _files_installing_a_local_process_fake(entries):
     found = []
     for entry in entries:
         relative = _relative(entry.path)
-        if relative not in EXEMPT and installs_a_subprocess_fake(entry.text):
+        if relative not in EXEMPT and installs_a_subprocess_fake(entry.nodes):
             found.append(relative)
     return sorted(found)
 

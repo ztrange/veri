@@ -21,9 +21,9 @@ def _broken(found, listed, unlisted_says, gone_says):
     return ([f"{unlisted} {unlisted_says}"] if unlisted else []) + ([f"{gone} {gone_says}"] if gone else [])
 
 
-def _fast_tier_offences():
+def _fast_tier_offences(indexed):
     try:
-        return fast_tier_guard.offences(SCRIPTS / "tests" / "py" / "unit", fast_tier_guard.EXEMPTIONS)
+        return fast_tier_guard.offences(SCRIPTS / "tests" / "py" / "unit", fast_tier_guard.EXEMPTIONS, indexed)
     except ValueError as refused:
         return [str(refused)]
 
@@ -61,8 +61,8 @@ def test_the_real_test_files_obey_every_shared_rule(tests_py_index):
             f"define their own {', '.join(LOCAL_BUILDERS)}: build repositories with repo_builder's new_repo and "
             "commit_all instead. FILES_WITH_A_LOCAL_REPO_BUILDER only shrinks, never add to it",
             "no longer define a local repo builder: remove them from FILES_WITH_A_LOCAL_REPO_BUILDER"),
-        *_fast_tier_offences(),
-        *_misplaced(SCRIPTS / "tests" / "py"),
+        *_fast_tier_offences(tests_py_index),
+        *_misplaced(SCRIPTS / "tests" / "py", tests_py_index),
         *_unused_helper_offences(tests_py_index),
     ]
 

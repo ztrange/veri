@@ -14,9 +14,9 @@ _IN_PROCESS_PAIRS = (("socket", "socketpair"), ("pty", "openpty"))
 EXEMPTIONS = {}
 
 
-def _aliases(tree):
+def _aliases(nodes):
     modules, names = {}, {}
-    for node in ast.walk(tree):
+    for node in nodes:
         if isinstance(node, ast.Import):
             for alias in node.names:
                 modules[alias.asname or alias.name] = alias.name
@@ -108,15 +108,15 @@ def _classify(node, module_aliases, name_imports, modules, functions, defined=fr
     return None
 
 
-def _file_offences(path):
-    tree = ast.parse(path.read_text())
-    module_aliases, name_imports = _aliases(tree)
+def _file_offences(path, nodes=None):
+    nodes = tuple(ast.walk(ast.parse(path.read_text()))) if nodes is None else nodes
+    module_aliases, name_imports = _aliases(nodes)
     modules = {alias for alias, name in module_aliases.items() if name == "subprocess"}
     modules.add("subprocess")
     functions = {alias for alias, (module, _) in name_imports.items() if module == "subprocess"}
-    defined = {node.name for node in ast.walk(tree) if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}
+    defined = {node.name for node in nodes if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}
     found = []
-    for node in ast.walk(tree):
+    for node in nodes:
         if not isinstance(node, ast.Call):
             continue
         message = _classify(node, module_aliases, name_imports, modules, functions, defined)
@@ -131,10 +131,11 @@ def _exempt(line, root, exemptions):
     return any(f"{name}:{number}" in exemptions for name in _names(Path(file), root))
 
 
-def offences(root, exemptions=None):
+def offences(root, exemptions=None, indexed=()):
+    held = {entry.path: entry for entry in indexed}
     exemptions = exemptions or {}
     root, files = _discover(root, exemptions)
-    found = [line for path in files for line in _file_offences(path)]
+    found = [line for path in files for line in _file_offences(path, held[path].nodes if path in held else None)]
     return [line for line in found if not _exempt(line, root, exemptions)]
 
 
