@@ -318,7 +318,7 @@ def plain(step):
 
 
 def red_green_repair(step):
-    return ledger.has_kind(step, ledger.BRANCH_REPAIR_MARK) and not ledger.has_kind(step, "⟦passes-at-base⟧")
+    return ledger.has_kind(step, ledger.BRANCH_REPAIR_MARK)
 
 
 def held_stop(ctx, line):

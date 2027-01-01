@@ -228,12 +228,11 @@ def test_4026_passes_or_untestable_stops_it_with_exit_1(red, step, against):
     assert out.splitlines()[-1] == "stopped at 2 AGAINST_UNMODIFIED: " + against
 
 
-@pytest.mark.parametrize("mark", ["", "⟦passes-at-base⟧ "])
 @pytest.mark.parametrize("base", [0, 1, 2])
-def test_6441_a_plain_steps_passes_checks_the_base_and_whatever_it_answers_launches_verdict_pin(red, base, mark):
+def test_6441_a_plain_steps_passes_checks_the_base_and_whatever_it_answers_launches_verdict_pin(red, base):
     target = "tests/test_a.py::test_one"
     answers = {("fails-at-base.sh", None): (base, ""), ("wait-leaf.sh", "verdict-pin"): (3, "")}
-    code, out, err, fake = red(step="one thing works %s⟦criterion 1⟧" % mark,
+    code, out, err, fake = red(step="one thing works ⟦criterion 1⟧",
                                fake=Fake(answers, report=REPORT.replace("FAILS", "PASSES")))
 
     assert [c[1] for c in fake.calls if c[0] == "fails-at-base.sh"] == [("12", target)], out
@@ -431,12 +430,6 @@ def test_6660_a_red_green_branch_repair_steps_passes_is_a_rejected_red_with_no_v
     record = fused_step.rejected(str(red.wt), "12", "red-half", step)
     assert (code, len(reason.splitlines()), record is not None, "verdict-pin" in fake.launched()) == (1, 1, True, False)
 
-
-def test_6660_an_older_runs_passes_at_base_branch_repair_steps_passes_still_launches_verdict_pin(red):
-    step = "fix what verify-branch rejected: a spring recoils ⟦passes-at-base⟧ ⟦branch-repair⟧ ⟦criterion 1⟧"
-    code, out, err, fake = red(step=step, fake=Fake(report=REPORT.replace("FAILS", "PASSES")))
-
-    assert fake.launched() == ["develop-red", "verdict-pin"], (out, err)
 
 HOLDS_TRACKED = "tests/test_b.py\ntests/test_c.py\ntests/b.test.ts\nveri/thing.py\n"
 
