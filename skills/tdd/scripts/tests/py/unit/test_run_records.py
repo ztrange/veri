@@ -326,8 +326,9 @@ def test_the_local_journal_and_pin_are_byte_identical_after_a_push_of_their_reda
     pin = run / ".tdd" / "issue-7-skill-commit"
     pin.write_bytes(b"abc1234\n")
     before = (journal.read_bytes(), pin.read_bytes())
+    monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
     monkeypatch.chdir(run)
-    fake_processes.answers({
+    fake = fake_processes.answers({
         "git rev-parse --abbrev-ref HEAD": (0, "tdd/7-records\n", ""),
         "git hash-object": (0, "b" * 40 + "\n", ""),
         "git mktree": (0, "c" * 40 + "\n", ""),
@@ -337,7 +338,8 @@ def test_the_local_journal_and_pin_are_byte_identical_after_a_push_of_their_reda
 
     run_records.after_push()
 
-    assert (journal.read_bytes(), pin.read_bytes()) == before
+    pushed = [argv[-1] for argv, kwargs in fake.seen if argv[1:2] == ["push"]]
+    assert (pushed, (journal.read_bytes(), pin.read_bytes())) == (["d" * 40 + ":refs/veri/runs/7"], before)
 
 
 def test_a_records_push_and_fetch_that_never_answer_end_after_veri_git_network_timeout_as_no_answer_on_one_stderr_line(
