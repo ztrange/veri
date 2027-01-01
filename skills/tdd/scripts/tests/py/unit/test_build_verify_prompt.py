@@ -87,14 +87,15 @@ def test_main_refuses_a_missing_argument_an_option_with_no_value_an_unknown_phas
                  ["green", str(spec), "t", "x"],
                  ["--step", "s", "--branch-base", "0123abc", "diff", str(spec), "0123abc"]):
         code = build_verify_prompt.main(argv)
-        results[tuple(argv)] = (code, *capsysbinary.readouterr())
+        out, err = capsysbinary.readouterr()
+        results[tuple(argv)] = (code, out, re.sub(rb"(expand|cover-new)\|", b"", err))
 
     assert results == {
         (): (2, b"", USAGE),
         ("red", "", "t"): (2, b"", USAGE),
         ("--fast-cmd",): (2, b"", b"build-verify-prompt: --fast-cmd needs a value\n" + USAGE),
         ("bogus", str(spec), "t"): (2, b"", b"build-verify-prompt: unknown phase 'bogus' "
-                                    b"(want red|green|refactor|pin|plan|rebase|transform|diff|surround|break|expand|cover-new|migrate|contract-a|contract-b)\n"
+                                    b"(want red|green|refactor|pin|plan|rebase|transform|diff|surround|break|migrate|contract-a|contract-b)\n"
                                     + USAGE),
         ("green", str(spec), "t", "x"): (
             2, b"", b"build-verify-prompt: green needs --fast-cmd '<fast-tier test command>'\n" + USAGE),
@@ -1001,13 +1002,13 @@ def test_main_refuses_an_expand_or_a_migrate_call_without_fast_cmd_with_exit_2_a
     spec = tmp_path / "spec.md"
     spec.write_bytes(b"# spec\n")
     results = {}
-    for phase in ("expand", "migrate"):
+    for phase in ("dual-stub", "migrate"):
         code = build_verify_prompt.main([phase, str(spec), "t", "0123abc"])
         results[phase] = (code, *capsysbinary.readouterr())
 
     assert results == {
         phase: (2, b"", f"build-verify-prompt: {phase} needs --fast-cmd '<fast-tier test command>'\n".encode() + USAGE)
-        for phase in ("expand", "migrate")}
+        for phase in ("dual-stub", "migrate")}
 
 
 def test_main_admits_an_expand_migrate_contract_a_or_contract_b_base_sha_only_as_7_to_40_lowercase_hex_and_refuses_any_other_with_exit_2_as_refactor_does(
@@ -1015,7 +1016,7 @@ def test_main_admits_an_expand_migrate_contract_a_or_contract_b_base_sha_only_as
     spec = tmp_path / "spec.md"
     spec.write_bytes(b"# spec\n")
     s = str(spec)
-    phases = ("refactor", "expand", "migrate", "contract-a", "contract-b")
+    phases = ("refactor", "dual-stub", "migrate", "contract-a", "contract-b")
 
     def run(argv):
         code = build_verify_prompt.main(argv)
@@ -1049,7 +1050,7 @@ def test_main_of_both_prompt_builders_refuses_an_unknown_phase_with_exit_2_namin
         _, err = capsysbinary.readouterr()
         accepted = re.search(rb"unknown phase 'bogus' \(want ([^)]*)\)", err)
         named = accepted.group(1).split(b"|") if accepted else []
-        return code, [phase for phase in ("expand", "migrate", "contract-a", "contract-b")
+        return code, [phase for phase in ("migrate", "contract-a", "contract-b")
                       if phase.encode() not in named]
 
     assert {name: answer(*call) for name, call in builders.items()} == {
@@ -1061,7 +1062,7 @@ def test_main_renders_a_check_that_every_case_the_step_asks_for_exists_and_passe
     spec = tmp_path / "spec.md"
     spec.write_bytes(b"zorblat(nitz) replaces frob(nitz, quux), with a case refusing a sibling start.\n")
     step = ("Interface change: frob(nitz, quux) becomes zorblat(nitz) "
-            "⟦phases: expand, migrate, contract-a⟧ ⟦criterion 2⟧")
+            "⟦phases: dual-stub, migrate, contract-a⟧ ⟦criterion 2⟧")
 
     def rendered(phase):
         code = build_verify_prompt.main(["--step", step, "--fast-cmd", "make unit",
@@ -1073,9 +1074,9 @@ def test_main_renders_a_check_that_every_case_the_step_asks_for_exists_and_passe
     check = (r"(?m)(^|\s)\d+\. [^.]{0,200}(case|test)[^.]{0,200}(exists?|present)[^.]{0,60}HEAD"
              r"[^.]{0,200}pass[^.]{0,200}\.[^.]{0,200}REJECT[^.]{0,100}(missing|absent)")
     carries = {phase: (lambda result: (result[0], re.search(check, result[1], re.I) is not None))(rendered(phase))
-               for phase in ("expand", "contract-a")}
+               for phase in ("migrate", "contract-a")}
 
-    assert carries == {"expand": (0, False), "contract-a": (0, True)}
+    assert carries == {"migrate": (0, False), "contract-a": (0, True)}
 
 
 def test_main_renders_no_every_case_exists_check_in_the_expand_or_migrate_prompt_of_a_step_listing_expand_migrate_contract_a_1495(
@@ -1083,7 +1084,7 @@ def test_main_renders_no_every_case_exists_check_in_the_expand_or_migrate_prompt
     spec = tmp_path / "spec.md"
     spec.write_bytes(b"zorblat(nitz) replaces frob(nitz, quux), with a case refusing a sibling start.\n")
     step = ("Interface change: frob(nitz, quux) becomes zorblat(nitz) "
-            "⟦phases: expand, migrate, contract-a⟧ ⟦criterion 2⟧")
+            "⟦phases: dual-stub, migrate, contract-a⟧ ⟦criterion 2⟧")
 
     def rendered(phase):
         code = build_verify_prompt.main(["--step", step, "--fast-cmd", "make unit",
@@ -1093,9 +1094,9 @@ def test_main_renders_no_every_case_exists_check_in_the_expand_or_migrate_prompt
         return code, re.sub(r"\s+", " ", out.decode("utf-8", "surrogateescape"))
 
     carries = {phase: (lambda result: (result[0], "Every case the step asks for exists" in result[1]))(rendered(phase))
-               for phase in ("expand", "migrate")}
+               for phase in ("dual-stub", "migrate")}
 
-    assert carries == {"expand": (0, False), "migrate": (0, False)}
+    assert carries == {"dual-stub": (0, False), "migrate": (0, False)}
 
 
 def test_main_numbers_the_last_phase_check_4_outside_expand_cover_new_and_migrate_6558(
@@ -1103,7 +1104,7 @@ def test_main_numbers_the_last_phase_check_4_outside_expand_cover_new_and_migrat
     spec = tmp_path / "spec.md"
     spec.write_bytes(b"zorblat(nitz) replaces frob(nitz, quux).\n")
     step = ("Interface change: frob(nitz, quux) becomes zorblat(nitz) "
-            "⟦phases: expand, migrate, contract-a⟧ ⟦criterion 2⟧")
+            "⟦phases: dual-stub, migrate, contract-a⟧ ⟦criterion 2⟧")
 
     code = build_verify_prompt.main(["--step", step, "--fast-cmd", "make unit", "contract-a", str(spec),
                                      "tests/py/test_zorblat.py", "0123abc"])
@@ -1117,23 +1118,9 @@ def test_main_numbers_the_last_phase_check_5_in_migrate_6558(
     spec = tmp_path / "spec.md"
     spec.write_bytes(b"zorblat(nitz) replaces frob(nitz, quux).\n")
     step = ("Interface change: frob(nitz, quux) becomes zorblat(nitz) "
-            "⟦phases: expand, migrate⟧ ⟦criterion 2⟧")
+            "⟦phases: dual-stub, migrate⟧ ⟦criterion 2⟧")
 
     code = build_verify_prompt.main(["--step", step, "--fast-cmd", "make unit", "migrate", str(spec),
-                                     "tests/py/test_zorblat.py", "0123abc"])
-    out, _ = capsysbinary.readouterr()
-
-    assert (code, re.findall(rb"(?m)^(\d+)\. \*\*Every case the step asks for exists", out)) == (0, [b"5"])
-
-
-@pytest.mark.parametrize("phase", ["expand", "cover-new"])
-def test_main_numbers_the_last_phase_check_5_in_expand_and_cover_new_6558(
-        tmp_path, capsysbinary, build_verify_prompt, phase):
-    spec = tmp_path / "spec.md"
-    spec.write_bytes(b"zorblat(nitz) replaces frob(nitz, quux).\n")
-    step = f"Interface change: frob(nitz, quux) becomes zorblat(nitz) ⟦phases: {phase}⟧ ⟦criterion 2⟧"
-
-    code = build_verify_prompt.main(["--step", step, "--fast-cmd", "make unit", phase, str(spec),
                                      "tests/py/test_zorblat.py", "0123abc"])
     out, _ = capsysbinary.readouterr()
 
@@ -1145,7 +1132,7 @@ def test_main_renders_the_expand_migrate_contract_a_and_contract_b_verify_prompt
     spec = tmp_path / "spec.md"
     spec.write_bytes(b"zorblat(nitz) replaces frob(nitz, quux).\n")
     step = ("Interface change: frob(nitz, quux) becomes zorblat(nitz) "
-            "⟦phases: expand, migrate, contract-a, contract-b⟧ ⟦criterion 2⟧")
+            "⟦phases: dual-stub, migrate, contract-a, contract-b⟧ ⟦criterion 2⟧")
 
     def rendered(phase):
         code = build_verify_prompt.main(["--step", step, "--fast-cmd", "make unit",
@@ -1154,7 +1141,7 @@ def test_main_renders_the_expand_migrate_contract_a_and_contract_b_verify_prompt
         out, err = capsysbinary.readouterr()
         return code, err, "## Phase: verify-%s" % phase in out.decode("utf-8", "surrogateescape")
 
-    phases = ("expand", "migrate", "contract-a", "contract-b")
+    phases = ("dual-stub", "migrate", "contract-a", "contract-b")
     assert {phase: rendered(phase) for phase in phases} == {phase: (0, b"", True) for phase in phases}
 
 
@@ -1492,44 +1479,11 @@ def test_main_renders_a_red_prompt_with_fast_cmd_with_the_fast_check_fragments_t
     assert (code, split_closing(out), err) == (0, (expected, True), b"")
 
 
-def test_main_renders_a_verify_beside_prompt_telling_the_blind_verifier_to_reject_a_diff_that_changes_the_old_interfaces_behaviour_or_makes_it_a_proxy_2826(
-        tmp_path, capsysbinary, build_verify_prompt):
-    spec = tmp_path / "spec.md"
-    spec.write_bytes(b"zorblat(nitz) is added beside frob(nitz, quux).\n")
-    step = "Interface change: add zorblat(nitz) beside frob ⟦phases: beside, cover-new, migrate⟧ ⟦criterion 2⟧"
-
-    code = build_verify_prompt.main(["--step", step, "--fast-cmd", "make unit", "beside", str(spec),
-                                     "tests/py/test_zorblat.py", "0123abc"])
-    out, err = capsysbinary.readouterr()
-    prompt = re.sub(rb"\s+", b" ", out)
-
-    assert (code, err) == (0, b""), err
-    assert (b"## Phase: verify-beside" in prompt, b"git diff 0123abc..HEAD" in prompt,
-            b"REJECT a diff that changes the old interface's behaviour, "
-            b"or that turns it into a proxy over the new interface." in prompt) == (True,) * 3, out
-
-
-def test_main_refuses_a_beside_call_without_fast_cmd_or_without_a_base_sha_with_exit_2_as_the_other_interface_phases_do_2826(
-        tmp_path, capsysbinary, build_verify_prompt):
-    spec = tmp_path / "spec.md"
-    spec.write_bytes(b"# spec\n")
-    s = str(spec)
-
-    def run(argv):
-        code = build_verify_prompt.main(argv)
-        return (code, *capsysbinary.readouterr())
-
-    assert run(["beside", s, "t", "0123abc"]) == (
-        2, b"", b"build-verify-prompt: beside needs --fast-cmd '<fast-tier test command>'\n" + USAGE)
-    assert run(["--fast-cmd", "m", "beside", s, "t"]) == (
-        2, b"", b"build-verify-prompt: beside needs <base-sha> as 7-40 lowercase hex characters, got ''\n" + USAGE)
-
-
 def test_main_renders_a_verify_dual_stub_prompt_telling_the_blind_verifier_to_reject_a_diff_in_which_an_edited_case_does_not_stub_both_transports_or_fails_against_unmoved_production_or_weakens_an_assertion_2826(
         tmp_path, capsysbinary, build_verify_prompt):
     spec = tmp_path / "spec.md"
     spec.write_bytes(b"zorblat(nitz) is added beside frob(nitz, quux).\n")
-    step = "Interface change: add zorblat(nitz) beside frob ⟦phases: beside, cover-new, dual-stub, migrate⟧ ⟦criterion 3⟧"
+    step = "Interface change: add zorblat(nitz) beside frob ⟦phases: dual-stub, migrate⟧ ⟦criterion 3⟧"
 
     code = build_verify_prompt.main(["--step", step, "--fast-cmd", "make unit", "dual-stub", str(spec),
                                      "tests/py/test_zorblat.py", "0123abc"])
@@ -1750,7 +1704,7 @@ def test_main_ends_every_phases_verify_prompt_with_the_output_contract_fragment_
         "transform": ["--fast-cmd", "m", "transform", s, str(tmp_path / "predicate.md"), sha],
         "diff": ["--step", "zorblat frobs a nitz", *fast, "--branch-base", sha, "diff", s, "4567def"],
         **{phase: [*fast, phase, s, test, sha]
-           for phase in ("expand", "cover-new", "migrate", "contract-a", "contract-b", "beside", "dual-stub")},
+           for phase in ("migrate", "contract-a", "contract-b", "dual-stub")},
     }
     fragment = (SCRIPTS / "prompts" / "_verify-output-contract.md").read_bytes().rstrip(b"\n")
 

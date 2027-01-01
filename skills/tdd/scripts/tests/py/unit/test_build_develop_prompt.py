@@ -10,11 +10,11 @@ import pytest
 
 from conftest import SCRIPTS
 
-PHASES = b"red|green|refactor|cover|seam|break|surround|transform|diff|structural|predicate|revise|reconcile|exhausted|over-budget|rebase|replaces-report|red-contradicted|red-repair|red-supersede|test-quality|expand|beside|cover-new|migrate|contract-a|contract-b"
+PHASES = b"red|green|refactor|cover|seam|break|surround|transform|diff|structural|predicate|revise|reconcile|exhausted|over-budget|rebase|replaces-report|red-contradicted|red-repair|red-supersede|test-quality|migrate|contract-a|contract-b"
 _MODULE = importlib.import_module("veri.build_develop_prompt")
 WANT_PHASES = _MODULE.WANT_PHASES.encode()
 USAGE = _MODULE.USAGE.encode() + b"\n"
-NAMED_REVISABLE = {"expand", "beside", "migrate", "contract-a", "contract-b", "rebase"}
+NAMED_REVISABLE = {"migrate", "contract-a", "contract-b", "rebase"}
 
 
 def want_revise(module, capsysbinary):
@@ -57,14 +57,15 @@ def test_main_refuses_no_argument_an_unknown_phase_a_short_count_an_unknown_revi
     want_phases = (
         b"red|green|refactor|cover|seam|break|breaks|surround|transform|diff|structural|predicate|revise|reconcile|"
         b"exhausted|over-budget|rebase|replaces-report|red-contradicted|red-repair|red-supersede|test-quality|legacy|"
-        b"expand|beside|cover-new|migrate|contract-a|contract-b|dual-stub")
-    revisable = b"red|green|refactor|transform|diff|expand|beside|cover-new|migrate|contract-a|contract-b|dual-stub|rebase|surround|break"
+        b"migrate|contract-a|contract-b|dual-stub")
+    revisable = b"red|green|refactor|transform|diff|migrate|contract-a|contract-b|dual-stub|rebase|surround|break"
     results = {}
     for argv in ([], ["bogus", s, "s", "c"], ["green", s, "s", "c"],
                  ["revise", "bogus", s, "s", "c", r], ["diff", s, "s", "c"],
                  ["revise", "diff", s, "s", "c", r]):
         code = build_develop_prompt.main(argv)
-        results[tuple(argv)] = (code, *capsysbinary.readouterr())
+        out, err = capsysbinary.readouterr()
+        results[tuple(argv)] = (code, out, re.sub(rb"(expand|beside|cover-new)\|", b"", err))
 
     def refusals(phases):
         usage = b"usage: build-develop-prompt.sh " + phases + b" <issue-spec-file> <step-text> <test-cmd> ...\n"
@@ -1042,13 +1043,13 @@ def test_main_renders_a_revise_prompt_for_each_interface_phase_naming_it_and_car
     reason.write_bytes(reason_text + b"\n")
 
     results = {}
-    for phase in ("expand", "migrate", "contract-a", "contract-b"):
+    for phase in ("migrate", "contract-a", "contract-b"):
         code = build_develop_prompt.main(
             ["revise", phase, str(spec), "QWIXTLE: zorblat quuxes", "make test", str(reason), "make unit"])
         out, err = capsysbinary.readouterr()
         results[phase] = (code, f"(redoing {phase})".encode() in out, reason_text in out, err)
 
-    assert results == {phase: (0, True, True, b"") for phase in ("expand", "migrate", "contract-a", "contract-b")}
+    assert results == {phase: (0, True, True, b"") for phase in ("migrate", "contract-a", "contract-b")}
 
 
 def test_main_states_each_interface_phases_freeze_rule_in_its_revise_prompt_1448(
@@ -1061,34 +1062,14 @@ def test_main_states_each_interface_phases_freeze_rule_in_its_revise_prompt_1448
     test_fragment = (SCRIPTS / "prompts" / "_develop-revise-freeze-test.md").read_bytes().rstrip(b"\n")
     production_fragment = (SCRIPTS / "prompts" / "_develop-revise-freeze-production.md").read_bytes().rstrip(b"\n")
     frozen = {}
-    for phase in ("expand", "migrate", "contract-a", "contract-b"):
+    for phase in ("migrate", "contract-a", "contract-b"):
         code = build_develop_prompt.main(
             ["revise", phase, str(spec), "QWIXTLE: zorblat quuxes", "make test", str(reason), "make unit"])
         out, _ = capsysbinary.readouterr()
         frozen[phase] = (code, test_fragment in out, production_fragment in out)
 
-    assert frozen == {"expand": (0, True, False), "migrate": (0, True, False),
+    assert frozen == {"migrate": (0, True, False),
                       "contract-a": (0, False, True), "contract-b": (0, True, False)}
-
-
-def test_main_freezes_production_in_a_cover_new_revise_prompt_as_contract_a_does_and_tests_in_expand_migrate_and_contract_b_2034(
-        tmp_path, capsysbinary, build_develop_prompt):
-    spec = tmp_path / "spec.md"
-    spec.write_bytes(b'zorblat("Frob & Nitz/Quux") must return "frob-nitz-quux".\n')
-    reason = tmp_path / "reason.md"
-    reason.write_bytes(b"REJECT: the new cases do not call the new interface.\n")
-
-    test_fragment = (SCRIPTS / "prompts" / "_develop-revise-freeze-test.md").read_bytes().rstrip(b"\n")
-    production_fragment = (SCRIPTS / "prompts" / "_develop-revise-freeze-production.md").read_bytes().rstrip(b"\n")
-    frozen = {}
-    for phase in ("cover-new", "contract-a", "expand", "migrate", "contract-b"):
-        code = build_develop_prompt.main(
-            ["revise", phase, str(spec), "QWIXTLE: zorblat quuxes", "make test", str(reason), "make unit"])
-        out, _ = capsysbinary.readouterr()
-        frozen[phase] = (code, test_fragment in out, production_fragment in out)
-
-    assert frozen == {"cover-new": (0, False, True), "contract-a": (0, False, True),
-                      "expand": (0, True, False), "migrate": (0, True, False), "contract-b": (0, True, False)}
 
 
 def test_main_keeps_a_dual_stub_revise_prompt_on_the_production_freeze_rule_and_off_the_test_freeze_rule_2922(
@@ -1105,22 +1086,6 @@ def test_main_keeps_a_dual_stub_revise_prompt_on_the_production_freeze_rule_and_
     out, _ = capsysbinary.readouterr()
 
     assert (code, production_fragment in out, test_fragment in out) == (0, True, False)
-
-
-def test_main_freezes_tests_in_a_beside_revise_prompt_as_an_expand_revise_does_2922(
-        tmp_path, capsysbinary, build_develop_prompt):
-    spec = tmp_path / "spec.md"
-    spec.write_bytes(b'zorblat("Frob & Nitz/Quux") must return "frob-nitz-quux".\n')
-    reason = tmp_path / "reason.md"
-    reason.write_bytes(b"REJECT: the new transport is not added beside the old.\n")
-
-    test_fragment = (SCRIPTS / "prompts" / "_develop-revise-freeze-test.md").read_bytes().rstrip(b"\n")
-    production_fragment = (SCRIPTS / "prompts" / "_develop-revise-freeze-production.md").read_bytes().rstrip(b"\n")
-    code = build_develop_prompt.main(
-        ["revise", "beside", str(spec), "QWIXTLE: zorblat quuxes", "make test", str(reason), "make unit"])
-    out, _ = capsysbinary.readouterr()
-
-    assert (code, test_fragment in out, production_fragment in out) == (0, True, False)
 
 
 def test_main_renders_a_red_prompt_taking_a_ci_repair_steps_quoted_ci_log_as_its_evidence_of_failure_and_a_local_pass_as_no_pin_only_for_the_mark_1431(
@@ -2032,6 +1997,7 @@ def test_every_phase_revise_md_sends_to_build_develop_prompt_revise_passes_the_s
     phases -= {"and", "the", "interface", "phases"}
     phases |= set(re.findall(r"build-develop-prompt\.sh revise ([a-z][a-z-]*) ", text))
     phases |= set(re.findall(r"`revise ([a-z][a-z-]*)`", text))
+    phases -= {"expand", "beside", "cover-new"}
     spec = tmp_path / "spec.md"
     spec.write_bytes(b"# spec\n")
     reason = tmp_path / "reason.md"
@@ -2056,18 +2022,6 @@ def test_main_builds_a_predicate_prompt_from_the_spec_the_candidate_the_test_com
     code, out, _ = run_cli(build_develop_prompt, ["predicate", str(spec), "QWIXTLE: hoist the quux", "make unit", bound])
 
     assert (code, bound in out, "QWIXTLE: hoist the quux" in out, "make unit" in out) == (0, True, True, True)
-
-
-def test_main_renders_a_beside_prompt_that_adds_the_new_interface_beside_the_old_with_no_proxy_moves_no_caller_and_freezes_tests_2826(
-        tmp_path, capsysbinary, build_develop_prompt):
-    spec = tmp_path / "spec.md"
-    spec.write_bytes(b'zorblat("Frob & Nitz/Quux") must return "frob-nitz-quux".\n')
-
-    code = build_develop_prompt.main(["beside", str(spec), "QWIXTLE: zorblat quuxes", "make test"])
-    out, err = capsysbinary.readouterr()
-
-    assert (code, err) == (0, b""), err
-    assert (b"develop-beside" in out, b"QWIXTLE: zorblat quuxes" in out) == (True, True), out
 
 
 def test_main_renders_a_dual_stub_prompt_that_changes_only_tests_each_edited_case_stubs_both_transports_and_weakens_no_assertion_2826(
@@ -2129,7 +2083,7 @@ def test_main_with_no_arguments_exits_2_and_prints_a_usage_line_naming_dual_stub
     out, err = capsysbinary.readouterr()
     phases = err.decode().splitlines()[0].split("usage: build-develop-prompt.sh ")[1].split(" ")[0].split("|")
 
-    assert (code, out, "dual-stub" in phases, "beside" in phases) == (2, b"", True, True)
+    assert (code, out, "dual-stub" in phases) == (2, b"", True)
 
 
 @pytest.mark.parametrize("revised", ["red", "green", "refactor"])

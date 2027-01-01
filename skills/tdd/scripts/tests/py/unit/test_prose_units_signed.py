@@ -46,7 +46,7 @@ def test_2682_the_six_verify_fragment_units_are_listed_and_signed():
 
 
 def test_2684_the_four_interface_phase_verify_units_are_listed_and_signed():
-    units = ("verify-contract-a.md", "verify-contract-b.md", "verify-expand.md", "verify-migrate.md")
+    units = ("verify-contract-a.md", "verify-contract-b.md", "verify-migrate.md")
 
     assert (unsigned(*units), unlisted(*units)) == ([], [])
 
@@ -78,7 +78,7 @@ def test_2681_the_seven_diff_and_revise_slot_filler_units_are_signed():
 
 def test_2683_the_eight_cover_to_revise_develop_prompt_units_are_signed():
     assert unsigned(
-        "develop-cover.md", "develop-cover-new.md", "develop-transform.md", "develop-structural.md",
+        "develop-cover.md", "develop-transform.md", "develop-structural.md",
         "develop-predicate.md", "develop-exhausted.md", "develop-over-budget.md", "develop-revise.md") == []
 
 
