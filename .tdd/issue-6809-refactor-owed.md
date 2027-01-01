@@ -1,0 +1,2 @@
+### a sentence ending in closing markup, such as `.**`, ends a sentence of the short form, so the sentence after it is kept or left out on its own ⟦added⟧ ⟦criterion 1⟧
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_script_help.py`, the two `test_main_without_full_…_6809` cases repeat the same steps: plant a catalogue in `tmp_path`, point `script_help.__file__` at it, run `demo.sh` and split off the closing line. One helper could do this, with the expected strings and assertions left in each test.
