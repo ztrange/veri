@@ -59,12 +59,10 @@ def pull_request_trigger(text):
 
 def line_answer(root="."):
     try:
-        detect_test_command.answer_from_file(os.path.join(root, "CLAUDE.md"), b"veri: ci on pr:")
+        command = detect_test_command.declared_in(os.path.join(root, "CLAUDE.md"), b"veri: ci on pr:")
     except FileNotFoundError:
         return ""
-    except detect_test_command.Answer as found:
-        return found.command.decode()
-    return ""
+    return (command or b"").decode()
 
 
 def settings_answer(root="."):

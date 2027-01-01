@@ -20,23 +20,22 @@ def main(argv):
         return 2
     if not os.path.isfile("CLAUDE.md"):
         return 3
-    try:
-        detect.answer_from_file("CLAUDE.md", MARKER)
-    except detect.Answer as found:
-        done = run_dir.issue_file(".", argv[0], "-setup-done")
-        command = found.command.decode()
-        if os.path.exists(done) and open(done).read() == command:
-            return 3
-        code = subprocess.run(command, shell=True).returncode
-        if code == 0:
-            os.makedirs(".tdd", exist_ok=True)
-            with open(done, "w") as marker:
-                marker.write(command)
-            pinned_scripts.hand_to_leaf_user(".")
-            return 0
-        sys.stderr.write(f"setup failed: {command} exit {code}\n")
-        return 1
-    return 3
+    declared = detect.declared_in("CLAUDE.md", MARKER)
+    if declared is None:
+        return 3
+    done = run_dir.issue_file(".", argv[0], "-setup-done")
+    command = declared.decode()
+    if os.path.exists(done) and open(done).read() == command:
+        return 3
+    code = subprocess.run(command, shell=True).returncode
+    if code == 0:
+        os.makedirs(".tdd", exist_ok=True)
+        with open(done, "w") as marker:
+            marker.write(command)
+        pinned_scripts.hand_to_leaf_user(".")
+        return 0
+    sys.stderr.write(f"setup failed: {command} exit {code}\n")
+    return 1
 
 
 if __name__ == "__main__":

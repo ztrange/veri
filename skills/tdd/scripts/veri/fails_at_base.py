@@ -60,14 +60,15 @@ def run_setup(wt):
     """Run the `veri: setup:` line of <wt>'s CLAUDE.md in <wt>: None when it ends 0 or there is none,
     else the refusal's exit code."""
     try:
-        detect.answer_from_file(os.path.join(wt, "CLAUDE.md"), worktree_setup.MARKER)
-    except detect.Answer as found:
-        code = subprocess.run(found.command.decode(), shell=True, cwd=wt, stdin=subprocess.DEVNULL,
-                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
-        if code != 0:
-            return entry.refuse("fails-at-base: the setup command ended with %d, no answer" % code)
+        command = detect.declared_in(os.path.join(wt, "CLAUDE.md"), worktree_setup.MARKER)
     except OSError:
-        pass
+        return None
+    if command is None:
+        return None
+    code = subprocess.run(command.decode(), shell=True, cwd=wt, stdin=subprocess.DEVNULL,
+                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
+    if code != 0:
+        return entry.refuse("fails-at-base: the setup command ended with %d, no answer" % code)
     return None
 
 
