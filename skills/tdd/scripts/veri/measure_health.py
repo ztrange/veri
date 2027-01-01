@@ -102,7 +102,8 @@ def old_one_ended(detach, name, wt):
 
 
 def untracked(wt):
-    return fused.run_script("git", "ls-files", "-z", "--others", "--exclude-standard", cwd=wt)[1].split("\0")
+    code, out, _ = fused.run_script("git", "ls-files", "-z", "--others", "--exclude-standard", cwd=wt)
+    return code, out.split("\0")
 
 
 def run(n):
@@ -125,7 +126,8 @@ def run(n):
                 f.write(left)
             sys.stderr.write(STDERR_PREFIX + "the measurement another conductor started could not be stopped\n")
             return 0
-        before = untracked(wt)
+        code, listed = untracked(wt)
+        before = None if code != 0 else listed
         with contextlib.redirect_stderr(io.StringIO()):
             started = fused.call(detach, "start", name, fused.script(MEASUREMENT), cwd=wt,
                                  env=tunables.with_values(VERI_DETACH_LIMIT=total_seconds))[0]
@@ -143,8 +145,9 @@ def run(n):
         sys.stderr.write(STDERR_PREFIX + "%s exited %s\n" % (MEASUREMENT, code.strip()))
     if waited == 0:
         record_figures(n, settled, name)
-    for left_behind in set(untracked(wt)) - set(before):
-        os.remove(os.path.join(wt, left_behind))
+    if before is not None:
+        for left_behind in set(untracked(wt)[1]) - set(before):
+            os.remove(os.path.join(wt, left_behind))
     return 0
 
 
