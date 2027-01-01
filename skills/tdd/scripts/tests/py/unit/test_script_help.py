@@ -181,3 +181,18 @@ def test_main_without_full_cuts_a_short_form_over_3000_characters_at_a_sentence_
         assert f"script-help.sh {name} --full" in closing
         assert "exit codes" in closing.lower() and "left out" in closing.lower()
     assert "script-help.sh small.sh --full" in small_closing and "left out" not in small_closing.lower()
+
+
+def test_main_without_full_prints_the_call_and_the_left_out_line_when_the_first_sentence_alone_does_not_fit_6809(
+        run_cli, script_help, tmp_path, monkeypatch):
+    (tmp_path / "SCRIPTS.md").write_text(
+        "- `$S/demo.sh <n> [--dry-run]` reads `<n>` and " + "very " * 700 + "late.\n"
+        "  Exit 0 is a pass.\n")
+    monkeypatch.setattr(script_help, "__file__", str(tmp_path / "scripts" / "veri" / "script_help.py"))
+
+    code, out, err = run_cli(script_help, ["demo.sh"])
+
+    body, _, closing = out.rstrip("\n").rpartition("\n")
+    assert (code, body.removeprefix("- ")) == (0, "`$S/demo.sh <n> [--dry-run]`")
+    assert "script-help.sh demo.sh --full" in closing
+    assert "exit codes" in closing.lower() and "left out" in closing.lower()
