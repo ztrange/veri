@@ -17,9 +17,7 @@ def _common_dir(path):
 
 
 def _veri_skills():
-    done = _common_dir(SKILLS)
-    done.check_returncode()
-    return os.path.join(os.path.dirname(done.stdout.strip()), "skills")
+    return os.path.join(run_dir.main_tree(SKILLS), "skills")
 
 
 def _is_veri_link(link, veri_skills):

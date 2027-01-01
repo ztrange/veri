@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from veri.install_links import LINKED as _LINKED
 
-from repo_builder import git
+from repo_builder import commit_all, git, new_repo
 from test_run_dir_process import bare_repository, separate_git_dir, submodule
 
 SCRIPTS = Path(__file__).resolve().parents[2]
@@ -532,3 +532,31 @@ def test_install_links_sh_refuses_a_worktree_of_a_bare_repository_naming_it_and_
                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     assert (done.returncode, str(linked) in done.stderr, sorted(tmp_path.rglob(".claude")),
             exclude.read_bytes() == before) == (2, True, [], True)
+
+
+def _veri_submodule(tmp_path, source):
+    superproject = new_repo(tmp_path / "super")
+    git(superproject, "-c", "protocol.file.allow=always", "submodule", "add", "-q", str(source), "lib/veri")
+    return superproject / "lib" / "veri"
+
+
+def _veri_separate_git_dir(tmp_path, source):
+    git(tmp_path, "clone", "-q", "--separate-git-dir", str(tmp_path / "sepgit"), str(source), str(tmp_path / "sep"))
+    return tmp_path / "sep"
+
+
+@pytest.mark.process("git submodule add or clone --separate-git-dir of veri, then its install-links.sh run on a project")
+@pytest.mark.tree_audit("copies the scripts lib and veri directories into a scratch clone")
+@pytest.mark.parametrize("make_veri", [_veri_submodule, _veri_separate_git_dir], ids=["submodule", "separate-git-dir"])
+def test_install_links_sh_run_from_a_veri_checkout_whose_git_folder_is_elsewhere_links_its_own_skills_6698(
+        tmp_path, make_veri):
+    tmp_path = tmp_path.resolve()
+    source, _ = _clone(tmp_path)
+    commit_all(source, "veri", **{f"skills__{name}__SKILL.md": name for name in LINKED})
+    veri = make_veri(tmp_path, source)
+    project = new_repo(tmp_path / "project")
+    done = subprocess.run(["/bin/sh", str(veri / "skills" / "tdd" / "scripts" / "install-links.sh"), str(project)],
+                          stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    skills = project / ".claude" / "skills"
+    targets = {n: os.readlink(skills / n) for n in LINKED if (skills / n).is_symlink()}
+    assert (done.returncode, targets) == (0, {n: str(veri / "skills" / n) for n in LINKED})
