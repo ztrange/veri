@@ -5,7 +5,7 @@ import re
 import sys
 
 USAGE = "usage: script-help.sh <name> [--full]"
-SHORT_LIMIT = 3001
+SHORT_LIMIT = 3000
 CODE_SPAN = re.compile(r"`[^`]*`")
 
 
