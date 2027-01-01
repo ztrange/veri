@@ -84,7 +84,7 @@ def main(argv):
         if git.out("check-attr", "-z", "linguist-generated", name).split(NUL)[2] in ("set", "true"):
             continue
         over = overrun(argv[0], old, name, limits)
-        if over and old not in left_out:
+        if over and (old is None or name not in left_out):
             print(*over)
             found = 1
     return found
