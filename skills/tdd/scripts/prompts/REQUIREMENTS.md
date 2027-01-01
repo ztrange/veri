@@ -1443,6 +1443,13 @@
 | DXC8 | The fragment says what to do when taking out a named behaviour would need added code to put back what the branch base did: give the named behaviour its `NOT_NEEDED:` line, saying so in the reason, and write one more line, `NEEDED: <behaviour of the branch base> \| <why>`, its reason naming the behaviour it takes the place of; its own step writes the code, test first. | On #6687 the added condition had no case, so the next review named it and the next leaf deleted it: two repairs undid each other. |
 | DXC9 | It says to leave the documents about a `NEEDED:` behaviour as they are. | Its own step puts the behaviour back; on #6687 and #6606 `SCRIPTS.md` was rewritten for a state that lasted one step, then written back. |
 
+## skills/tdd/scripts/prompts/_develop-diff-early-code.md
+
+| ID | Requirement | Why |
+|---|---|---|
+| DEC1 | The fragment says this step deletes the code that gives the behaviour it names, and only the part of it that can go while every existing test stays green, and that it adds and changes no test. | Code another test needs was not written early (PRD 070 C3). |
+| DEC2 | It says that when no such code exists the leaf commits nothing and says which existing test needs the code. | The smallest code for one test often gives the next behaviour too. |
+
 ## skills/tdd/scripts/prompts/_verify-diff-extra-code.md
 
 | ID | Requirement | Why |

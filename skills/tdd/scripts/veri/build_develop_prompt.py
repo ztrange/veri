@@ -87,6 +87,8 @@ def _test_quality_fragment(phase, revised_phase, step):
     markers = trailing_markers(step)
     if extra_code.recognises(step):
         return "_develop-diff-extra-code.md"
+    if carries_mark(markers, "early-code"):
+        return "_develop-diff-early-code.md"
     if carries_mark(markers, "retire-pins"):
         return "_develop-diff-retire-pins.md"
     if carries_mark(markers, "redundant-case"):
