@@ -43,7 +43,6 @@ FILES_RUNNING_GIT_INIT = (
     "test_one_operator_role_process.py",
     "test_one_role_process.py",
     "test_parallel_conductors.py",
-    "test_pin_fast_tier_process.py",
     "test_pr_finish_process.py",
     "test_pr_prepare_process.py",
     "test_pr_ready_process.py",
