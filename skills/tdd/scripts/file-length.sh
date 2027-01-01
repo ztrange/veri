@@ -1,0 +1,7 @@
+#!/bin/sh
+# file-length.sh — the source files new since <base> that are over their length limit: a shim over veri/file_length.py.
+#
+# usage: file-length.sh <base>
+# Exit:  2 bad arguments or no answer
+. "$(dirname "$0")/lib/shim-python.sh"
+exec "$py" "$(dirname "$0")/veri/file_length.py" "$@"
