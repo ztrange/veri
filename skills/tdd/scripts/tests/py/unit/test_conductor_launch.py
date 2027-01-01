@@ -13,6 +13,7 @@ import sys
 import tempfile
 import threading
 import time
+import types
 
 import pytest
 
@@ -228,72 +229,145 @@ def test_6128_sweep_dead_runs_removes_a_killed_launchers_baseline_tmpdir_with_it
     assert [directory.exists() for directory in made[:4]] == [False, False, True, True]
 
 
+@pytest.fixture
+def signals_restored():
+    held = {sig: signal.getsignal(sig) for sig in (signal.SIGPIPE, signal.SIGTERM, signal.SIGINT, signal.SIGHUP)}
+    yield
+    for sig, handler in held.items():
+        signal.signal(sig, handler)
+
+
+@pytest.fixture
+def hub(launching, monkeypatch):
+    """The public functions of github: an issue with no comment, its labelling and comments recorded."""
+    hub = types.SimpleNamespace(labels=[], comments=[])
+    monkeypatch.setattr(launching.github, "gh_issue_view", lambda issue, field: "")
+    monkeypatch.setattr(launching.github, "gh_json_page", lambda jq, path: "[]")
+    monkeypatch.setattr(launching.github, "gh_label_exists", lambda label: True)
+    monkeypatch.setattr(launching.github, "gh_issue_add_label",
+                        lambda issue, label: hub.labels.append(("add", issue, label)))
+    monkeypatch.setattr(launching.github, "gh_issue_remove_label",
+                        lambda issue, label: hub.labels.append(("remove", issue, label)))
+    monkeypatch.setattr(launching.github, "gh_issue_comment", lambda issue, body: hub.comments.append((issue, body)))
+    return hub
+
+
+@pytest.fixture
+def launch_run(launching, main_tree, monkeypatch, fake_processes, hub, signals_restored):
+    monkeypatch.delenv("REVISE_BUDGET", raising=False)
+    (main_tree / "SKILL.md").write_text("# skill\n")
+    (main_tree / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/o/r.git\n')
+
+    def run(claude=(0, "", ""), git=(), handover=launching.NO_HANDOVER):
+        fake = fake_processes.answers(dict(git, claude=claude), default=(0, "", ""))
+        return launching.launch(str(main_tree), "4242", None, handover), fake
+
+    return run
+
+
+def claude_saying(*records, code=0, before=lambda: None):
+    def claude(line, **kwargs):
+        before()
+        os.write(1, b"".join(json.dumps(record).encode() + b"\n" for record in records))
+        return code, "", ""
+
+    return claude
+
+
+def result_record(**fields):
+    usage = dict.fromkeys(("input_tokens", "output_tokens", "cache_read_input_tokens",
+                           "cache_creation_input_tokens"), 5)
+    record = {"type": "result", "duration_ms": 1, "duration_api_ms": 1, "num_turns": 1, "total_cost_usd": 0.5,
+              "usage": usage}
+    return dict(record, **fields)
+
+
+def signalled(*sigs):
+    for sig in sigs:
+        signal.getsignal(sig)(sig, None)
+
+
+def journalled(main):
+    journal = main / "home" / "runs" / "o-r" / "4242.jsonl"
+    return [json.loads(line) for line in journal.read_text().splitlines()] if journal.exists() else []
+
+
+def token_file_of(main):
+    repository = hashlib.sha256(os.fsencode(main)).hexdigest()[:16]
+    return main / "home" / "tokens" / repository / "oauth-token-4242"
+
+
 def test_prepare_environment_moves_the_oauth_token_into_a_private_file_and_remove_token_file_takes_it_away(
-        launching, main_tree, monkeypatch):
-    monkeypatch.setattr(importlib.import_module("leaf_launch_env"), "cloud_oauth_token", lambda env: None)
-    env = {"VERI_OAUTH_TOKEN": "secret", "VERI_EVENT_STRICT": "1", "VERI_NEW_SKILL": "1",
-           "FORCE_PROMPT_CACHING_5M": "1"}
+        launch_run, main_tree, monkeypatch):
+    for name, value in (("VERI_OAUTH_TOKEN", "secret"), ("VERI_NEW_SKILL", "1"), ("FORCE_PROMPT_CACHING_5M", "1")):
+        monkeypatch.setenv(name, value)
+    seen = []
 
-    launching.prepare_environment(env, "4242")
+    def claude(line, env, **kwargs):
+        token = pathlib.Path(env["VERI_OAUTH_TOKEN_FILE"])
+        left = {"VERI_OAUTH_TOKEN", "VERI_EVENT_STRICT", "VERI_NEW_SKILL", "FORCE_PROMPT_CACHING_5M"} & set(env)
+        seen.append((token, token.read_text(), stat.S_IMODE(token.stat().st_mode), left))
+        return 0, "", ""
 
-    token = pathlib.Path(env[launching.redaction.OAUTH_TOKEN_FILE])
-    repository = hashlib.sha256(os.fsencode(main_tree)).hexdigest()[:16]
-    assert token == main_tree / "home" / "tokens" / repository / "oauth-token-4242"
-    assert (token.read_text(), stat.S_IMODE(token.stat().st_mode)) == ("secret", 0o600)
-    assert not {"VERI_OAUTH_TOKEN", "VERI_EVENT_STRICT", "VERI_NEW_SKILL", "FORCE_PROMPT_CACHING_5M"} & set(env)
-    launching.remove_token_file("4242")
-    launching.remove_token_file("4242")
-    assert not token.exists()
+    def claude_that_removes_the_token_file(line, env, **kwargs):
+        os.remove(env["VERI_OAUTH_TOKEN_FILE"])
+        return 0, "", ""
+
+    launch_run(claude)
+
+    assert seen == [(token_file_of(main_tree), "secret", 0o600, set())]
+    assert not token_file_of(main_tree).exists()
+    assert launch_run(claude_that_removes_the_token_file)[0] == 0
 
 
-def test_token_file_removed_on_error_removes_the_token_file_and_reraises(launching, main_tree):
-    token = pathlib.Path(launching.write_token_file("4242", "secret"))
+def test_token_file_removed_on_error_removes_the_token_file_and_reraises(
+        launching, launch_run, main_tree, monkeypatch):
+    monkeypatch.setenv("VERI_OAUTH_TOKEN", "secret")
+    written = []
+
+    def interrupted(issue, label):
+        written.append(token_file_of(main_tree).exists())
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(launching.github, "gh_issue_remove_label", interrupted)
 
     with pytest.raises(KeyboardInterrupt):
-        with launching.token_file_removed_on_error("4242"):
-            raise KeyboardInterrupt
+        launch_run()
 
-    assert not token.exists()
+    assert (written, token_file_of(main_tree).exists()) == ([True], False)
 
 
-def test_exit_on_sigterm_exits_with_128_plus_the_signal(launching):
+def test_exit_on_sigterm_exits_with_128_plus_the_signal(launching, launch_run, monkeypatch):
+    monkeypatch.setattr(launching.github, "gh_issue_remove_label", lambda issue, label: signalled(signal.SIGTERM))
+
     with pytest.raises(SystemExit) as raised:
-        launching.exit_on_sigterm()
+        launch_run()
 
     assert raised.value.code == 128 + signal.SIGTERM
 
 
-def test_install_handlers_records_a_broken_pipe_and_a_termination_and_answers_the_handlers_it_replaced(
-        launching, monkeypatch):
-    installed = {}
-    monkeypatch.setattr(signal, "signal", lambda sig, handler: installed.update({sig: handler}) or "before")
-    collectors, terminated = launching.Collectors([], [], [], []), []
+def test_install_handlers_records_a_broken_pipe_and_a_termination_and_answers_the_handlers_it_replaced(launch_run):
+    def before(*_):
+        pass
 
-    previous = launching.install_handlers(collectors, terminated)
-    installed[signal.SIGPIPE](signal.SIGPIPE, None)
-    after_broken_pipe = (list(collectors.unread), list(terminated))
-    for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
-        installed[sig](sig, None)
+    handled = (signal.SIGPIPE, signal.SIGTERM, signal.SIGINT, signal.SIGHUP)
+    for sig in handled:
+        signal.signal(sig, before)
 
-    assert previous == dict.fromkeys((signal.SIGPIPE, signal.SIGTERM, signal.SIGINT, signal.SIGHUP), "before")
-    assert after_broken_pipe == ([True], [])
-    assert (collectors.unread, terminated) == ([True], [True])
+    codes = [launch_run(claude_saying(before=lambda sigs=sigs: signalled(*sigs)))[0]
+             for sigs in ((signal.SIGPIPE,), (signal.SIGINT, signal.SIGHUP), (signal.SIGPIPE, signal.SIGTERM))]
+
+    assert codes == [141, 0, 128 + signal.SIGTERM]
+    assert [signal.getsignal(sig) for sig in handled] == [before] * 4
 
 
 def test_conduct_answers_127_and_names_a_claude_binary_that_is_not_there(
-        launching, main_tree, monkeypatch, capsys):
-    monkeypatch.setattr(signal, "signal", lambda sig, handler: signal.SIG_DFL)
-    monkeypatch.setattr(launching, "prepare_environment", lambda env, issue: None)
-    monkeypatch.setattr(launching.tunables, "claude_bin", lambda: "no-claude")
-    monkeypatch.setattr(launching.run_mirror, "state_labels", lambda event, issue: None)
-    monkeypatch.setattr(launching, "past_preflight", lambda issue: True)
+        launching, main_tree, monkeypatch, fake_processes, hub, signals_restored, capsys):
+    monkeypatch.setenv("CLAUDE_BIN", "no-claude")
+    (main_tree / "SKILL.md").write_text("# skill\n")
+    fake_processes.answers({"no-claude": FileNotFoundError}, default=(0, "", ""))
 
-    def missing(*_):
-        raise FileNotFoundError
-
-    monkeypatch.setattr(launching, "launch_and_relay", missing)
-
-    assert launching.conduct(b"", "4242", {}) == 127
+    assert launching.launch(str(main_tree), "4242", None) == 127
     assert capsys.readouterr().err == "run-conductor: no-claude: command not found\n"
 
 
@@ -304,68 +378,45 @@ def test_conduct_answers_127_and_names_a_claude_binary_that_is_not_there(
     (0, [], [True], 141),
     (0, [True], [], 128 + signal.SIGTERM),
 ])
-def test_exit_status_maps_the_conductors_ending_to_the_runs(
-        launching, monkeypatch, code, terminated, unread, expected):
-    monkeypatch.setattr(launching, "past_preflight", lambda issue: True)
-    monkeypatch.setattr(launching, "handle_verdict", lambda issue, result: None)
+def test_exit_status_maps_the_conductors_ending_to_the_runs(launch_run, code, terminated, unread, expected):
+    sigs = [signal.SIGTERM] * len(terminated) + [signal.SIGPIPE] * len(unread)
 
-    assert launching.exit_status("4242", code, launching.Collectors(unread, [], [], []), terminated) == expected
-
-
-def test_exit_status_drops_the_skill_commit_record_of_a_run_that_never_passed_preflight(
-        launching, main_tree, monkeypatch):
-    record = main_tree / ".tdd" / "issue-4242-skill-commit"
-    record.parent.mkdir()
-    record.write_text("abc123\n")
-    monkeypatch.setattr(launching, "past_preflight", lambda issue: False)
-
-    launching.exit_status("4242", 1, launching.Collectors([], [], [], []), [])
-
-    assert not record.exists()
+    assert launch_run(claude_saying(code=code, before=lambda: signalled(*sigs)))[0] == expected
 
 
 def test_handle_verdict_bails_needs_user_quoting_the_last_paragraph_when_no_verdict_was_posted(
-        launching, main_tree, monkeypatch):
-    run_state_of(main_tree).parent.mkdir(parents=True)
-    marks, labels, comments = [], [], []
-    monkeypatch.setattr(launching, "closed", lambda issue: False)
-    monkeypatch.setattr(launching, "verdict_posted", lambda issue: False)
-    monkeypatch.setattr(launching.event, "mark_at", lambda place, name, fields: marks.append((name, fields)) or 0)
-    monkeypatch.setattr(launching.run_mirror, "state_labels", lambda event, issue: labels.append((event, issue)))
-    monkeypatch.setattr(launching.github, "gh_issue_comment", lambda issue, body: comments.append((issue, body)))
+        launching, launch_run, main_tree, hub):
+    claude = claude_saying({"type": "result", "result": "first\n\nWhich one?\n\n"}, before=hub.labels.clear)
 
-    assert launching.handle_verdict("4242", "first\n\nWhich one?\n\n") is None
-    assert (marks, labels) == ([("bail", ["cause=needs-user"])], [(b"bail", "4242")])
-    assert comments == [("4242", launching.github.published(
+    assert launch_run(claude)[0] == 0
+    assert ([(row["event"], row.get("cause")) for row in journalled(main_tree)], hub.labels) == (
+        [("bail", "needs-user")], [("add", "4242", "bailed"), ("remove", "4242", "pr-ready")])
+    assert hub.comments == [("4242", launching.github.published(
         "needs-user: the conductor stopped without a verdict.\n\n> Which one?"))]
 
 
 def test_handle_verdict_answers_2_and_writes_no_bail_when_the_comments_cannot_be_read(
-        launching, main_tree, monkeypatch, capsys):
-    run_state_of(main_tree).parent.mkdir(parents=True)
-    marks, labels, comments = [], [], []
-    monkeypatch.setattr(launching, "closed", lambda issue: False)
-    monkeypatch.setattr(launching, "verdict_posted", lambda issue: None)
-    monkeypatch.setattr(launching.event, "mark_at", lambda place, name, fields: marks.append((name, fields)) or 0)
-    monkeypatch.setattr(launching.run_mirror, "state_labels", lambda event, issue: labels.append((event, issue)))
-    monkeypatch.setattr(launching.github, "gh_issue_comment", lambda issue, body: comments.append((issue, body)))
+        launching, launch_run, main_tree, monkeypatch, hub, capsys):
+    def no_answer(jq, path):
+        raise launching.github.NoAnswer("")
 
-    assert (launching.handle_verdict("4242", "result"), marks, labels, comments) == (2, [], [], [])
+    monkeypatch.setattr(launching.github, "gh_json_page", no_answer)
+    claude = claude_saying({"type": "result", "result": "result"}, before=hub.labels.clear)
+
+    assert (launch_run(claude)[0], journalled(main_tree), hub.labels, hub.comments) == (2, [], [], [])
     assert capsys.readouterr().err == ("run-conductor: no answer reading the comments of issue #4242;"
                                        " no needs-user bail written\n")
 
 
 def test_6367_handle_verdict_neither_bails_labels_nor_comments_when_the_runs_worktree_is_gone(
-        launching, main_tree, monkeypatch):
-    marks, labels, comments = [], [], []
-    monkeypatch.setattr(launching, "verdict_posted", lambda issue: False)
-    monkeypatch.setattr(launching.event, "mark_at", lambda place, name, fields: marks.append((name, fields)) or 0)
-    monkeypatch.setattr(launching.run_mirror, "state_labels", lambda event, issue: labels.append((event, issue)))
-    monkeypatch.setattr(launching.github, "gh_issue_comment", lambda issue, body: comments.append((issue, body)))
+        launch_run, main_tree, hub):
+    def remove_the_worktree():
+        shutil.rmtree(run_state_of(main_tree).parent)
+        hub.labels.clear()
 
-    launching.handle_verdict("4242", "all done")
+    launch_run(claude_saying({"type": "result", "result": "all done"}, before=remove_the_worktree))
 
-    assert (marks, labels, comments) == ([], [], [])
+    assert (journalled(main_tree), hub.labels, hub.comments) == ([], [], [])
 
 
 def test_6367_conduct_leaves_a_worktree_removed_under_the_session_gone_with_no_event_label_or_comment(
@@ -515,34 +566,28 @@ def test_6604_conduct_journals_each_sessions_own_totals_when_one_stream_holds_tw
         ("4d1a", 1, pytest.approx(0.8)), ("4d1a", 2, pytest.approx(1.6)), ("9b7e", 1, pytest.approx(0.8))]
 
 
-def test_record_conductor_usage_marks_the_last_usage_with_the_first_turns_cache_figures(
-        launching, main_tree, monkeypatch):
-    run_state_of(main_tree).parent.mkdir(parents=True)
-    marks = []
-    monkeypatch.setattr(launching.harvest_usage, "usage_pairs", lambda record: ["output_tokens=5"])
-    monkeypatch.setattr(launching.event, "mark_at", lambda place, name, fields: marks.append((name, fields)))
+def test_record_conductor_usage_marks_the_last_usage_with_the_first_turns_cache_figures(launch_run, main_tree):
+    first_turn = {"type": "assistant", "message": {"usage": {"cache_read_input_tokens": 3}}}
 
-    launching.record_conductor_usage("4242", [], [])
-    launching.record_conductor_usage("4242", [{"usage": {}}], [{"cache_read_input_tokens": 3}])
+    launch_run(claude_saying())
+    launch_run(claude_saying(first_turn, result_record()))
 
-    assert marks == [("usage", ["output_tokens=5", "first_turn_cache_read_input_tokens=3"])]
+    assert [(row["event"], row.get("output_tokens"), row.get("first_turn_cache_read_input_tokens"),
+             row.get("first_turn_cache_creation_input_tokens")) for row in journalled(main_tree)] == [
+        ("usage", "5", "3", None)]
 
 
 def test_the_conductors_closing_usage_line_carries_the_session_of_its_result_record_and_a_leafs_gains_no_key(
-        launching, main_tree, fake_processes):
-    fake_processes.answers({}, default=(0, "", ""))
-    run_state_of(main_tree).parent.mkdir(parents=True)
-    usage = dict.fromkeys(("input_tokens", "output_tokens", "cache_read_input_tokens",
-                           "cache_creation_input_tokens"), 5)
-    record = {"type": "result", "session_id": "4d1a", "duration_ms": 1, "duration_api_ms": 1, "num_turns": 1,
-              "total_cost_usd": 0.5, "usage": usage}
+        launch_run, main_tree, run_cli):
+    record = result_record(session_id="4d1a")
 
-    launching.record_conductor_usage("4242", [record], [])
+    launch_run(claude_saying(record))
+    closing = [(row["event"], row.get("session")) for row in journalled(main_tree)]
+    (main_tree / ".tdd" / "develop-red-1.log").write_text(json.dumps(record) + "\n")
+    code, _, _ = run_cli(importlib.import_module("harvest_usage"), ["develop-red-1"], env={"VERI_ISSUE": "4242"}, cwd=main_tree)
+    leaf = journalled(main_tree)[-1]
 
-    written = (run_state_of(main_tree) / "events.jsonl").read_text().splitlines()
-    closing = [(row["event"], row.get("session")) for row in map(json.loads, written)]
-    leaf_keys = [pair.partition("=")[0] for pair in launching.harvest_usage.usage_pairs(record)]
-    assert (closing, "session" in leaf_keys) == ([("usage", "4d1a")], False)
+    assert (closing, code, leaf["name"], "session" in leaf) == ([("usage", "4d1a")], 0, "develop-red-1", False)
 
 
 @pytest.mark.parametrize("registered, branches, passed", [
@@ -551,26 +596,31 @@ def test_the_conductors_closing_usage_line_carries_the_session_of_its_result_rec
     (False, "", False),
 ])
 def test_past_preflight_holds_for_a_registered_worktree_or_a_run_branch(
-        launching, main_tree, monkeypatch, fake_processes, registered, branches, passed):
-    monkeypatch.setattr(launching.conductor_common, "is_registered_worktree", lambda issue: registered)
-    fake_processes.answers({"git for-each-ref --format=%(refname) refs/heads/tdd/4242-*": (0, branches, "")},
-                           exact=True)
+        launch_run, main_tree, registered, branches, passed):
+    worktree = run_state_of(main_tree).parent
+    record = main_tree / ".tdd" / "issue-4242-skill-commit"
+    record.parent.mkdir()
+    record.write_text("abc123\n")
 
-    assert launching.past_preflight("4242") is passed
+    launch_run((1, "", ""), git={
+        "git -C %s rev-parse --show-toplevel" % worktree: (0, "%s\n" % worktree, "") if registered else (128, "", ""),
+        "git for-each-ref --format=%(refname) refs/heads/tdd/4242-*": (0, branches, "")})
+
+    assert record.exists() is passed
 
 
 def test_launch_and_relay_runs_claude_on_the_prompt_and_removes_the_token_file(
-        launching, main_tree, monkeypatch, capfd, fake_processes):
+        launching, launch_run, main_tree, monkeypatch):
     monkeypatch.setenv("VERI_MODEL_CONDUCTOR", "some-model")
-    monkeypatch.setattr(launching, "relay", lambda stream, terminal, collectors: stream.close())
-    fake = fake_processes.answers({"claude": (3, "", "")})
-    token = pathlib.Path(launching.write_token_file("4242", "secret"))
-    relaying = launching.Relaying(launching.Start(), "claude", launching.Collectors([], [], [], []))
+    monkeypatch.setenv("VERI_OAUTH_TOKEN", "secret")
 
-    assert launching.launch_and_relay(b"the prompt", "4242", {"A": "1"}, relaying) == 3
-    (argv, kwargs), = fake.seen
-    assert (argv[0], argv[-1], kwargs["input"], kwargs["env"]) == ("claude", "some-model", b"the prompt", {"A": "1"})
-    assert not token.exists()
+    code, fake = launch_run((3, "", ""), handover=launching.Handover(None, {"A": "1"}))
+
+    (argv, kwargs), = [(argv, kwargs) for argv, kwargs in fake.seen if argv[0] == "claude"]
+    prompt = ("# skill\n\nBase directory for this skill: %s\n\nSolve issue #4242 by the procedure above.\n"
+              % main_tree).encode()
+    assert (code, argv[-1], kwargs["input"], kwargs["env"]["A"]) == (3, "some-model", prompt, "1")
+    assert not token_file_of(main_tree).exists()
 
 
 def test_conductor_launch_never_imports_run_conductor():
