@@ -38,3 +38,4 @@ applied | aa13cac271f8595b4eddd6ce1a85d2d7a7e34598 | 3	chore: record the structu
 taken | Long Function: Extract Function — `run` in `skills/tdd/scripts/veri/measure_health.py` is longer than 30 non-blank lines; extract the branch that stops the old measurement, lists the untracked files and starts the new one. It is not duplication removal, so it was not applied here.
 applied | 93afeb6fdf7d0ee4655e476193b672b0d9aef5c7 | 3	chore: record the structural pass's taken candidate (#6717)
 taken | Long Function: Extract Function — `run` in `skills/tdd/scripts/veri/measure_health.py` is over 30 lines; move the start branch (stop the old measurement, read the untracked files, start, save the wait) into its own function
+applied | fe6a112eb24ce73a079defdcbc611a7c09556afa | 3	chore: record the structural pass's taken candidate (#6717)
