@@ -7,7 +7,7 @@ takes one of two forms. Either the Red leaf names the existing tests that cover 
 test covers it and the leaf adds one test that passes against the unmodified code
 (`AGAINST_UNMODIFIED: PASSES`). On a plain step that added test is discarded once verify-pin has judged it,
 never committed. `HOLDS` owes no fail-at-base. A plain step's `PASSES` test reaches
-verify-pin after `$S/fails-at-base.sh`, whatever it answered; the step's comment says whether the code it tests
+verify-pin after `$S/fails-at-base.sh`, whatever it answered; when the step is retired, its comment says whether the code it tests
 was there before the run, was written by this run, or could not be told. Neither form owes a mutation: no production code is
 broken to watch the test go red. You reach this section from
 Red, which ran `$S/holds-step.sh` on `HOLDS` and then `$S/verify.sh pin …` in place of verify-red, with the
@@ -17,7 +17,7 @@ Red, which ran `$S/holds-step.sh` on `HOLDS` and then `$S/verify.sh pin …` in 
 
 verify-pin judges only that the named tests pass now and cover the criterion, and their quality: it runs
 no probe and applies no mutation, so when a plain step's `PASSES` test is discarded, no test and no other file
-but the ledger is committed.
+but the ledger is committed (with its `-added.md` record, when an early-code step is inserted).
 
 **Switched off:** with `pin` listed in `.tdd/issue-<n>-skip-verify`, no verify-pin launches on any
 step — not on Red's `PASSES` or `HOLDS`, not as a
@@ -26,9 +26,10 @@ write `skipped` to `.tdd/verdict-pin.exit`, and take the PASS branch below as on
 `PASSES` test is discarded there as after a PASS, never committed, and a `⟦replaces-case⟧` step takes the
 deletion path. On `HOLDS`, first write `verify-pin SKIPPED (switched off)` to `.tdd/verify-pin.reason`,
 the non-empty reason file the tick needs; the tick then rests on `$S/holds-step.sh` exit 0 and on
-`$S/tick-ledger.sh --already-holds`, which runs each named case again. The
-`### 📌 Already satisfied — <STEP>` mirror comment carries `verify-pin — SKIPPED (switched off)` where it would
-carry the verifier's reason.
+`$S/tick-ledger.sh --already-holds`, which runs each named case again. A retired
+step's mirror comment (`$S/comment.sh <n> retire`) carries `verify-pin — SKIPPED (switched off)` where it would
+carry the verifier's reason, as the `### 📌 Already satisfied — <STEP>` mirror comment
+(`$S/comment.sh <n> pin`) does.
 
 A `⟦replaces-case⟧` step whose Red reports `AGAINST_UNMODIFIED: PASSES` is verified by the
 reduced verify-pin like any other `PASSES` step, then takes a different path after it,
@@ -55,21 +56,28 @@ Every other step takes the verdict as follows:
   `$S/tick-ledger.sh --already-holds .tdd/verify-pin.reason --case '<id>' .tdd/issue-<n>.md "$($S/next-unchecked.sh < .tdd/issue-<n>.md)"`,
   one `--case` per `COVERING_TESTS:` id, each id one quoted shell word so its spaces stay in it, which marks it ` ⟂ retired already holds`, and commit that
   ticked ledger alone.
-  **On a plain step's `PASSES`** the added test is discarded and the step ticked ` ⟂ retired already holds`
-  in a commit of the ledger alone, both by `$S/discard-passing.sh <n>`. `$S/red-half.sh` has already run it
-  when it stops on its `verify-pin PASS:` line; run it yourself only after a Red by hand. On a nonzero exit
+  **On a plain step's `PASSES`** `$S/discard-passing.sh <n>` removes the added test from the tree, then takes one of two
+  branches. `$S/red-half.sh` has already run it when it stops on its `verify-pin PASS:` or
+  `verify-pin PASS, early-code step inserted:` line; run it yourself only after a Red by hand. On a nonzero exit
   from your own run, bail as a system failure (`<base directory>/BAIL.md`).
-  Then **mirror** the retired step, on either form, before any stop is asked for: post
+  - **Early-code step inserted:** when `$S/fails-at-base.sh` exited 0 and the ledger holds no `⟦early-code⟧` step for
+    this step yet, it inserts one `⟦early-code⟧ ⟦diff-checked⟧` step before the open step, in one `plan:` commit, and
+    retires nothing. The open step stays unticked. Post no retire comment, tick no criterion and record no `step-done`
+    event; only the stop check below runs. Then loop back to the top of **step 3** for the inserted step, after which
+    the open step runs its Red again.
+  - **Otherwise** it ticks the step ` ⟂ retired already holds` in a commit of the ledger alone.
+
+  Then **mirror** a retired step, from either form, before any stop is asked for: post
   `$S/comment.sh <n> retire`, which on `PASSES` names the discarded test, ask whether the step's criterion is finished
   (`$S/criterion-finished.sh <k> < .tdd/issue-<n>.md`) and on exit **0** tick it in the
   **issue body** (`$S/tick-issue-criterion.sh <n> "$(gh api repos/{owner}/{repo}/issues/<n> -q .body | $S/ledger-steps.sh criterion <k>)"`) — on exit **3** tick
   nothing — and mark the step finished:
   `VERI_ISSUE=<n> VERI_ACTOR=conductor VERI_STEP="$($S/ledger-steps.sh last-done < .tdd/issue-<n>.md)" $S/event.sh step-done`.
-  **Once the step is mirrored and marked in the log, run `$S/stop-requested.sh`**: the retire
-  commit is a ledger commit like Green's, so handle its exit 0 and exit 2 as the stop check in
-  `GREEN.md`'s *Green* does after its push (on a stop, `Read` `<base directory>/STOPPING.md`);
-  on exit 3 carry on.
-  The step is **done** — **no Green and no Refactor**, since there is no new production
+  **Stop check: once a retired step is mirrored and marked in the log, or an early-code step is inserted, run
+  `$S/stop-requested.sh`**: the retire commit and the `plan:` commit are ledger commits like Green's, so handle its
+  exit 0 and exit 2 as the stop check in `GREEN.md`'s *Green* does after its push (on a stop, `Read`
+  `<base directory>/STOPPING.md`); on exit 3 carry on.
+  A retired step is **done** — **no Green and no Refactor**, since there is no new production
   code to write or to tidy. Loop back to the top of **step 3** for the next unchecked
   ledger step.
 - **REJECT (exit 1):** enter the revise loop for the **red** phase on `REVISE_BUDGET`
