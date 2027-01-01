@@ -46,7 +46,8 @@ def main(argv):
         return 3
     short_limit = 3000
     sentences = dict(enumerate(candidate_sentences(entry_text)))
-    last = {code: index for index, sentence in sentences.items()
+    exit_word_last = sorted(sentences.items(), key=lambda item: bool(re.search(r"[Ee]xit", item[1])))
+    last = {code: index for index, sentence in exit_word_last
             for code in re.findall(NUMBER, CODE_SPAN.sub(" ", sentence))}
     droppable = [index for index in sentences if index not in {0, *last.values()}]
     closing = f"Whole entry: script-help.sh {argv[0]} --full"

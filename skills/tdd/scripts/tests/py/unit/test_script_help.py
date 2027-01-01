@@ -327,6 +327,20 @@ def test_main_without_full_prints_the_last_sentence_holding_a_code_that_no_exit_
     assert (code, "A **3** means nothing to do." in out.splitlines(), len(out) <= 3000) == (0, True, True)
 
 
+def test_main_without_full_keeps_the_last_exit_word_sentence_of_a_code_over_a_later_bare_number_6825(
+        run_cli, script_help, tmp_path, monkeypatch):
+    earlier, stated = "Exit 3 is an old case.", "With nothing left the exit is 3."
+    after = [f"Exit 1 is case {number:03} of the run." for number in range(120)]
+    sentences = ["`$S/demo.sh` reads.", earlier, stated, "It retries 3 times.", *after]
+    (tmp_path / "SCRIPTS.md").write_text("- " + "\n  ".join(sentences) + "\n")
+    monkeypatch.setattr(script_help, "__file__", str(tmp_path / "scripts" / "veri" / "script_help.py"))
+
+    code, out, _ = run_cli(script_help, ["demo.sh"])
+
+    lines = out.splitlines()
+    assert (code, stated in lines, earlier in lines, len(out) <= 3000) == (0, True, False, True)
+
+
 def test_main_without_full_fills_3000_characters_with_the_other_code_sentences_from_the_end_6825(
         run_cli, script_help, tmp_path, monkeypatch):
     monkeypatch.setattr(script_help, "__file__", str(tmp_path / "scripts" / "veri" / "script_help.py"))
