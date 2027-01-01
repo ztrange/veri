@@ -40,3 +40,20 @@ def test_main_prints_a_new_over_long_file_with_a_non_ascii_path_unquoted_under_t
     code, out, err = run_cli(file_length, [base], cwd=str(repo))
 
     assert (code, out.splitlines()) == (1, ["café.py 301 300"]), err
+
+
+@pytest.mark.process("file-length's git calls in a repository built by repo_builder")
+def test_main_prints_nothing_and_exits_0_when_no_file_new_since_the_base_is_over_its_limit(tmp_path, run_cli):
+    file_length = importlib.import_module("veri.file_length")
+    repo = repo_builder.new_repo(tmp_path / "repo")
+    base = repo_builder.commit_all(repo, "base", **{"old.py": lines(301)})
+    repo_builder.commit_all(repo, "add", **{
+        "old.py": lines(302),
+        "exact.py": lines(300),
+        "test_exact.py": lines(500),
+        "notes.md": lines(600),
+    })
+
+    code, out, err = run_cli(file_length, [base], cwd=str(repo))
+
+    assert (code, out) == (0, ""), err
