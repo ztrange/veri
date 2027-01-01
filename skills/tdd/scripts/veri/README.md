@@ -1468,6 +1468,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `conductor_journal`: the conductor's journal writing: `journal_turn`, `start_writer`, `write_after` and `record_conductor_usage`; `conductor_launch` imports it.
 - `codebase-health.sh`: measure the state of a repository.
 - `python_coverage`: what `codebase-health.sh` has coverage.py record in the fast run, and which functions that record shows entered; `codebase_health` imports it.
+- `go_measurement`: how `codebase-health.sh` measures a Go repository; `codebase_health` imports it.
 - `conductor_launch`: the conductor's launch through its exit: `launch`, `conduct`, `past_preflight`, `restore_carried_timeout`, `pinned_tmpdir`, the `Collectors` type and the steps between them; `run_conductor` imports it.
 - `replaced-code.sh`: print the pull request's `## Replaced code` section.
 - `conductor_pin`: the fetch, pin and snapshot stages of a launch: `fetch_stage`, `fetch_origin`, `pin_stage`, `snapshot_run_stage`, `extract`, `verifies`, `refuse_unpinned` and `refuse_stale`; `run_conductor` imports it.
@@ -1792,3 +1793,12 @@ The stack and Waiting readers behind `status.sh --report`.
 - `answered(what, read, *args, **kwargs)`, `transient(detail)`, `TRANSIENT_RETRY_BOUND`: a gh read whose no-answer is an unreadable queue naming `what`, a transient refusal retried at most the bound.
 - `overlap_poll()`, `issue_paths(issue)`, `parked_issues()`, `head_issue(head_ref)`, `run_prs()`, `run_pr_paths()`, `overlap(issue, changed)`, `launchable(issue, changed, reported, world=None)`: the overlap between an issue's named paths and the open run draft PRs' diffs.
 - `say(text)`, `parse_args(argv)`, `prioritize(free, lines)`: a line written to stdout and flushed, the `--target <n>` argument (None when it or a tunable is malformed), and the free issues with the role state's named overrides moved first.
+
+## health_figures
+The figure names of `codebase-health.sh` and how one is left out; `codebase_health` and `go_measurement` import it.
+- `NAME`: the command's name, as its lines on stderr open.
+- `TOTAL_TESTS`, `FUNCTIONS_TESTED`, `BUILD_BYTES`, `FUNCTIONS`, `DEPENDENCIES`, `DEPENDENCIES_DIRECT`, `UNIT_TESTS`, `UNIT_SECONDS`: the keys of the figures.
+- `RUN_KEYS`: the keys the fast run gives.
+- `left_out(key, reason)`: says on stderr that a figure is left out.
+- `reading(source, reasons, *keys)`: a context that turns an `OSError` or `ValueError` into those keys' reason.
+- `failed_run(returncode, reasons)`: gives every `RUN_KEYS` key the failed fast command as its reason; `{}`.
