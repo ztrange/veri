@@ -19,6 +19,7 @@ import run_pins
 from comment_post import Comment, held_off, send_parts
 from comment_post import queue as queue
 from comment_reports import post_green, post_red, post_refactor, read_or_empty, with_note
+from discard_passing import DISCARDED
 from held_comments import hold
 from ledger import body as body_of
 from ledger import handed_out, is_retired, ledger_steps
@@ -150,7 +151,7 @@ def post_retire(issue):
         print(f"comment.sh: the ledger of #{issue} holds no retired step", file=sys.stderr)
         return 2
     body = f"### 🪦 Retired — {retired[-1].text}\n\n{pin_reason()}"
-    record = read_or_empty(run_dir.issue_file(".", issue, "-discarded")).splitlines()
+    record = read_or_empty(DISCARDED % issue).splitlines()
     if record and record[0] == body_of(retired[-1].text):
         origin = {"1": "The code it tests was there before the run.",
                   "0": "The code it tests was written by this run.",
