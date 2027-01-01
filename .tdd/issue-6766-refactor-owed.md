@@ -44,3 +44,6 @@ not-done | step-failed | Leaky Scope: Move Statements into Function — `USAGE` 
 - test-only | Long Function: Extract Function — the case bodies in `test_diff_step_file_length_process.py` are over 30 lines, mostly because of that setup and stand-in
 taken | Leaky Scope: Move Statements into Function — `DEVELOP` and `SINCE_RANGE` in `assertion_change.py` are module-level names that only `diff_names` uses; left because it is not duplication removal
 applied | 7b26563fd847042f110f153495a90e45b462f6b3 | Leaky Scope: Move Statements into Function — `DEVELOP` and `SINCE_RANGE` in `assertion_change.py` are module-level names that only `diff_names` uses; left because it is not duplication removal	refactor: move DEVELOP and SINCE_RANGE into diff_names (#6766)
+### fix what verify-branch rejected: UNPINNED: `file-length.sh <base>` passes its argument to `veri/file_length.py` (FZ1, as run by `pr-checks.sh`) ⟦branch-repair⟧ ⟦criterion 3⟧
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_file_length_process.py`, move the repeated start of the in-process cases (import `veri.file_length`, build the repo, commit `old.py: lines(301)` as base) into one helper
+- test-only | Magic Literal: Replace Magic Literal — in the same file, give the repeated `process` boundary string and the `"veri.file_length"` module name one name each
