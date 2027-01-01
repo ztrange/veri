@@ -83,7 +83,7 @@ class Fragments:
     __slots__ = ("template", "bug", "marked", "freeze", "inline", "repair", "replaces_red")
 
 
-def _test_quality_fragment(phase, revised_phase, step):
+def _diff_step_fragment(phase, revised_phase, step):
     markers = trailing_markers(step)
     if extra_code.recognises(step):
         return "_develop-diff-extra-code.md"
@@ -103,7 +103,7 @@ def _marker_fragments(phase, revised_phase, step, replaces_case):
     marked = {}
     freeze = []
     repair = False
-    test_quality = _test_quality_fragment(phase, revised_phase, step)
+    test_quality = _diff_step_fragment(phase, revised_phase, step)
     if test_quality:
         marked[TEST_QUALITY_SLOT] = test_quality
     if phase == "red" and carries_mark(markers, "ci-repair"):
