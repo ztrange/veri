@@ -106,7 +106,7 @@ def reverified(ctx, at):
     code = 0 if at == SKIPPED else fused.wait(wt, n, NAME, at)
     if code not in (0, 1):
         raise fused.Stop("5", "wait-leaf.sh %s exit %d" % (at, code), code)
-    if code == 0 and revise_verdict.recorded(ctx):
+    if code == 0 and revise_verdict.recorded(ctx, at):
         return True
     if code == 1 and at == "verdict-pin":
         red_half.carry_pin_reason(wt)

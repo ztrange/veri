@@ -1655,7 +1655,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `NAME`: the owner of `revise.sh`'s wait record. `SPEC`: the run's spec path, `%s` for the issue. `SKIPPED`: the answer of a re-verify the run switched off. `STAGES`: the stage script of each phase.
 - `read(wt, path)`: a file under the worktree, as text.
 - `verify(ctx, settled, as_phase=None, ids=None)`: the re-verify launched, or `SKIPPED`; `as_phase` `pin` verifies `ids` as a pin.
-- `recorded(ctx)`: a revised red's PASS recorded; `False` when `tests-frozen.sh record` refuses it, `True` for every other phase.
+- `recorded(ctx, at)`: a revised red's PASS recorded, with no `tests-frozen.sh record` past a `verdict-pin`, or its recorded skip, that no Green follows; `False` when `tests-frozen.sh record` refuses it, `True` for every other phase.
 - `wrote_no_test(values)`: the step's own Red reported HOLDS, so it names no test path.
 - `rerouted_red(wt, n, step)`: red-half's rejected record when `reroute.sh` left it for a rerouted case, else `None`.
 - `finish(ctx, at)`: a PASS's comment, and the phase stage's wait record re-saved at `at`.
