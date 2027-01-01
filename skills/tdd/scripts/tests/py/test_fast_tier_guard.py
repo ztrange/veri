@@ -352,10 +352,10 @@ FROZEN_OUTSIDE_THE_TIER = ("test_events_jsonl_openers.py", "test_events_jsonl_op
                           "test_prose_listing_single_source.py", "test_skill_prose_gh_rest.py")
 
 
-def _misplaced(tier):
+def _misplaced(tier, indexed=()):
     """Criterion 1's placement rule over `tier` and its `unit/`, judged against no exemption table."""
     guard = importlib.import_module("fast_tier_guard")
-    named = {line.split(":")[0] for line in guard.offences(tier, {})}
+    named = {line.split(":")[0] for line in guard.offences(tier, {}, indexed)}
     files = sorted(tier.glob("test_*.py")) + sorted((tier / "unit").glob("test_*.py"))
     return [
         f"{path.relative_to(tier)}: {'named by the guard, inside the tier' if str(path) in named else 'guard-clean, outside the tier'}"

@@ -82,7 +82,7 @@ EXEMPT = ("stub_script.py",)
 def _files_holding_an_inline_stub(entries):
     return sorted(path for path, entry in (
         ("/".join(entry.path.parts[entry.path.parts.index("py") + 1:]), entry) for entry in entries)
-        if path not in EXEMPT and holds_an_inline_stub(entry.text))
+        if path not in EXEMPT and holds_an_inline_stub(entry.nodes))
 
 
 def test_the_list_is_sorted():

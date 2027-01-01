@@ -1,6 +1,6 @@
 """Which test source installs its own fake on `subprocess`: the detection behind unit/test_local_process_fakes.py.
 
-A pure function over source text, kept out of the rule's file; unit/test_shared_test_file_rules.py applies it to the real test files."""
+A pure function over source text or its parsed nodes, kept out of the rule's file; unit/test_shared_test_file_rules.py applies it to the real test files."""
 import ast
 
 PROCESS_STARTERS = ("run", "Popen", "check_output", "check_call", "call", "getoutput", "getstatusoutput")
@@ -40,8 +40,10 @@ def _installs_on_subprocess(call):
 
 
 def installs_a_subprocess_fake(source):
-    """True when <source> replaces how subprocess starts a process (see the module docstring for what counts)."""
-    for node in ast.walk(ast.parse(source)):
+    """True when <source>, text or the nodes of its parsed tree, replaces how subprocess starts a process (see the
+    module docstring of unit/test_local_process_fakes.py for what counts)."""
+    nodes = ast.walk(ast.parse(source)) if isinstance(source, str) else source
+    for node in nodes:
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and _installs_on_subprocess(node):
             return True
         if isinstance(node, ast.Assign) and any(
