@@ -67,3 +67,18 @@ def test_6739_discard_passing_ticks_the_open_step_retired_with_the_verifiers_fir
     events = (run_tree / ".tdd" / "events.jsonl").read_text().splitlines()
     retired = [event for event in map(json.loads, events) if event["event"] == "already-holds-step"]
     assert [event["reason"] for event in retired] == ["the widget is blue"]
+
+
+@pytest.mark.process("git")
+def test_6739_discard_passing_gives_the_switched_off_reason_when_verify_pin_was_skipped(run_tree):
+    (run_tree / ".tdd" / "verdict-pin.exit").write_text("skipped\n")
+    (run_tree / ".tdd" / "verify-pin.reason").write_text("an earlier step's reason\n")
+
+    ran = subprocess.run([str(SCRIPTS / "discard-passing.sh"), "12"], cwd=run_tree, capture_output=True, text=True)
+
+    assert ran.returncode == 0, ran.stdout + ran.stderr
+    assert (run_tree / ".tdd" / "issue-12.md").read_text() == (
+        "# Plan for #12\n\n- [x] %s ⟂ retired already holds\n" % STEP)
+    events = (run_tree / ".tdd" / "events.jsonl").read_text().splitlines()
+    retired = [event for event in map(json.loads, events) if event["event"] == "already-holds-step"]
+    assert [event["reason"] for event in retired] == ["verify-pin SKIPPED (switched off)"]

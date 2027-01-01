@@ -1018,7 +1018,7 @@ The tests-frozen rule: recording and checking that a step's tests are not change
 ## tick_ledger
 `tick-ledger.sh`'s tick, run in-process.
 - `run_case(case)`: run one test case through the repository's one-test-file command.
-- `retire(ledger_path, matcher, reason_file)`: tick the step `matcher` names ` ⟂ retired already holds` on the reason file's first line, no case run.
+- `retire(ledger_path, matcher, reason_file, reason=None)`: tick the step `matcher` names ` ⟂ retired already holds` on `reason`, else on the reason file's first line, no case run.
 
 ## case_history
 Every query runs in the current directory through `git.git`; a git failure becomes None, False or "" and only an unstartable git raises OSError.

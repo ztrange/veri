@@ -23,7 +23,10 @@ def main(argv):
             git.out("reset", name)
             git.out("clean", "-fq", name)
     step = fused_step.first_step(".", argv[0], ledger.handed_out)
-    return tick_ledger.retire(run_dir.ledger(".", argv[0]), step, ".tdd/verify-pin.reason")
+    with open(".tdd/verdict-pin.exit") as handle:
+        skipped = handle.read().strip() == "skipped"
+    return tick_ledger.retire(run_dir.ledger(".", argv[0]), step, ".tdd/verify-pin.reason",
+                              "verify-pin SKIPPED (switched off)" if skipped else None)
 
 
 if __name__ == "__main__":
