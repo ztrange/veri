@@ -383,7 +383,7 @@ def redact_local(text, run, also=()):
     first layer is replaced whole by `<redacted>`, so one leak costs one line, never the rest."""
     redactions = redactions_for(run, also)
     values = _listed_values()
-    return "\n".join(_redact_text(line, redactions, values) for line in text.split("\n"))
+    return _redact_text(text, redactions, values)
 
 
 def redact_value(value, redactions):
