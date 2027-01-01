@@ -294,3 +294,19 @@ def test_main_without_full_says_whole_entry_before_the_full_command_in_the_closi
 
     assert {name: bool(re.search(rf"Whole entry\b.*script-help\.sh {re.escape(name)} --full", closing))
             for name, closing in closings.items()} == {"demo.sh": True, "huge.sh": True}
+
+
+def test_main_without_full_prints_each_kept_sentence_on_its_own_line_6809(
+        run_cli, script_help, tmp_path, monkeypatch):
+    many = [f"Exit 1 is case {number:03} of the run." for number in range(120)]
+    (tmp_path / "SCRIPTS.md").write_text(
+        "- `$S/demo.sh <n>` reads the ledger. A 2 means it died. It keeps a long cache of every step that it has"
+        " read, so that a later call is quick. Exit 0 is a pass.\n"
+        "- `$S/many.sh` reads. " + " ".join(many) + "\n")
+    monkeypatch.setattr(script_help, "__file__", str(tmp_path / "scripts" / "veri" / "script_help.py"))
+
+    demo, cut = [run_cli(script_help, [name])[1].removeprefix("- ").splitlines()[:-1] for name in ("demo.sh", "many.sh")]
+
+    assert demo == ["`$S/demo.sh <n>` reads the ledger.", "A 2 means it died.", "Exit 0 is a pass."]
+    assert len(cut) > 2
+    assert cut == ["`$S/many.sh` reads.", *many[:len(cut) - 1]]
