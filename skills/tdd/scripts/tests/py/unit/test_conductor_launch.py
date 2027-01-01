@@ -435,7 +435,7 @@ def test_6367_conduct_leaves_a_worktree_removed_under_the_session_gone_with_no_e
 
 
 def test_6367_conduct_bails_needs_user_labels_and_comments_when_the_session_ends_with_its_worktree_still_there(
-        launching, launch_run, main_tree, monkeypatch, capfd, hub):
+        launch_run, main_tree, monkeypatch, capfd, hub):
     run_state_of(main_tree).mkdir(parents=True)
     monkeypatch.delenv("VERI_STATE_LABEL_ISSUE", raising=False)
 
@@ -444,7 +444,7 @@ def test_6367_conduct_bails_needs_user_labels_and_comments_when_the_session_ends
     events = [(row["event"], row.get("cause")) for row in journalled(main_tree)]
     assert (events, hub.labels, hub.comments) == (
         [("usage", None), ("bail", "needs-user")], [("add", "4242", "bailed"), ("remove", "4242", "pr-ready")],
-        [("4242", launching.github.published("needs-user: the conductor stopped without a verdict.\n\n> all done"))])
+        [("4242", "needs-user: the conductor stopped without a verdict.\n\n> all done")])
 
 
 def assistant_record(message_id, **session):
