@@ -8,3 +8,4 @@
 - test-only | Duplicated Code: Extract Function — the two `go test ./a && go test ./b` tests in `test_codebase_health_process.py` repeat the module writing, commit and run lines; extract a helper
 - test-only | Long Parameter List: Introduce Parameter Object — the parametrized default-value test takes 5 parameters, four of them pytest fixtures
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/test_codebase_health_process.py` is 984 lines
+taken | Large Module: Extract Class — move the Go measurement (`go_code`, `go_test_count`, `go_function_count`, `go_dependencies`, `go_entered`, `go_fast_run_figures`, `go_build_bytes`) out of `skills/tdd/scripts/veri/codebase_health.py`, now 404 lines, into a Go module of its own
