@@ -360,3 +360,74 @@ def test_6717_the_files_a_stopped_measurement_of_another_conductor_left_are_remo
     assert (later.returncode, first_still_running) == (0, False), later.stderr
     assert (git(wt, "status", "--porcelain"), (wt / "notes.txt").read_text()) == (
         before, "untracked before the measurement\n"), later.stderr
+
+
+@pytest.mark.process("git, two measure-health.sh calls, their detached measurements and fast commands, the first caller killed")
+@pytest.mark.parametrize("stopped_at", [None, 600], ids=["ended by itself", "stopped at 600 seconds"])
+def test_6717_the_files_a_measurement_that_ended_unwaited_left_are_removed_by_the_next_call(tmp_path, stopped_at):
+    clock, first_ran = tmp_path / "now", tmp_path / "first-ran"
+    fast_pid, release = tmp_path / "fast.pid", tmp_path / "release"
+    clock.write_text("")
+    (tmp_path / "clock").mkdir()
+    (tmp_path / "clock" / "sitecustomize.py").write_text(STOPPED_CLOCK % str(clock))
+    wt = new_repo(tmp_path / "run-tree")
+    (wt / "app.py").write_text("x = 1\n")
+    (wt / ".gitignore").write_text(".tdd/\n")
+    (wt / "CLAUDE.md").write_text(
+        "veri: fast tests: `if mkdir '%s' 2>/dev/null; then echo left > left-by-the-first.txt; echo $$ > '%s'; "
+        "while [ ! -e '%s' ]; do sleep 0.1; done; "
+        "else touch '%s'; fi`\n"
+        % (first_ran, fast_pid, release, tmp_path / "second-ran"))
+    commit_all(wt, "tree")
+    (wt / "notes.txt").write_text("untracked before the measurement\n")
+    (wt / ".tdd").mkdir()
+    (wt / ".tdd" / "conductor.pid").write_text("111\nfirst\n")
+    wait_record = wt / ".tdd" / "issue-12-measure-health-wait"
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    env = dict(os.environ, PYTHONPATH=str(tmp_path / "clock"), VERI_HOME=str(tmp_path / "veri-home"),
+               VERI_POLL="0.05", VERI_STOP_KILL_GRACE="0.2")
+    before = git(wt, "status", "--porcelain")
+
+    with open(tmp_path / "caller.log", "w") as log:
+        caller = subprocess.Popen([str(SCRIPT), "12"], cwd=tmp_path, env=env, stdin=subprocess.DEVNULL,
+                                  stdout=log, stderr=log, start_new_session=True)
+    measurement = None
+    try:
+        deadline = time.monotonic() + 30
+        while (number_written(fast_pid) is None or not wait_record.exists()) and time.monotonic() < deadline:
+            time.sleep(0.05)
+        fast = number_written(fast_pid)
+        assert fast is not None, (tmp_path / "caller.log").read_text()
+        measurement = os.getpgid(fast)
+        assert wait_record.exists(), (tmp_path / "caller.log").read_text()
+        time.sleep(1)
+        os.killpg(caller.pid, signal.SIGKILL)
+        caller.wait()
+        if stopped_at is None:
+            release.touch()
+        else:
+            recorded = (wt / ".tdd" / "issue-12-codebase-health.pid").read_text().splitlines()[1]
+            started = calendar.timegm(time.strptime(recorded.strip(), "%a %b %d %H:%M:%S %Y"))
+            (tmp_path / "now.tmp").write_text(str(started + stopped_at))
+            os.replace(tmp_path / "now.tmp", clock)
+        deadline = time.monotonic() + 10
+        while (running(measurement) or running(fast)) and time.monotonic() < deadline:
+            time.sleep(0.05)
+        assert (running(measurement), running(fast)) == (False, False)
+        assert (wt / "left-by-the-first.txt").exists()
+        clock.write_text("")
+        (wt / ".tdd" / "conductor.pid").write_text("222\nresumed\n")
+
+        later = subprocess.run([str(SCRIPT), "12"], cwd=tmp_path, env=env, stdin=subprocess.DEVNULL,
+                               capture_output=True, text=True, timeout=60)
+    finally:
+        for group in (caller.pid, measurement):
+            if group is not None:
+                with contextlib.suppress(ProcessLookupError):
+                    os.killpg(group, signal.SIGKILL)
+        caller.wait()
+
+    assert (later.returncode, (tmp_path / "second-ran").exists()) == (0, True), later.stderr
+    assert (git(wt, "status", "--porcelain"), (wt / "notes.txt").read_text()) == (
+        before, "untracked before the measurement\n"), later.stderr
