@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from repo_builder import commit_all, new_repo
+from repo_builder import commit_all, git, new_repo
 
 SCRIPT = Path(__file__).resolve().parents[2] / "measure-health.sh"
 DRIVEN_CLOCK = """import time
@@ -172,3 +172,26 @@ def test_6717_a_measurement_nobody_waits_on_is_still_running_and_unsignalled_599
                 with contextlib.suppress(ProcessLookupError):
                     os.killpg(group, signal.SIGKILL)
         caller.wait()
+
+
+@pytest.mark.process("git, measure-health.sh, its detached measurement and that measurement's fast command")
+def test_6717_a_file_the_fast_command_leaves_untracked_does_not_change_the_worktrees_git_status(tmp_path):
+    ran = tmp_path / "ran"
+    wt = new_repo(tmp_path / "run-tree")
+    (wt / "app.py").write_text("x = 1\n")
+    (wt / ".gitignore").write_text(".tdd/\n")
+    (wt / "CLAUDE.md").write_text("veri: fast tests: `echo left > left-by-the-measurement.txt; touch '%s'`\n" % ran)
+    commit_all(wt, "tree")
+    (wt / "notes.txt").write_text("untracked before the measurement\n")
+    (wt / ".tdd").mkdir()
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    env = dict(os.environ, VERI_HOME=str(tmp_path / "veri-home"), VERI_POLL="0.05")
+    before = git(wt, "status", "--porcelain")
+
+    measured = subprocess.run([str(SCRIPT), "12"], cwd=tmp_path, env=env, stdin=subprocess.DEVNULL,
+                              capture_output=True, text=True, timeout=60)
+
+    assert (measured.returncode, ran.exists()) == (0, True), measured.stderr
+    assert (git(wt, "status", "--porcelain"), (wt / "notes.txt").read_text()) == (
+        before, "untracked before the measurement\n"), measured.stderr

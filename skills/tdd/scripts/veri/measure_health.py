@@ -101,6 +101,10 @@ def old_one_ended(detach, name, wt):
             or not pid_file.start_matches(recorded, pid))
 
 
+def untracked(wt):
+    return fused.run_script("git", "ls-files", "-z", "--others", "--exclude-standard", cwd=wt)[1].split("\0")
+
+
 def run(n):
     settled = fused.read_settled(run_start.preflight_file(n))
     wt = settled["worktree"]
@@ -114,19 +118,23 @@ def run(n):
     if os.path.exists(record):
         with open(record) as f:
             left = f.read()
-    if fused.load_wait(wt, n, NAME) is None:
+    waiting = fused.load_wait(wt, n, NAME)
+    if waiting is None:
         if left is not None and not old_one_ended(detach, name, wt):
             with open(record, "w") as f:
                 f.write(left)
             sys.stderr.write(STDERR_PREFIX + "the measurement another conductor started could not be stopped\n")
             return 0
+        before = untracked(wt)
         with contextlib.redirect_stderr(io.StringIO()):
             started = fused.call(detach, "start", name, fused.script(MEASUREMENT), cwd=wt,
                                  env=tunables.with_values(VERI_DETACH_LIMIT=total_seconds))[0]
         if started != 0:
             sys.stderr.write(STDERR_PREFIX + "the measurement could not be started\n")
             return 0
-        fused.save_wait(wt, n, NAME, name, {})
+        fused.save_wait(wt, n, NAME, name, {"untracked": before})
+    else:
+        before = waiting[1]["untracked"]
     waited, code, _ = fused.call(detach, "wait", name, "--total", total_seconds, cwd=wt, err=".tdd/%s.wait.err" % name)
     fused.wait_over(waited, name, record)
     if waited == 2:
@@ -135,6 +143,8 @@ def run(n):
         sys.stderr.write(STDERR_PREFIX + "%s exited %s\n" % (MEASUREMENT, code.strip()))
     if waited == 0:
         record_figures(n, settled, name)
+    for left_behind in set(untracked(wt)) - set(before):
+        os.remove(os.path.join(wt, left_behind))
     return 0
 
 
