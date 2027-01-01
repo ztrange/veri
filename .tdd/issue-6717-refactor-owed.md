@@ -29,3 +29,4 @@ taken | Long Function: Extract Function — `main` in `skills/tdd/scripts/veri/d
 applied | 50c1f1b1dd559d7005b7932dc0fa8c104511b411 | 3	refactor: move detach-command start mode into _start (#6717)
 taken | Long Function: Extract Function — `run` in `skills/tdd/scripts/veri/measure_health.py` is 31 lines; move the start of a new measurement (stopping the old one, `start`, `save_wait`) into its own function
 applied | 827219fcd21d5676649e5b30f6aa11b05676a126 | 3	refactor: move the start of a new measurement into start_measurement (#6717)
+taken | Magic Literal: Replace Magic Literal — the mode name `"wait"` is written out 4 times in `skills/tdd/scripts/veri/detach_command.py`; name it once
