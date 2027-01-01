@@ -414,3 +414,13 @@ def test_a_run_directory_inside_a_worktree_redacts_its_main_trees_path_to_repo_t
     run = main / ".tdd" / "wt" / "7"
 
     assert redaction.redact_local("see %s/docs/a.md" % main, str(run)) == "see <repo>/docs/a.md"
+
+
+def test_redact_local_replaces_a_listed_variables_value_on_every_line_the_first_included_6750(monkeypatch, tmp_path):
+    redaction = importlib.import_module("veri.redaction")
+    monkeypatch.setenv("VERI_REDACT_VARS", "FAKE_SECRET")
+    monkeypatch.setenv("FAKE_SECRET", "not-a-real-secret")
+
+    said = redaction.redact_local("a not-a-real-secret\nb\nc not-a-real-secret", str(tmp_path))
+
+    assert said == "a [redacted]\nb\nc [redacted]"
