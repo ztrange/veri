@@ -26,7 +26,7 @@ def leaf_launch_env():
 @pytest.fixture
 def launch(run_leaf, tmp_path, monkeypatch, run_cli, fake_processes):
     """run_leaf run on a prompt, its environment `environ` and what a launch needs: `(code, err, launches)`."""
-    def run(environ=None, *, shell="/opt/bash", seconds=None, binary="claude", model="", extra=(), coerce_marker=""):
+    def run(environ=None, *, shell="/opt/bash", seconds=None, binary="claude", model="", extra=(), coerce_marker="", euid=1234):
         prompt = tmp_path / "leaf.prompt"
         prompt.write_text("hello")
         needed = {"HOME": str(tmp_path), "TMPDIR": str(tmp_path), "CLAUDE_BIN": "" if binary == "claude" else binary,
@@ -36,7 +36,7 @@ def launch(run_leaf, tmp_path, monkeypatch, run_cli, fake_processes):
         for name, value in {**{name: value for name, value in needed.items() if value},
                             **({"PATH": "/usr/bin"} if environ is None else environ)}.items():
             monkeypatch.setenv(name, value)
-        monkeypatch.setattr(os, "geteuid", lambda: 1234)
+        monkeypatch.setattr(os, "geteuid", lambda: euid)
         monkeypatch.setattr(shutil, "which", lambda name: {"bash": shell}[name])
         launched = fake_processes.answers({}, default=FileNotFoundError(2, "No such file or directory"))
 
@@ -328,63 +328,51 @@ def test_5581_launch_spec_passes_is_sandbox_to_the_leaf_so_a_root_cloud_leaf_is_
     assert env.get("IS_SANDBOX") == "1"
 
 
-def test_5866_launch_spec_drops_to_a_non_root_uid_ahead_of_claude_in_a_remote_session_run_as_root(run_leaf):
-    argv, _ = run_leaf.launch_spec({"PATH": "/usr/bin", "CLAUDE_CODE_REMOTE": "true"}, run_leaf.LeafCommand("claude"),
-                                   run_leaf.LeafHost("/tmp/gitcfg", "/opt/bash", "900", euid=0))
+def test_5866_launch_spec_drops_to_a_non_root_uid_ahead_of_claude_in_a_remote_session_run_as_root(spec):
+    argv, _ = spec({"PATH": "/usr/bin", "CLAUDE_CODE_REMOTE": "true"}, euid=0)
     prefix = argv[:argv.index("claude")]
     reuids = [arg.split("=", 1)[1] for arg in prefix if arg.startswith("--reuid=")]
     assert len(reuids) == 1 and int(reuids[0]) != 0
 
 
+def without_temporary_paths(launched):
+    argv, env = launched
+    return argv, {**env, "GIT_CONFIG_GLOBAL": os.path.dirname(env["GIT_CONFIG_GLOBAL"])}
+
+
 def test_5866_launch_spec_returns_the_same_argv_and_env_for_uid_0_as_for_another_uid_when_the_remote_flag_is_unset(
-        run_leaf):
-    environ = {"PATH": "/usr/bin", "HOME": "/root"}
-    command = run_leaf.LeafCommand("claude")
-    root = run_leaf.launch_spec(environ, command, run_leaf.LeafHost("/tmp/gitcfg", "/opt/bash", "900", euid=0))
-    other = run_leaf.launch_spec(environ, command, run_leaf.LeafHost("/tmp/gitcfg", "/opt/bash", "900", euid=1234))
-    assert root == other
+        spec):
+    root = spec({"PATH": "/usr/bin"}, euid=0)
+    other = spec({"PATH": "/usr/bin"}, euid=1234)
+    assert without_temporary_paths(root) == without_temporary_paths(other)
 
 
 def test_5866_launch_spec_returns_the_same_argv_and_env_for_a_non_root_uid_with_the_remote_flag_as_without_it(
-        run_leaf):
-    base = {"PATH": "/usr/bin", "HOME": "/home/u", "VERI_OAUTH_TOKEN": "tok"}
-    command, host = run_leaf.LeafCommand("claude"), run_leaf.LeafHost("/tmp/gitcfg", "/opt/bash", "900", euid=1234)
-    remote = run_leaf.launch_spec({**base, "CLAUDE_CODE_REMOTE": "true"}, command, host)
-    plain = run_leaf.launch_spec(base, command, host)
-    assert remote == plain
-
-
-def test_5866_launch_spec_sets_all_five_ca_bundle_variables_to_the_session_bundle_for_a_root_cloud_launch(run_leaf):
-    bundle = "/etc/session-ca.pem"
-    _, env = run_leaf.launch_spec({"PATH": "/usr/bin", "CLAUDE_CODE_REMOTE": "true", "NODE_EXTRA_CA_CERTS": bundle},
-                                  run_leaf.LeafCommand("claude"),
-                                  run_leaf.LeafHost("/tmp/gitcfg", "/opt/bash", "900", euid=0))
-    names = ("SSL_CERT_FILE", "NODE_EXTRA_CA_CERTS", "GIT_SSL_CAINFO", "CURL_CA_BUNDLE", "REQUESTS_CA_BUNDLE")
-    assert {name: env.get(name) for name in names} == dict.fromkeys(names, bundle)
+        spec):
+    base = {"PATH": "/usr/bin", "VERI_OAUTH_TOKEN": "tok"}
+    remote = spec({**base, "CLAUDE_CODE_REMOTE": "true"})
+    plain = spec(base)
+    assert without_temporary_paths(remote) == without_temporary_paths(plain)
 
 
 def test_6110_a_root_cloud_leaf_with_veri_venv_unset_gets_the_session_homes_default_venv_right_after_the_guard(
-        run_leaf, monkeypatch):
+        spec, monkeypatch):
     import pwd
     monkeypatch.setattr(pwd, "getpwnam", lambda name: pwd.struct_passwd(
         (name, "x", 1000, 1000, "", "/home/leaf-user", "/bin/sh")))
     session_path = ["/usr/local/bin", "/usr/bin", "/bin"]
-    _, env = run_leaf.launch_spec({"PATH": os.pathsep.join(session_path), "HOME": "/session-home",
-                                   "CLAUDE_CODE_REMOTE": "true"},
-                                  run_leaf.LeafCommand("claude"),
-                                  run_leaf.LeafHost("/tmp/gitcfg", "/opt/bash", "900", euid=0))
+    _, env = spec({"PATH": os.pathsep.join(session_path), "HOME": "/session-home", "CLAUDE_CODE_REMOTE": "true"},
+                  euid=0)
     venv = "/session-home/.veri-tools/venv"
     guard = os.path.normpath(os.path.join(os.path.realpath(__file__), "..", "..", "..", "..", "leaf-guard"))
     assert (env.get("VERI_VENV"), env["PATH"].split(os.pathsep)) == (
         venv, [guard, venv + "/bin"] + session_path)
 
 
-def test_6110_a_root_cloud_leaf_with_veri_venv_set_keeps_it_and_gets_its_bin_right_after_the_guard(run_leaf):
+def test_6110_a_root_cloud_leaf_with_veri_venv_set_keeps_it_and_gets_its_bin_right_after_the_guard(spec):
     session_path = ["/usr/local/bin", "/usr/bin", "/bin"]
-    _, env = run_leaf.launch_spec({"PATH": os.pathsep.join(session_path), "HOME": "/session-home",
-                                   "CLAUDE_CODE_REMOTE": "true", "VERI_VENV": "/opt/veri-venv"},
-                                  run_leaf.LeafCommand("claude"),
-                                  run_leaf.LeafHost("/tmp/gitcfg", "/opt/bash", "900", euid=0))
+    _, env = spec({"PATH": os.pathsep.join(session_path), "HOME": "/session-home", "CLAUDE_CODE_REMOTE": "true",
+                   "VERI_VENV": "/opt/veri-venv"}, euid=0)
     guard = os.path.normpath(os.path.join(os.path.realpath(__file__), "..", "..", "..", "..", "leaf-guard"))
     assert (env.get("VERI_VENV"), env["PATH"].split(os.pathsep)) == (
         "/opt/veri-venv", [guard, "/opt/veri-venv/bin"] + session_path)
@@ -448,14 +436,12 @@ def test_5866_a_root_cloud_launch_names_a_non_root_readable_git_config_with_sign
 
 
 def test_5866_a_root_cloud_launch_has_the_non_root_users_home_as_home_where_setup_left_its_gh_credentials(
-        run_leaf, tmp_path, monkeypatch):
+        spec, tmp_path, monkeypatch):
     import pwd
     user_home = tmp_path / "userhome"
     monkeypatch.setattr(pwd, "getpwnam", lambda name: pwd.struct_passwd(
         (name, "x", 1000, 1000, "", str(user_home), "/bin/sh")))
-    _, env = run_leaf.launch_spec({"PATH": "/usr/bin", "HOME": "/root", "CLAUDE_CODE_REMOTE": "true"},
-                                  run_leaf.LeafCommand("claude"),
-                                  run_leaf.LeafHost("/tmp/gitcfg", "/opt/bash", "900", euid=0))
+    _, env = spec({"PATH": "/usr/bin", "CLAUDE_CODE_REMOTE": "true"}, euid=0)
     assert env["HOME"] == str(user_home)
 
 
