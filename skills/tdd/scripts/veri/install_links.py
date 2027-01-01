@@ -4,6 +4,8 @@ import os
 import subprocess
 import sys
 
+import run_dir
+
 LINKED = ("vdev", "vfile", "vgroom", "vhandoff", "vplan", "vpm")
 RETIRED = ("vcoord", "vready", "vreport", "vstatus", "vstop")
 SKILLS = os.path.realpath(os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", ".."))
@@ -34,7 +36,7 @@ def main(argv):
         print("install-links: not a git repository: " + root, file=sys.stderr)
         return 2
     common = done.stdout.strip()
-    target = os.path.join(os.path.dirname(common), ".claude", "skills")
+    target = os.path.join(run_dir.main_tree(root), ".claude", "skills")
     os.makedirs(os.path.dirname(target), exist_ok=True)
     os.makedirs(target, exist_ok=True)
     veri_skills = _veri_skills()

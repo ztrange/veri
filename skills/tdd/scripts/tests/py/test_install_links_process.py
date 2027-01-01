@@ -7,6 +7,8 @@ from pathlib import Path
 import pytest
 from veri.install_links import LINKED as _LINKED
 
+from test_run_dir_process import separate_git_dir, submodule
+
 SCRIPTS = Path(__file__).resolve().parents[2]
 ROOT = SCRIPTS.parents[2]
 LINKED = list(_LINKED)
@@ -492,3 +494,24 @@ def test_install_links_sh_links_vpm_into_a_project_beside_the_other_linked_skill
     skills = project / ".claude" / "skills"
     target = os.readlink(skills / "vpm") if (skills / "vpm").is_symlink() else None
     assert (done.returncode, target) == (0, str(clone / "skills" / "vpm"))
+
+
+@pytest.mark.process("git submodule add or clone --separate-git-dir, then install-links.sh run against that checkout")
+@pytest.mark.tree_audit("copies the scripts lib and veri directories into a scratch clone")
+@pytest.mark.parametrize("make_checkout", [submodule, separate_git_dir], ids=["submodule", "separate-git-dir"])
+def test_install_links_sh_links_into_a_checkout_whose_git_folder_is_elsewhere_and_writes_no_claude_beside_it_6698(
+        tmp_path, make_checkout):
+    tmp_path = tmp_path.resolve()
+    clone, shim = _clone(tmp_path)
+    checkout = make_checkout(tmp_path)
+    done = subprocess.run(["/bin/sh", str(shim), str(checkout)], stdin=subprocess.DEVNULL,
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    skills = checkout / ".claude" / "skills"
+    targets = {n: os.readlink(skills / n) for n in LINKED if (skills / n).is_symlink()}
+    common = subprocess.run(["git", "-C", str(checkout), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                            stdout=subprocess.PIPE, text=True, check=True).stdout.strip()
+    exclude = Path(common) / "info" / "exclude"
+    lines = exclude.read_text().splitlines() if exclude.exists() else []
+    listed = {n: lines.count("/.claude/skills/" + n) for n in LINKED}
+    assert (done.returncode, targets, sorted(tmp_path.rglob(".claude")), listed) == (
+        0, {n: str(clone / "skills" / n) for n in LINKED}, [checkout / ".claude"], {n: 1 for n in LINKED})
