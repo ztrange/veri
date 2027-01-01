@@ -192,16 +192,19 @@ def test_open_tool_call_raises_type_error_for_a_progress_record_whose_parent_too
         importlib.import_module("veri.leaf_signs").open_tool_call(text, str)
 
 
+def waiter_start_time(fake_processes, pid=None, callers=(1, "", "")):
+    key = "ps -o lstart= -p" if pid is None else f"ps -o lstart= -p {pid}"
+    fake_processes.answers({key: [(0, "started\n", ""), callers]}, exact=pid is not None)
+
+
 @pytest.mark.parametrize("first_line", ["4343", " \t4343\t "], ids=["bare_pid", "spaces_and_tabs_around_pid"])
-def test_lock_waited_is_true_for_a_marker_naming_a_living_waiter_and_its_start_time(monkeypatch, tmp_path, first_line):
+def test_lock_waited_is_true_for_a_marker_naming_a_living_waiter_and_its_start_time(fake_processes, monkeypatch, tmp_path, first_line):
     def kill(pid, _sig):
         if pid != 4343:
             raise ProcessLookupError(pid)
 
-    pid_file = importlib.import_module("pid_file")
     monkeypatch.setattr(os, "kill", kill)
-    monkeypatch.setattr(pid_file, "ps_field", lambda _field, pid: "started" if pid == 4343 else None)
-    monkeypatch.setattr(pid_file, "caller_start", lambda _pid: None)
+    waiter_start_time(fake_processes, pid=4343)
     marker = tmp_path / "wait"
     marker.write_text(f"{first_line}\nstarted\n")
 
@@ -210,11 +213,9 @@ def test_lock_waited_is_true_for_a_marker_naming_a_living_waiter_and_its_start_t
 
 @pytest.mark.parametrize("rest", [b"other\n", b"", b" \t\n", b"\xff\n"],
                          ids=["another_start_time", "missing", "blank", "not_utf8"])
-def test_lock_waited_is_false_for_a_living_waiter_whose_second_line_is_not_its_start_time(monkeypatch, tmp_path, rest):
-    pid_file = importlib.import_module("pid_file")
+def test_lock_waited_is_false_for_a_living_waiter_whose_second_line_is_not_its_start_time(fake_processes, monkeypatch, tmp_path, rest):
     monkeypatch.setattr(os, "kill", lambda _pid, _sig: None)
-    monkeypatch.setattr(pid_file, "ps_field", lambda _field, _pid: "started")
-    monkeypatch.setattr(pid_file, "caller_start", lambda _pid: None)
+    waiter_start_time(fake_processes)
     marker = tmp_path / "wait"
     marker.write_bytes(b"4343\n" + rest)
 
@@ -223,28 +224,24 @@ def test_lock_waited_is_false_for_a_living_waiter_whose_second_line_is_not_its_s
 
 @pytest.mark.parametrize("pid, error", [("4343", ProcessLookupError), ("9" * 30, OverflowError)],
                          ids=["no_process", "pid_too_large"])
-def test_lock_waited_is_false_when_kill_0_finds_no_process_though_the_start_time_would_match(monkeypatch, tmp_path, pid, error):
+def test_lock_waited_is_false_when_kill_0_finds_no_process_though_the_start_time_would_match(fake_processes, monkeypatch, tmp_path, pid, error):
     def kill(_pid, _sig):
         raise error
 
-    pid_file = importlib.import_module("pid_file")
     monkeypatch.setattr(os, "kill", kill)
-    monkeypatch.setattr(pid_file, "ps_field", lambda _field, _pid: "started")
-    monkeypatch.setattr(pid_file, "caller_start", lambda _pid: None)
+    waiter_start_time(fake_processes)
     marker = tmp_path / "wait"
     marker.write_text(f"{pid}\nstarted\n")
 
     assert importlib.import_module("veri.leaf_signs").lock_waited(str(marker)) is False
 
 
-def test_lock_waited_is_true_when_kill_0_is_refused_permission_and_the_start_time_matches(monkeypatch, tmp_path):
+def test_lock_waited_is_true_when_kill_0_is_refused_permission_and_the_start_time_matches(fake_processes, monkeypatch, tmp_path):
     def kill(_pid, _sig):
         raise PermissionError
 
-    pid_file = importlib.import_module("pid_file")
     monkeypatch.setattr(os, "kill", kill)
-    monkeypatch.setattr(pid_file, "ps_field", lambda _field, _pid: "started")
-    monkeypatch.setattr(pid_file, "caller_start", lambda _pid: None)
+    waiter_start_time(fake_processes)
     marker = tmp_path / "wait"
     marker.write_text("4343\nstarted\n")
 
@@ -253,22 +250,18 @@ def test_lock_waited_is_true_when_kill_0_is_refused_permission_and_the_start_tim
 
 @pytest.mark.parametrize("first_line", ["word", "0", "-1", "4343\r", ""],
                          ids=["word", "zero", "negative", "carriage_return", "empty"])
-def test_lock_waited_is_false_for_a_first_line_that_is_no_pid_though_the_start_time_would_match(monkeypatch, tmp_path, first_line):
-    pid_file = importlib.import_module("pid_file")
+def test_lock_waited_is_false_for_a_first_line_that_is_no_pid_though_the_start_time_would_match(fake_processes, monkeypatch, tmp_path, first_line):
     monkeypatch.setattr(os, "kill", lambda _pid, _sig: None)
-    monkeypatch.setattr(pid_file, "ps_field", lambda _field, _pid: "started")
-    monkeypatch.setattr(pid_file, "caller_start", lambda _pid: None)
+    waiter_start_time(fake_processes)
     marker = tmp_path / "wait"
     marker.write_bytes(f"{first_line}\nstarted\n".encode())
 
     assert importlib.import_module("veri.leaf_signs").lock_waited(str(marker)) is False
 
 
-def test_lock_waited_is_false_for_a_first_line_of_non_ascii_digits_though_the_start_time_would_match(monkeypatch, tmp_path):
-    pid_file = importlib.import_module("pid_file")
+def test_lock_waited_is_false_for_a_first_line_of_non_ascii_digits_though_the_start_time_would_match(fake_processes, monkeypatch, tmp_path):
     monkeypatch.setattr(os, "kill", lambda _pid, _sig: None)
-    monkeypatch.setattr(pid_file, "ps_field", lambda _field, _pid: "started")
-    monkeypatch.setattr(pid_file, "caller_start", lambda _pid: None)
+    waiter_start_time(fake_processes)
     marker = tmp_path / "wait"
     marker.write_bytes("\u0664\u0663\u0664\u0663\nstarted\n".encode("utf-8"))
 
@@ -299,33 +292,27 @@ def test_lock_waited_is_false_for_a_marker_that_cannot_be_read(tmp_path, name):
 
 @pytest.mark.parametrize("rest", [" \tstarted\t \n", "started\nmore\n", "started\n\n\n"],
                          ids=["spaces_and_tabs_around_start_time", "more_lines", "blank_lines"])
-def test_lock_waited_is_true_for_a_padded_start_time_or_one_that_more_lines_follow(monkeypatch, tmp_path, rest):
-    pid_file = importlib.import_module("pid_file")
+def test_lock_waited_is_true_for_a_padded_start_time_or_one_that_more_lines_follow(fake_processes, monkeypatch, tmp_path, rest):
     monkeypatch.setattr(os, "kill", lambda _pid, _sig: None)
-    monkeypatch.setattr(pid_file, "ps_field", lambda _field, _pid: "started")
-    monkeypatch.setattr(pid_file, "caller_start", lambda _pid: None)
+    waiter_start_time(fake_processes)
     marker = tmp_path / "wait"
     marker.write_text(f"4343\n{rest}")
 
     assert importlib.import_module("veri.leaf_signs").lock_waited(str(marker)) is True
 
 
-def test_lock_waited_is_true_for_a_start_time_with_non_ascii_whitespace_around_it(monkeypatch, tmp_path):
-    pid_file = importlib.import_module("pid_file")
+def test_lock_waited_is_true_for_a_start_time_with_non_ascii_whitespace_around_it(fake_processes, monkeypatch, tmp_path):
     monkeypatch.setattr(os, "kill", lambda _pid, _sig: None)
-    monkeypatch.setattr(pid_file, "ps_field", lambda _field, _pid: "started")
-    monkeypatch.setattr(pid_file, "caller_start", lambda _pid: None)
+    waiter_start_time(fake_processes)
     marker = tmp_path / "wait"
     marker.write_bytes("4343\n\u00a0started\u3000\n".encode("utf-8"))
 
     assert importlib.import_module("veri.leaf_signs").lock_waited(str(marker)) is True
 
 
-def test_lock_waited_is_true_for_a_waiter_whose_marker_has_a_line_that_is_not_utf8_after_its_start_time(monkeypatch, tmp_path):
-    pid_file = importlib.import_module("pid_file")
+def test_lock_waited_is_true_for_a_waiter_whose_marker_has_a_line_that_is_not_utf8_after_its_start_time(fake_processes, monkeypatch, tmp_path):
     monkeypatch.setattr(os, "kill", lambda _pid, _sig: None)
-    monkeypatch.setattr(pid_file, "ps_field", lambda _field, _pid: "started")
-    monkeypatch.setattr(pid_file, "caller_start", lambda _pid: None)
+    waiter_start_time(fake_processes)
     marker = tmp_path / "wait"
     marker.write_bytes(b"4343\nstarted\n\xff\n")
 
@@ -335,11 +322,9 @@ def test_lock_waited_is_true_for_a_waiter_whose_marker_has_a_line_that_is_not_ut
 @pytest.mark.parametrize("second_line, waited", [("started\rmore", False), ("\rstarted", True),
                                                  ("started\fmore", False), ("\fstarted", True)],
                          ids=["cr_then_text", "cr_first", "ff_then_text", "ff_first"])
-def test_lock_waited_takes_all_of_the_second_line_up_to_a_newline_as_the_start_time(monkeypatch, tmp_path, second_line, waited):
-    pid_file = importlib.import_module("pid_file")
+def test_lock_waited_takes_all_of_the_second_line_up_to_a_newline_as_the_start_time(fake_processes, monkeypatch, tmp_path, second_line, waited):
     monkeypatch.setattr(os, "kill", lambda _pid, _sig: None)
-    monkeypatch.setattr(pid_file, "ps_field", lambda _field, _pid: "started")
-    monkeypatch.setattr(pid_file, "caller_start", lambda _pid: None)
+    waiter_start_time(fake_processes)
     marker = tmp_path / "wait"
     marker.write_bytes(f"4343\n{second_line}\n".encode())
 
@@ -511,12 +496,10 @@ def test_open_tool_call_reads_a_last_log_line_that_has_no_final_newline():
     assert importlib.import_module("veri.leaf_signs").open_tool_call(text, str) == "Read (0s)"
 
 
-def test_lock_waited_probes_the_pid_with_signal_0_and_no_other(monkeypatch, tmp_path):
+def test_lock_waited_probes_the_pid_with_signal_0_and_no_other(fake_processes, monkeypatch, tmp_path):
     probes = set()
-    pid_file = importlib.import_module("pid_file")
     monkeypatch.setattr(os, "kill", lambda pid, sig: probes.add((pid, sig)))
-    monkeypatch.setattr(pid_file, "ps_field", lambda _field, _pid: "started")
-    monkeypatch.setattr(pid_file, "caller_start", lambda _pid: None)
+    waiter_start_time(fake_processes)
     marker = tmp_path / "wait"
     marker.write_text("4343\nstarted\n")
 
@@ -527,15 +510,13 @@ def test_lock_waited_probes_the_pid_with_signal_0_and_no_other(monkeypatch, tmp_
 
 @pytest.mark.parametrize("content, waiter", [("1\nstarted\n", 1), ("007\nstarted\n", 7), ("4343\nstarted", 4343)],
                          ids=["pid_1", "leading_zeros", "no_final_newline"])
-def test_lock_waited_is_true_for_the_lowest_pid_a_zero_led_pid_and_an_unended_start_time(monkeypatch, tmp_path, content, waiter):
+def test_lock_waited_is_true_for_the_lowest_pid_a_zero_led_pid_and_an_unended_start_time(fake_processes, monkeypatch, tmp_path, content, waiter):
     def kill(pid, _sig):
         if pid != waiter:
             raise ProcessLookupError(pid)
 
-    pid_file = importlib.import_module("pid_file")
     monkeypatch.setattr(os, "kill", kill)
-    monkeypatch.setattr(pid_file, "ps_field", lambda _field, pid: "started" if pid == waiter else None)
-    monkeypatch.setattr(pid_file, "caller_start", lambda _pid: None)
+    waiter_start_time(fake_processes, pid=waiter)
     marker = tmp_path / "wait"
     marker.write_text(content)
 
@@ -545,23 +526,23 @@ def test_lock_waited_is_true_for_the_lowest_pid_a_zero_led_pid_and_an_unended_st
 @pytest.mark.parametrize("content", [b"4343", b"4343\xff\nstarted\n", b"4343\n \t\n"],
                          ids=["pid_alone_without_a_newline", "non_utf8_byte_beside_the_pid", "blank_start_time"])
 def test_lock_waited_is_false_for_a_marker_without_a_clean_pid_and_start_time_that_would_else_be_accepted(
-        monkeypatch, tmp_path, content):
+        fake_processes, monkeypatch, tmp_path, content):
     leaf_signs = importlib.import_module("veri.leaf_signs")
     monkeypatch.setattr(os, "kill", lambda _pid, _sig: None)
-    monkeypatch.setattr(leaf_signs, "same_start", lambda _started, _pid: True)
+    waiter_start_time(fake_processes, callers=(0, "\n", ""))
     marker = tmp_path / "wait"
     marker.write_bytes(content)
 
     assert leaf_signs.lock_waited(str(marker)) is False
 
 
-def test_lock_waited_is_false_when_the_probe_raises_an_os_error_other_than_permission_error(monkeypatch, tmp_path):
+def test_lock_waited_is_false_when_the_probe_raises_an_os_error_other_than_permission_error(fake_processes, monkeypatch, tmp_path):
     def kill(_pid, _sig):
         raise OSError(errno.EINVAL, "invalid argument")
 
     leaf_signs = importlib.import_module("veri.leaf_signs")
     monkeypatch.setattr(os, "kill", kill)
-    monkeypatch.setattr(leaf_signs, "same_start", lambda _started, _pid: True)
+    waiter_start_time(fake_processes)
     marker = tmp_path / "wait"
     marker.write_text("4343\nstarted\n")
 
