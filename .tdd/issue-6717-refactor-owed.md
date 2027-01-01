@@ -26,3 +26,4 @@
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/test_measure_health_process.py`, move starting the caller, waiting for the fast command's pid and the wait record, and killing the process groups into shared helpers; the new stopped-measurement case repeats all of these
 - test-only | Duplicated Code: Extract Function — in the same file, move the repeated repository and preflight setup (run tree, `app.py`, `CLAUDE.md`, commit, preflight file, `env`) into one fixture builder
 taken | Long Function: Extract Function — `main` in `skills/tdd/scripts/veri/detach_command.py` is 38 lines; move the `start` mode (clearing stale rerun files, starting the command and its limiter) into its own function
+applied | 50c1f1b1dd559d7005b7932dc0fa8c104511b411 | 3	refactor: move detach-command start mode into _start (#6717)
