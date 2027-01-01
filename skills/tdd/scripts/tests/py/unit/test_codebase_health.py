@@ -1658,7 +1658,8 @@ def test_the_fast_run_keeps_the_callers_pythonpath_beside_the_folder_of_the_line
 
     def fast_run(line, **kwargs):
         entries = kwargs["env"]["PYTHONPATH"].split(os.pathsep)
-        plugin = "veri_codebase_health_line_1.py"
+        config = Path(kwargs["env"]["COVERAGE_PROCESS_START"]).read_text()
+        plugin = re.search(r"plugins\s*=\s*(\S+)", config)[1] + ".py"
         seen.append(([entry for entry in entries if entry in callers],
                      sum(os.path.isfile(os.path.join(entry, plugin)) for entry in entries)))
         return 0, "", ""
