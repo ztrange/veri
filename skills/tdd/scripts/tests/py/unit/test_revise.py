@@ -799,6 +799,8 @@ def test_6441_red_half_called_after_a_revised_passes_with_pin_switched_off_stops
     added = RED_REPORT.replace("AGAINST_UNMODIFIED: FAILS", "AGAINST_UNMODIFIED: PASSES")
     code, out, err, fake = revise(fake=Fake(report=added), argv=("12", "red"), missing=("red-half",))
     assert (code, fake.launched()) == (0, ["revise-red-1"]), (out, err)
+    frozen_records = [c[1] for c in fake.calls if c[0] == "tests-frozen.sh" and c[1][:1] == ("record",)]
+    assert frozen_records == []
 
     code, out, err = run_cli(importlib.import_module("veri.red_half"), ["12"], cwd=str(tmp_path))
 
