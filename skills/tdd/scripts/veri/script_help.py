@@ -54,7 +54,7 @@ def main(argv):
     closing = f"Whole entry: script-help.sh {argv[0]} --full"
     short = "\n".join(sentences.values()) + "\n" + closing
     while len(short) >= SHORT_LIMIT and droppable:
-        del sentences[droppable.pop()]
+        del sentences[droppable.pop(0)]
         short = "\n".join(sentences.values()) + "\nExit codes left out. " + closing
     print(entry_text if "--full" in argv or len(entry_text) < len(short) else short)
     if argv[0] == "seam-settle.sh":
