@@ -13,8 +13,10 @@ def script_help():
 def test_main_with_no_argument_exits_2_printing_one_usage_line_on_stderr(run_cli, script_help):
     code, out, err = run_cli(script_help, [])
 
-    assert (code, out, len(err.splitlines())) == (2, "", 1)
-    assert err.startswith("usage: script-help.sh <name>")
+    usage = "usage: script-help.sh <name> [--full]"
+    shim = (pathlib.Path(__file__).resolve().parents[3] / "script-help.sh").read_text()
+    assert (code, out, err) == (2, "", usage + "\n")
+    assert [line for line in shim.splitlines() if line.startswith("# usage:")] == ["# " + usage]
 
 
 def test_main_with_a_name_that_has_no_entry_in_scripts_md_exits_3_printing_nothing_on_stdout(run_cli, script_help):

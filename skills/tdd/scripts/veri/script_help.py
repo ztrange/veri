@@ -4,7 +4,7 @@ import pathlib
 import re
 import sys
 
-USAGE = "usage: script-help.sh <name>"
+USAGE = "usage: script-help.sh <name> [--full]"
 SHORT_LIMIT = 3000
 CODE_SPAN = re.compile(r"`[^`]*`")
 
