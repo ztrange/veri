@@ -220,7 +220,8 @@ def unrecorded(branch, command, bound):
 def file_length(branch):
     """file-length.sh over the range: a finding stops it with exit 1, naming every new file's line, then those of the
     existing files, among those no ⟦file-length⟧ step names, furthest over their limit, up to three less the
-    existing-file steps the ledger holds. Existing files alone, none of them getting a step, are recorded instead."""
+    existing-file steps the ledger holds. Existing files alone, none of them getting a step, are recorded instead; no
+    finding removes a committed record."""
     named_at_most = 3
     where = "file-length"
     call = (fused.script("file-length.sh"), branch.base)
@@ -239,6 +240,17 @@ def file_length(branch):
         record_left_long(branch, existing, unstepped)
     elif code:
         raise fused.Stop(where, fused.shown(*call) + EXIT % code, 2)
+    else:
+        drop_record(branch)
+
+
+def drop_record(branch):
+    where = "file-length"
+    record = ".tdd/issue-%s-file-length" % branch.n
+    if os.path.exists(path(branch.wt, record)):
+        answered(where, "git", "rm", record, cwd=branch.wt)
+        answered(where, "git", "commit", "-m", "chore: no file left over its length limit (#%s)" % branch.n,
+                 "--", record, cwd=branch.wt)
 
 
 def record_left_long(branch, existing, unstepped):

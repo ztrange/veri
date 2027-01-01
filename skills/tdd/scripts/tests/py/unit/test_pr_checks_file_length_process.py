@@ -93,3 +93,43 @@ def test_6767_a_second_call_with_the_same_files_left_long_makes_no_second_commit
     assert code == 0, out + err
     assert repo_builder.git(wt, "rev-parse", "HEAD~1") == first
     assert repo_builder.git(wt, "show", "HEAD:" + RECORD).split(" | ")[:2] == ["src/a.py", "430"]
+
+
+@pytest.mark.process("pr-checks' git calls in a repository built by repo_builder")
+def test_6767_a_pass_that_finds_no_file_left_long_removes_the_committed_record_in_a_commit_of_its_own_and_goes_on(
+        tmp_path, monkeypatch, run_cli):
+    fused = importlib.import_module("veri.fused")
+    pr_checks = importlib.import_module("veri.pr_checks")
+    monkeypatch.setattr(pr_checks, "default_branch", lambda wt: "main")
+    real = fused.run_script
+    wt = repo_builder.new_repo(tmp_path / ".tdd" / "wt" / "12")
+    repo_builder.git(wt, "config", "user.name", "veri")
+    repo_builder.git(wt, "config", "user.email", "veri@example.test")
+    (wt / ".tdd").mkdir()
+    (wt / ".tdd" / "issue-12.md").write_text(test_pr_checks.LEDGER + STEP % "src/a.py")
+    base = repo_builder.commit_all(wt, "plan", **{"notes.txt": "one\n"})
+    repo_builder.git(wt, "update-ref", "refs/remotes/origin/main", base)
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    fake = test_pr_checks.Fake(wt, {("file-length.sh", None): (1, "src/a.py 450 400 reach 400\n")})
+
+    def answer(name, *args, **kw):
+        return (real if os.path.basename(name) == "git" else fake)(name, *args, **kw)
+
+    monkeypatch.setattr(fused, "run_script", answer)
+    code, out, err = run_cli(pr_checks, ["12"], cwd=str(tmp_path))
+    assert code == 0, out + err
+    earlier = repo_builder.git(wt, "rev-parse", "HEAD")
+    assert repo_builder.git(wt, "ls-files", "--", RECORD) == RECORD
+    (wt / "notes.txt").write_text("staged, not the record's\n")
+    repo_builder.git(wt, "add", "notes.txt")
+    fake.calls.clear()
+
+    fake.answers[("file-length.sh", None)] = (0, "")
+    code, out, err = run_cli(pr_checks, ["12"], cwd=str(tmp_path))
+
+    assert (code, out.splitlines()[-1]) == (0, "candidates="), out + err
+    assert "unwired.sh" in fake.names()
+    assert not (wt / RECORD).exists()
+    assert repo_builder.git(wt, "rev-parse", "HEAD~1") == earlier
+    assert repo_builder.git(wt, "show", "--name-status", "--format=", "HEAD") == "D\t" + RECORD
+    assert repo_builder.git(wt, "diff", "--cached", "--name-only") == "notes.txt"
