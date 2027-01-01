@@ -4,6 +4,8 @@ import importlib
 
 import pytest
 
+from gh_login import answer_user
+
 ME = {"author_association": "NONE", "user": {"login": "veri-bot"}}
 OWNER = {"author_association": "OWNER", "user": {"login": "the-owner"}}
 
@@ -14,7 +16,7 @@ def decisions(monkeypatch):
     veri-bot."""
     issue_decisions = importlib.import_module("veri.issue_decisions")
     answer = {"comments": []}
-    monkeypatch.setattr(importlib.import_module("veri.author_trust"), "authenticated_login", lambda: "veri-bot")
+    answer_user(monkeypatch)
     monkeypatch.setattr(issue_decisions.github, "issue_comments", lambda number: answer["comments"])
     return issue_decisions, lambda comments: answer.update(comments=comments)
 

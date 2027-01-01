@@ -5,6 +5,7 @@ import subprocess
 import pytest
 
 from conftest import SCRIPTS
+from gh_login import answer_user
 
 GITIGNORE = SCRIPTS.parents[2] / ".gitignore"
 IGNORED = (".tdd/issue-1-pr-body.md", ".tdd/issue-1-spec.md", ".tdd/issue-1-pairs.md", ".tdd/issue-1-mutations.md",
@@ -30,7 +31,7 @@ def test_6314_the_file_a_push_remembers_its_pointer_comment_in_is_ignored_by_the
     (tmp_path / ".tdd").mkdir()
     monkeypatch.chdir(tmp_path)
     github = importlib.import_module("veri.github")
-    monkeypatch.setattr(importlib.import_module("veri.author_trust"), "authenticated_login", lambda: "veri-bot")
+    answer_user(monkeypatch)
     monkeypatch.setattr(github, "issue_comments", lambda issue: [])
     monkeypatch.setattr(github, "gh_comment_post", lambda issue, body: '{"id": 100}')
 
