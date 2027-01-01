@@ -362,3 +362,64 @@ def test_6766_a_file_length_step_prints_no_line_of_the_test_files_it_compares(tm
     assert launched == ["develop-diff", "verdict-diff"]
     assert "next=draft-pr" in out.splitlines(), out
     assert [line for line in SUITE.splitlines() if line and line in out] == [], out
+
+
+@pytest.mark.process("diff-step's and step-tick's git calls in a repository built by repo_builder, and tick-ledger.sh")
+def test_6766_a_file_length_step_that_renames_a_test_file_counts_its_unchanged_cases_and_not_a_lost_one(
+        tmp_path, monkeypatch, run_cli):
+    fused = importlib.import_module("veri.fused")
+    diff_step = importlib.import_module("veri.diff_step")
+    step_tick = importlib.import_module("veri.step_tick")
+    real = fused.run_script
+    wt = repo_builder.new_repo(tmp_path / ".tdd" / "wt" / "12")
+    repo_builder.git(wt, "config", "user.name", "veri")
+    repo_builder.git(wt, "config", "user.email", "veri@example.test")
+    repo_builder.git(wt, "config", "diff.renames", "true")
+    rule = importlib.import_module("veri.ensure_run_state_ignored").RULE
+    (wt / ".tdd").mkdir()
+    unchanged = STEP % ("src/calc.py", 301, 300)
+    losing = STEP % ("tests/test_sums.py", 501, 500)
+    (wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] %s\n- [ ] %s\n" % (unchanged, losing))
+    base = repo_builder.commit_all(wt, "plan", **{"src__calc.py": "def add_up(items):\n    return sum(items)\n",
+                                                  "tests__test_calc.py": SUITE,
+                                                  ".gitignore": "".join(line + "\n" for line in rule)})
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    (wt / ".tdd" / "issue-12-spec.md").write_text("# spec\n")
+    launched = []
+    rename = ["tests/test_calc.py", "tests/test_sums.py", SUITE]
+
+    def answer(name, *args, cwd=None, env=None, **kw):
+        script = os.path.basename(name)
+        if script in ("git", "tick-ledger.sh"):
+            return real(name, *args, cwd=cwd, env=env, **kw)
+        if script == "step-tick.sh":
+            return step_tick.main(list(args)), "", ""
+        if script == "detach-leaf.sh":
+            launched.append(args[1])
+        if script == "detach-leaf.sh" and args[1] == "develop-diff":
+            (wt / ".tdd" / "develop-diff.out").write_text("SUITE: make unit 1 passed\n")
+            old, new, text = rename
+            repo_builder.git(wt, "mv", old, new)
+            (wt / new).write_text(text)
+            repo_builder.commit_all(wt, "refactor: split (#12)")
+        nothing = ("stop-requested.sh", "diff-leaf-deviation.sh", "criterion-finished.sh", "next-unchecked.sh")
+        return 3 if script in nothing else 0, "", ""
+
+    monkeypatch.setattr(fused, "run_script", answer)
+    code, out, err = run_cli(diff_step, ["12"], cwd=str(tmp_path))
+
+    assert code == 0, out + err
+    assert launched == ["develop-diff", "verdict-diff"]
+    assert (wt / "tests" / "test_sums.py").read_text() == SUITE
+
+    step_base = repo_builder.git(wt, "rev-parse", "HEAD")
+    launched.clear()
+    rename[:] = ["tests/test_sums.py", "tests/test_totals.py", IMPORT + TWO + ONE]
+    code, out, err = run_cli(diff_step, ["12"], cwd=str(tmp_path))
+
+    assert code == 0, out + err
+    assert launched == ["develop-diff"]
+    assert (wt / "tests" / "test_sums.py").read_text() == SUITE
+    assert not (wt / "tests" / "test_totals.py").exists()
+    assert repo_builder.git(wt, "rev-parse", "HEAD~1") == step_base
