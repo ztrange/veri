@@ -1,0 +1,2 @@
+- [ ] the PR body lists each `make` start left in `test_recipe_one_pytest_process.py` with what only it proves ⟦human-owed⟧ ⟦criterion 1⟧
+- [ ] the PR body maps each old case of `test_recipe_one_pytest_process.py` that the branch deletes or merges, in any step, to the kept case that covers it ⟦human-owed⟧ ⟦criterion 2⟧
