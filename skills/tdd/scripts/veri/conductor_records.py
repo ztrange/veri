@@ -4,4 +4,8 @@ import json
 
 def each_record(lines, take):
     for line in lines:
-        take(json.loads(line))
+        try:
+            record = json.loads(line)
+        except ValueError:
+            continue
+        take(record)

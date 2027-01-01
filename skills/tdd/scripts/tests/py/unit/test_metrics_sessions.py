@@ -52,3 +52,11 @@ def test_each_record_takes_the_object_of_every_line_in_the_order_of_the_lines():
     importlib.import_module("veri.conductor_records").each_record(['{"n": 1}', '{"n": 2}'], taken.append)
 
     assert taken == [{"n": 1}, {"n": 2}]
+
+
+def test_each_record_skips_a_line_that_is_not_json_and_still_takes_the_line_after_it():
+    taken = []
+
+    importlib.import_module("veri.conductor_records").each_record(['{"n": 1}', '{"n": 2', '{"n": 3}'], taken.append)
+
+    assert taken == [{"n": 1}, {"n": 3}]
