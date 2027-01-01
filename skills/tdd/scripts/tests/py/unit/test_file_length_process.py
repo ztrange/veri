@@ -196,3 +196,20 @@ def test_main_prints_each_changed_existing_file_over_its_limit_and_not_cut_enoug
     code, out, err = run_cli(file_length, [base], cwd=str(repo))
 
     assert (code, sorted(out.splitlines())) == (1, ["added.py 450 300", *reach]), err
+
+
+@pytest.mark.process("file-length's git calls in a repository built by repo_builder")
+def test_main_holds_a_renamed_and_edited_file_to_the_existing_limit_from_its_old_length_under_diff_renames_false(tmp_path, run_cli):
+    file_length = importlib.import_module("veri.file_length")
+    repo = repo_builder.new_repo(tmp_path / "repo")
+    repo_builder.git(repo, "config", "diff.renames", "false")
+    edited = [f"edited {number}\n" for number in range(600)]
+    same = "".join(f"same {number}\n" for number in range(600))
+    base = repo_builder.commit_all(repo, "base", **{"old.py": "".join(edited), "still.py": same})
+    (repo / "old.py").unlink()
+    (repo / "still.py").unlink()
+    repo_builder.commit_all(repo, "move", **{"moved.py": "".join(edited[:550]), "kept.py": same})
+
+    code, out, err = run_cli(file_length, [base], cwd=str(repo))
+
+    assert (code, out.splitlines()) == (1, ["moved.py 550 400 reach 500"]), err
