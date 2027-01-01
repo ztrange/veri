@@ -15,9 +15,9 @@ for path in glob.glob("data.*"):
         arcs[name] += data.arcs(name)
 json.dump(arcs, sys.stdout)
 """
-CALL_PLUGIN = "veri_codebase_health_line_1"
-CALL_CONFIG = f"plugins = {CALL_PLUGIN}\n"
-CALL_RECORDER = """
+LINE_1_PLUGIN = "veri_codebase_health_line_1"
+LINE_1_CONFIG = f"plugins = {LINE_1_PLUGIN}\n"
+LINE_1_RECORDER = """
 import json, os
 from coverage import CoveragePlugin
 
@@ -30,11 +30,11 @@ class Recorder(CoveragePlugin):
 
     def dynamic_context(self, frame):
         code = frame.f_code
-        call = (code.co_filename, code.co_name, code.co_firstlineno)
-        if call not in self.seen:
+        call = (code.co_filename, code.co_name)
+        if code.co_firstlineno == 1 and code.co_name != "<module>" and call not in self.seen:
             self.seen.add(call)
             with open(CALLS, "a") as calls:
-                calls.write(json.dumps([os.path.realpath(call[0]), *call[1:]]) + "\\n")
+                calls.write(json.dumps([os.path.realpath(code.co_filename), code.co_name]) + "\\n")
 
 
 def coverage_init(registry, options):
@@ -43,34 +43,30 @@ def coverage_init(registry, options):
 """
 
 
-def first_line(function):
-    return (function.decorator_list or [function])[0].lineno
+def is_one_line_function_on_line_1(function):
+    first_line = (function.decorator_list or [function])[0].lineno
+    return first_line == 1 and function.body[0].lineno == function.lineno
 
 
-def shown_entered_only_by_its_call(function):
-    return (first_line(function) == 1 and function.body[0].lineno == function.lineno
-            or function.args.defaults or function.args.kw_defaults)
-
-
-def entered(function, arcs, calls):
-    if shown_entered_only_by_its_call(function):
-        return (function.name, first_line(function)) in calls
+def entered(function, arcs, line_1_calls):
+    if is_one_line_function_on_line_1(function):
+        return function.name in line_1_calls
     first = function.body[0]
     body = range((getattr(first, "decorator_list", None) or [first])[0].lineno, function.end_lineno + 1)
     return any(start < 0 and end in body and (start, end) != (-1, function.lineno) for start, end in arcs)
 
 
-def install_call_recorder(scratch, import_path):
-    with open(os.path.join(scratch, CALL_PLUGIN + ".py"), "w") as plugin:
-        plugin.write(CALL_RECORDER)
+def install_line_1_recorder(scratch, import_path):
+    with open(os.path.join(scratch, LINE_1_PLUGIN + ".py"), "w") as plugin:
+        plugin.write(LINE_1_RECORDER)
     return {"PYTHONPATH": os.pathsep.join(filter(None, [import_path, scratch]))}
 
 
-def recorded_calls(scratch):
+def recorded_line_1_calls(scratch):
     calls = {}
     with open(os.path.join(scratch, "calls")) as recorded:
-        for path, function, line in map(json.loads, recorded):
-            calls.setdefault(path, set()).add((function, line))
+        for path, function in map(json.loads, recorded):
+            calls.setdefault(path, set()).add(function)
     return calls
 
 
