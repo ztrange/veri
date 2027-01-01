@@ -98,11 +98,12 @@ def run(n, report):
     return finish(step_at, values, red)
 
 
-def revise_green(step_at, report, red):
+def revise_green(step_at, route):
     """wrong-test-route.sh's `revise` (exit 3): the attempt's outcome is a verify-green REJECT (SKILL.md *Green*), so
     revise.sh <n> green gets its reason, the green report when that is what was routed, and green-half's rejected
     record naming the step, which sends a sliced revise back to revise.sh; one already naming the step is kept."""
     wt = step_at[0]
+    report, _, red = route
     reason = os.path.join(wt, ".tdd", "verify-green.reason")
     if os.path.normpath(os.path.join(wt, report)) != reason:
         shutil.copyfile(os.path.join(wt, report), reason)
@@ -200,12 +201,13 @@ def answered(wt, n):
             os.remove(path)
 
 
-def revise_test_text(step_at, report, cited, red):
+def revise_test_text(step_at, route, cited):
     """wrong-test-route.sh's `test-text` (#4885): every finding of the verify-green REJECT is text in the step's frozen
     test files, which Green may not edit, so the REJECT is a red revise's: the `reroute` event of kind `test-text`,
     the reason left in `.tdd/verify-red.reason` and red-half's rejected record naming the step, so run-step.sh sends
     it to revise.sh <n> red and no attempt of Green's REVISE_BUDGET is spent."""
     wt, n, step = step_at
+    report, _, red = route
     fused.mark("route", wt, n, step, "reroute", "kind=test-text", "case=" + cited)
     shutil.copyfile(os.path.join(wt, report), os.path.join(wt, red_half.RED_REASON))
     reject(step_at, "red-half", red_half.VERDICT_RED, red)
@@ -235,7 +237,7 @@ def pending(wt, n, step):
 def routed(step_at, route):
     """wrong-test-route.sh's (kind, rest) for a rerouted red; every other answer raises."""
     wt, n, step = step_at
-    report, own, red = route
+    report, own = route.report, route.own
     if report == REASON % "green" and fused_step.verify_switched_off(wt, n, "green"):
         raise fused.Stop("route", report + " with green switched off", 1)
     shown = fused.label("wrong-test-route.sh", "--spec", SPEC % n, report, own)
@@ -243,9 +245,9 @@ def routed(step_at, route):
                                env=fused.step_env(n, step))
     kind, _, rest = said.strip().partition(" ")
     if code == 3:
-        revise_green(step_at, report, red)
+        revise_green(step_at, route)
     if code == 0 and kind == "test-text":
-        revise_test_text(step_at, report, rest, red)
+        revise_test_text(step_at, route, rest)
     if code in (0, 1) and kind in STOPS:
         raise fused.Stop("route", said.strip(), 1)
     if code != 0 or kind not in RUNS:
