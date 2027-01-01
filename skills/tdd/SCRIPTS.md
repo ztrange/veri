@@ -278,8 +278,9 @@ Row details of `CLAUDE.md`'s *Commands* table.
   fails, **exit 0** when every one passes. **Exit 2** also for bad arguments (a usage line), or a named
   id that runs no case.
 - `$S/discard-passing.sh <n>` — `red-half.sh`'s call, in the run's worktree, on a plain step's `PASSES`
-  once verify-pin has passed it or its skip is recorded. It does nothing yet: **exit 0**, or **exit 2**
-  with its usage on bad arguments.
+  once verify-pin has passed it or its skip is recorded. It puts each changed test file back as `HEAD`
+  holds it, removing one `HEAD` lacks: **exit 0**, or **exit 2** when git refused, or with its usage on
+  bad arguments.
 - `$S/pin-fast-tier.sh '<fast-cmd>'` — run the fast tier over the tree a pin would commit,
   from the worktree. Takes the fast command as its one argument. On failure it writes the
   command's output to `.tdd/verify-pin.reason`. **Exit 0 = the command passed, 1 = it failed
