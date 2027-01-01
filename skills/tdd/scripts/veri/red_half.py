@@ -69,7 +69,7 @@ def run(n):
     if step is None or refused(step):
         sys.stderr.write("red-half.sh: %s\n" % ("no open step" if step is None else "a step its prose runs: " + step))
         return 2
-    if os.path.exists(os.path.join(wt, DISCARDED % n)):
+    if os.path.exists(os.path.join(wt, DISCARDED % n)) and read(wt, DISCARDED % n).partition("\n")[0] == step:
         fused.checked(RED_2, fused.script("discard-passing.sh"), n, cwd=wt)
         raise pin_passed({"target_test": ""})
     resumed = fused.load_wait(wt, n, NAME, step)
