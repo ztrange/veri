@@ -7,6 +7,7 @@ import sys
 USAGE = "usage: script-help.sh <name> [--full]"
 SHORT_LIMIT = 3000
 CODE_SPAN = re.compile(r"`[^`]*`")
+NUMBER = r"(?<!\w)[0-3](?!\w|\.\d)"
 
 
 def entry_for(name):
@@ -22,10 +23,9 @@ def entry_for(name):
 
 
 def states_exit_code(sentence):
-    number = r"(?<!\w)[0-3](?!\w|\.\d)"
-    if re.search(number, CODE_SPAN.sub(" ", sentence)):
+    if re.search(NUMBER, CODE_SPAN.sub(" ", sentence)):
         return True
-    return bool("non-zero" in sentence or re.search(r"[Ee]xit", sentence) and re.search(number, sentence))
+    return bool("non-zero" in sentence or re.search(r"[Ee]xit", sentence) and re.search(NUMBER, sentence))
 
 
 def short_form(entry_text):
@@ -45,12 +45,15 @@ def main(argv):
     entry_text = entry_for(argv[0])
     if entry_text is None:
         return 3
-    sentences = short_form(entry_text)
+    sentences = dict(enumerate(short_form(entry_text)))
+    last = {code: index for index, sentence in sentences.items() if re.search(r"[Ee]xit", sentence)
+            for code in re.findall(NUMBER, sentence)}
+    droppable = [index for index in sentences if index not in {0, *last.values()}]
     closing = f"Whole entry: script-help.sh {argv[0]} --full"
-    short = "\n".join(sentences) + "\n" + closing
-    while len(short) >= SHORT_LIMIT:
-        sentences.pop()
-        short = "\n".join(sentences or [CODE_SPAN.search(entry_text)[0]]) + "\nExit codes left out. " + closing
+    short = "\n".join(sentences.values()) + "\n" + closing
+    while len(short) >= SHORT_LIMIT and droppable:
+        del sentences[droppable.pop()]
+        short = "\n".join(sentences.values()) + "\nExit codes left out. " + closing
     print(entry_text if "--full" in argv or len(entry_text) < len(short) else short)
     if argv[0] == "seam-settle.sh":
         import seam_contract
