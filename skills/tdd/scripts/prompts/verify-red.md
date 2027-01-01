@@ -88,6 +88,12 @@ test is `{{TARGET_TEST}}`). Confirm the Red step is sound.
 5. {{INCLUDE:_verify-comments-lead.md}} change {{INCLUDE:_verify-comments-allowed.md}} change {{INCLUDE:_verify-comments-never-reject.md}}
    Judge the comments in the step's test files, and in the REJECT name each refused
    comment's file and line.
+6. **Outside-world values are true.** A value that must be true of the outside world (a version,
+   a hash, a checksum, a release date, an outside address) is checked against the repository, the
+   issue or its real source. REJECT a change holding such a value when one of these contradicts it,
+   or when its real source shows no such value, and name the value in your reason. A source you
+   cannot reach is no reason to REJECT: name the value in your reason as unchecked. Made-up sample
+   data is not such a value.
 
 PASS only if the test fails for the right reason AND is a clean, behavior-level pin of
 the criterion.
