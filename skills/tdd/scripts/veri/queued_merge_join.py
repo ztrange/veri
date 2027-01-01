@@ -198,9 +198,7 @@ def _join_cleanup(worktree, branch, released):
     each step that failed (a failed release among them)."""
     failed = ["release"] if released else []
     clone = run_dir.main_tree(worktree, missing=None)
-    common.delete_branch(failed, worktree, branch, lambda cwd, *args: git.network("-C", cwd, *args))
-    common.delete_run_records(failed, worktree, branch, lambda cwd, *args: git.network("-C", cwd, *args))
-    cleanup.remove_worktree_and_branch(failed, worktree, clone, branch)
+    cleanup.remove_run(failed, worktree, clone, branch, lambda cwd, *args: git.network("-C", cwd, *args))
     if failed:
         common.say("joined, but cleanup failed: %s" % ", ".join(failed))
         return 2
