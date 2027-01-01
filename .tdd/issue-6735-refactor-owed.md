@@ -27,3 +27,6 @@ not-done | step-failed | Magic Literal: Replace Magic Literal — name `NEEDS_VA
 - Magic Literal: Replace Magic Literal — in `skills/tdd/scripts/veri/diff_step.py`, give the `".tdd/%s.out"` leaf report path, written in `develop`, `stop_on_needs_value` and `judgement_lines`, one module constant
 - Speculative Generality: Remove Dead Code — in `skills/tdd/scripts/veri/diff_step.py`, drop the `reject` parameter of `reject_unjudged`, whose one caller passes the module's own `reject`
 - test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_diff_step.py` (over 1500 lines) by sub-step
+### fix what verify-branch rejected: UNPINNED: a `develop-red` `NEEDS_VALUE:` line wins over the report's `HOLDS` or `PASSES` handling ⟦branch-repair⟧ ⟦criterion 1⟧
+- Magic Literal: Replace Magic Literal — name `.tdd/red-prediction.md` and `.tdd/red-run-output.txt` as module constants in `skills/tdd/scripts/veri/red_half.py`; each is written out in the gate call, its `fused.label` and `develop`'s `clear=`
+- test-only | Large Module: Move Function — split `skills/tdd/scripts/tests/py/unit/test_red_half.py` (967 lines) by the behaviour its cases cover
