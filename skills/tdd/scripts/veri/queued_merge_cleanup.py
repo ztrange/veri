@@ -140,7 +140,9 @@ def _fast_forward(failed, clone):
                     "pull", "--ff-only", ".", "origin/main")
 
 
-def remove_worktree_and_branch(failed, worktree, clone, branch):
+def remove_run(failed, worktree, clone, branch, network):
+    common.delete_branch(failed, worktree, branch, network)
+    common.delete_run_records(failed, worktree, branch, network)
     common.step(failed, common.Step("worktree remove", worktree), "worktree", "remove", worktree)
     if clone:
         common.step(failed, common.Step("local branch delete", clone), "branch", "-D", branch)
@@ -159,9 +161,7 @@ def cleanup(pid, merged):
         os.makedirs(os.path.dirname(os.path.join(scripts, name)), exist_ok=True)
         shutil.copy2(os.path.join(common.SCRIPTS, name), os.path.join(scripts, name))
     _tag_and_record(failed, merged)
-    common.delete_branch(failed, worktree, branch, common.network_git)
-    common.delete_run_records(failed, worktree, branch, common.network_git)
-    remove_worktree_and_branch(failed, worktree, clone, branch)
+    remove_run(failed, worktree, clone, branch, common.network_git)
     if common.release(pid, scripts, clone):
         failed.append("release")
     shutil.rmtree(spare)
