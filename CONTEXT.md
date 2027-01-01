@@ -134,8 +134,9 @@ verify-pin judges only for coverage of the criterion, that it passes now and its
 failing first. On a plain step (a `⟦replaces-case⟧`, `⟦ci-repair⟧`, `⟦replacement⟧` or
 `⟦branch-repair⟧` step is not one) that test is discarded once verify-pin has judged it, never
 committed, and the step is retired: ticked ` ⟂ retired already holds`, the PASS standing as the
-proof that the criterion holds. The one exception is **early code**: its step stays open, behind an
-`⟦early-code⟧` step. No mutation is applied and no failure at the base is demanded; Green and
+proof that the criterion holds. The one exception: the first time a step's discarded test
+failed at the branch base, the step stays open behind an `⟦early-code⟧` step, which deletes the
+**early code**, if there is any. No mutation is applied and no failure at the base is demanded; Green and
 Refactor are skipped. An added test that is redundant, an existing case already making its check,
 is rejected: the step names that case and adds no test.
 _Avoid_: skip, no-op step
@@ -143,10 +144,11 @@ _Avoid_: skip, no-op step
 **Early code**:
 Code a run wrote ahead of its test: the test passes at once, yet fails at the branch base, and
 every other existing test stays green without the code. Code another test needs is not early. The
-first time a plain step's such test is discarded, one `⟦early-code⟧ ⟦diff-checked⟧` step is
-inserted before that step, which stays open. That step deletes the early code and adds no test;
-then the open step runs its Red again, so the code is written test first. A step gets at most one:
-a test that passes again is discarded and its step retired.
+first time a plain step's discarded test failed at the branch base, whether or not another test
+needs the code, one `⟦early-code⟧ ⟦diff-checked⟧` step is inserted before that step, which stays
+open. The inserted step deletes the early code and adds no test, or commits nothing when there is
+none; then the open step runs its Red again, so deleted code is written test first. A step gets at
+most one: a test that passes again is discarded and its step retired.
 _Avoid_: dead code, extra code (that is code no test pins, which `verify-branch` rejects)
 
 **Dependency marker**:
