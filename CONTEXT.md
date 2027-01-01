@@ -129,11 +129,14 @@ _Avoid_: exception, override, waiver (unqualified)
 A step whose criterion already holds: earlier work already satisfies it. It is ticked when a
 blind verifier, **verify-pin**, judges that named existing tests cover the criterion (the
 developer leaf reports `HOLDS`, writes no file, and the step is ticked ` ⟂ retired already holds`),
-or it lands one new test, already passing against the unmodified code, judged only for coverage
-of the criterion, that it passes now and its quality, never for failing first. No mutation is applied and no failure at the base is demanded; Green and
-Refactor are skipped, narrated as `📌 Already satisfied`. An added test that is redundant, an
-existing case already making its check, is dropped for the case that covers it: the step names that
-case and adds no test.
+or the leaf writes one new test that passes at once against the unmodified code (`PASSES`), which
+verify-pin judges only for coverage of the criterion, that it passes now and its quality, never for
+failing first. On a plain step (a `⟦replaces-case⟧`, `⟦ci-repair⟧`, `⟦replacement⟧` or
+`⟦branch-repair⟧` step is not one) that test is discarded once verify-pin has judged it, never
+committed, and the step is retired: ticked ` ⟂ retired already holds`, the PASS standing as the
+proof that the criterion holds. No mutation is applied and no failure at the base is demanded; Green and
+Refactor are skipped. An added test that is redundant, an existing case already making its check,
+is rejected: the step names that case and adds no test.
 _Avoid_: skip, no-op step
 
 **Dependency marker**:

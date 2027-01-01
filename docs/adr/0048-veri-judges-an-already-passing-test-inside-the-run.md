@@ -1,5 +1,7 @@
 # veri judges an already-passing test inside the run
 
+Its rule that a passing test is kept is replaced by [ADR 0049](0049-a-test-that-passes-at-once-is-discarded.md).
+
 PRD 064 D1 **replaces** PRD 050 D13: a plain step whose `PASSES` case also passes at the branch base
 no longer bails `criterion-already-met` to `vjudge`. A blind verifier, verify-pin, settles it inside
 the run.

@@ -1,5 +1,7 @@
 # A planned passes-at-base step is pinned without a bail
 
+Replaced by [ADR 0049](0049-a-test-that-passes-at-once-is-discarded.md).
+
 PRD 050 D13 says a plain step whose `PASSES` case also passes at the branch base bails
 `criterion-already-met` to `vjudge`, which decides whether the run continues. D14 **amends** that:
 a step the plan marks `⟦passes-at-base⟧` is pinned through verify-pin with no bail and no
