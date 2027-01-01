@@ -21,6 +21,7 @@ from run_step import refactor_kind
 NAME = "pr-checks"
 USAGE = "usage: pr-checks.sh <n>"
 LINT = "lint"
+FILE_LENGTH = "file-length"
 SEPARATOR = " | "
 EXIT = " exit %d"
 LEDGER = run_dir.ledger("", "%s")
@@ -223,7 +224,6 @@ def file_length(branch):
     existing-file steps the ledger holds. Existing files alone, none of them getting a step, are recorded instead; no
     finding removes a committed record."""
     named_at_most = 3
-    where = "file-length"
     call = (fused.script("file-length.sh"), branch.base)
     code, out, _ = fused.call(*call, cwd=branch.wt)
     if code == 1:
@@ -236,25 +236,23 @@ def file_length(branch):
         taken = sum("reach " in step for step in steps)
         furthest = sorted(unstepped, key=over_limit, reverse=True)[:named_at_most - taken]
         if new or furthest:
-            raise fused.Stop(where, " || ".join(new + furthest), 1)
+            raise fused.Stop(FILE_LENGTH, " || ".join(new + furthest), 1)
         record_left_long(branch, existing, unstepped)
     elif code:
-        raise fused.Stop(where, fused.shown(*call) + EXIT % code, 2)
+        raise fused.Stop(FILE_LENGTH, fused.shown(*call) + EXIT % code, 2)
     else:
         drop_record(branch)
 
 
 def drop_record(branch):
-    where = "file-length"
     record = ".tdd/issue-%s-file-length" % branch.n
     if os.path.exists(path(branch.wt, record)):
-        answered(where, "git", "rm", record, cwd=branch.wt)
-        answered(where, "git", "commit", "-m", "chore: no file left over its length limit (#%s)" % branch.n,
+        answered(FILE_LENGTH, "git", "rm", record, cwd=branch.wt)
+        answered(FILE_LENGTH, "git", "commit", "-m", "chore: no file left over its length limit (#%s)" % branch.n,
                  "--", record, cwd=branch.wt)
 
 
 def record_left_long(branch, existing, unstepped):
-    where = "file-length"
     record = ".tdd/issue-%s-file-length" % branch.n
     rows = []
     for line in existing:
@@ -263,9 +261,9 @@ def record_left_long(branch, existing, unstepped):
                   else "its ⟦file-length⟧ step failed or cut too little")
         rows.append(SEPARATOR.join((name, length, reason)) + "\n")
     write(branch.wt, record, "".join(rows))
-    answered(where, "git", "add", "-f", record, cwd=branch.wt)
-    if answered(where, "git", "status", "--porcelain", "--", record, cwd=branch.wt):
-        answered(where, "git", "commit", "-m", "chore: files left over their length limit (#%s)" % branch.n,
+    answered(FILE_LENGTH, "git", "add", "-f", record, cwd=branch.wt)
+    if answered(FILE_LENGTH, "git", "status", "--porcelain", "--", record, cwd=branch.wt):
+        answered(FILE_LENGTH, "git", "commit", "-m", "chore: files left over their length limit (#%s)" % branch.n,
                  "--", record, cwd=branch.wt)
 
 
