@@ -56,3 +56,5 @@ applied | 7b26563fd847042f110f153495a90e45b462f6b3 | Leaky Scope: Move Statement
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_diff_step_file_length_process.py`, the new copy-count case repeats the repository setup (`new_repo`, git config, ignore rule, preflight, branch-base and spec files) and the `answer` stub of the earlier cases; move both into a shared helper
 - test-only | Long Function: Extract Function — the test functions in that file have bodies over 30 lines, which the same shared setup and stub helper would shorten
 - test-only | Large Module: Move Function — that file is 487 lines, over the 400-line threshold; move some of its cases into a sibling test file
+### fix what verify-branch rejected: UNPINNED: a `veri: file length:` line with only whitespace or empty backticks after the colon is a line of another form and exits 2 (FZ1) ⟦branch-repair⟧ ⟦criterion 3⟧
+- test-only | Magic Literal: Replace Magic Literal — in `skills/tdd/scripts/tests/py/unit/test_file_length.py`, name the module string `"veri.file_length"`, written out in 4 cases, once
