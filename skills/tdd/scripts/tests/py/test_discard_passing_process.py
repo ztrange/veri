@@ -4,6 +4,7 @@ import subprocess
 
 import pytest
 
+import early_code
 import repo_builder
 from conftest import SCRIPTS
 
@@ -251,3 +252,19 @@ def test_6741_discard_passing_commits_the_inserted_step_and_its_added_record_alo
     paths = [".tdd/issue-12-added.md", ".tdd/issue-12.md"]
     assert repo_builder.git(run_tree, "diff", "--name-only", base, "HEAD").splitlines() == paths
     assert repo_builder.git(run_tree, "status", "--porcelain", "--", *paths) == ""
+
+
+@pytest.mark.process("git")
+def test_6741_discard_passing_inserts_no_second_early_code_step_when_the_ledger_holds_a_ticked_one(run_tree):
+    ticked = "- [x] %s ⟦added⟧ ⟦criterion 1⟧" % early_code.step(STEP)
+    plan = run_tree / ".tdd" / "issue-12.md"
+    plan.write_text("# Plan for #12\n\n%s\n- [ ] %s\n" % (ticked, STEP))
+    (run_tree / ".tdd" / "fails-at-base.record").write_text("%s\ntests/test_new.py::test_added\n0\n" % STEP)
+    added = run_tree / "tests" / "test_new.py"
+    added.write_bytes(ADDED.encode())
+
+    ran = subprocess.run([str(SCRIPTS / "discard-passing.sh"), "12"], cwd=run_tree, capture_output=True, text=True)
+
+    assert ran.returncode == 0, ran.stdout + ran.stderr
+    assert plan.read_text() == "# Plan for #12\n\n%s\n- [x] %s ⟂ retired already holds\n" % (ticked, STEP)
+    assert not added.exists()
