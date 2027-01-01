@@ -28,6 +28,8 @@ LEDGER = run_dir.ledger("", "%s")
 RED_REASON = ".tdd/verify-red.reason"
 LEAF = "develop-red"
 LEAF_OUT = ".tdd/develop-red.out"
+PREDICTION = ".tdd/red-prediction.md"
+RUN_OUTPUT = ".tdd/red-run-output.txt"
 VERDICT_RED = "verdict-red"
 VERDICT_PIN = "verdict-pin"
 PASSES = "PASSES"
@@ -86,10 +88,10 @@ def verify(ctx, settled):
     the earlier steps' records (RH8), then verdict-red (RH9), or its recorded skip when `red` is switched off. The
     leaf it launched, or None."""
     n, wt, step, values = ctx
-    gate = fused.call(fused.script("red-divergence.sh"), ".tdd/red-prediction.md", ".tdd/red-run-output.txt", cwd=wt,
+    gate = fused.call(fused.script("red-divergence.sh"), PREDICTION, RUN_OUTPUT, cwd=wt,
                       stdin=read(wt, LEAF_OUT), out=RED_REASON)[0]
     if gate != 3:
-        raise fused.Stop(RED_2, fused.label("red-divergence.sh", ".tdd/red-prediction.md", ".tdd/red-run-output.txt")
+        raise fused.Stop(RED_2, fused.label("red-divergence.sh", PREDICTION, RUN_OUTPUT)
                          + " exit %d" % gate, gate)
     excepted = ()
     if replaces_case.is_replaces_case_step(step):
@@ -230,7 +232,7 @@ def develop(n, wt, settled, step):
     fused.launch(RED_1, wt, LEAF, "run-leaf.sh", ".tdd/develop-red.prompt", "--permission-mode",
                  "bypassPermissions", env=fused.step_env(n, step, VERI_TEST_CMD=settled["fast_cmd"]),
                  out=LEAF_OUT, err=".tdd/develop-red.err",
-                 clear=(".tdd/red-prediction.md", ".tdd/red-run-output.txt"))
+                 clear=(PREDICTION, RUN_OUTPUT))
     with open(os.path.join(wt, STEP_START % n), "w") as f:
         f.write("step=%s\nsha=%s\n" % (step, head))
     values = {"refresh": refreshed}
