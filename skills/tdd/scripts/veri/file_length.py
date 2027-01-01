@@ -41,22 +41,29 @@ def overrun(base, old, name, limits):
     return (name, length, limit, *tail) if length > reach else None
 
 
-def main(argv):
-    if len(argv) != 1:
-        return entry.refuse(usage=USAGE)
-    found = 0
+def declared_limits():
     marker = b"veri: file length:"
     refusal = b"file-length.sh: not a file length line: " + marker
     claude_md = detect_test_command.CLAUDE_MD
     declared = detect_test_command.declared_in(claude_md, marker) if os.path.isfile(claude_md) else None
     if detect_test_command.declares(claude_md, rb"^" + marker + rb"\s*(``)?\s*$"):
-        return entry.refuse(refusal)
+        return None, refusal
     limits = (300, 500, 400, 1000)
     if declared:
         form = re.fullmatch(rb"new (\d+)/(\d+), existing (\d+)/(\d+)", declared)
         if not form:
-            return entry.refuse(refusal + b" " + declared)
+            return None, refusal + b" " + declared
         limits = tuple(map(int, form.groups()))
+    return limits, None
+
+
+def main(argv):
+    if len(argv) != 1:
+        return entry.refuse(usage=USAGE)
+    found = 0
+    limits, refusal = declared_limits()
+    if refusal:
+        return entry.refuse(refusal)
     for old, name in listed(argv[0]):
         if not name.endswith(codebase_health.SOURCE_SUFFIXES) or os.path.islink(name):
             continue
