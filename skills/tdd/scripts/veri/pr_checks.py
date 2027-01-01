@@ -28,8 +28,9 @@ DETECT = fused.script("detect-test-command.sh")
 
 # The $S/ scripts this call makes, in the order each is first made (git aside; stop-requested.sh only when the lint
 # recorded no exit code); unit/test_pr_checks.py fails when one is a script DRAFT-PR.md's sub-step 1 does not name.
-CALLS = ("detect-test-command.sh", "detach-command.sh", "stop-requested.sh", "event.sh", "branch-suite.sh",
-         "test-quality.sh", "coupling.sh", "refactor-owed.sh", "refactor-candidates.sh", "unwired.sh")
+CALLS = ("detect-test-command.sh", "detach-command.sh", "stop-requested.sh", "event.sh", "file-length.sh",
+         "branch-suite.sh", "test-quality.sh", "coupling.sh", "refactor-owed.sh", "refactor-candidates.sh",
+         "unwired.sh")
 
 
 @dataclass(frozen=True)
@@ -55,6 +56,7 @@ def run(n):
     if not refactor_kind(wt, n) and not any(has_kind(line, OWED_REFACTOR_MARK) for line in steps):
         owed_refactor(branch, owed)
     lint(branch)
+    file_length(branch)
     branch_checks(branch)
     quality(branch)
     coupling(branch, owed)
@@ -211,6 +213,17 @@ def unrecorded(branch, command, bound):
     else:
         why = "could not be run: no exit code was recorded"
     write_lint_section(branch, "### Lint\n\n`%s` %s.\n" % (command, why))
+
+
+def file_length(branch):
+    """file-length.sh over the range: a finding stops it with exit 1, naming every line it printed."""
+    where = "file-length"
+    call = (fused.script("file-length.sh"), branch.base)
+    code, out, _ = fused.call(*call, cwd=branch.wt)
+    if code == 1:
+        raise fused.Stop(where, " || ".join(out.splitlines()), 1)
+    if code:
+        raise fused.Stop(where, fused.shown(*call) + " exit %d" % code, 2)
 
 
 def branch_checks(branch):
