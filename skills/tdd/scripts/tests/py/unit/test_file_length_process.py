@@ -297,3 +297,20 @@ def test_main_given_unrecorded_reads_no_record_from_a_path_that_goes_on_past_fil
     code, out, err = run_cli(file_length, ["--unrecorded", base], cwd=str(repo))
 
     assert (code, sorted(out.splitlines())) == (1, ["by_bak.py 590 400 reach 500", "by_old.py 590 400 reach 500"]), err
+
+
+@pytest.mark.process("file-length's git calls in a repository built by repo_builder")
+def test_main_given_unrecorded_reads_no_record_from_a_tdd_directory_below_the_root(tmp_path, run_cli):
+    file_length = importlib.import_module("veri.file_length")
+    repo = repo_builder.new_repo(tmp_path / "repo")
+    names = ["by_root.py", "by_nested.py"]
+    base = repo_builder.commit_all(repo, "base", **{name: lines(600) for name in names})
+    repo_builder.commit_all(repo, "change", **{
+        **{name: lines(590) for name in names},
+        ".tdd__issue-1-file-length": "by_root.py | 590 | left\n",
+        "sub__.tdd__issue-1-file-length": "by_nested.py | 590 | left\n",
+    })
+
+    code, out, err = run_cli(file_length, ["--unrecorded", base], cwd=str(repo))
+
+    assert (code, out.splitlines()) == (1, ["by_nested.py 590 400 reach 500"]), err
