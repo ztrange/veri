@@ -1,6 +1,7 @@
 """script-help.sh's lookup, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import pathlib
+import re
 import sys
 
 USAGE = "usage: script-help.sh <name>"
@@ -18,6 +19,18 @@ def entry_for(name):
     return "".join(lines[start:end]).rstrip("\n")
 
 
+def states_exit_code(sentence):
+    number = r"(?<!\w)[0-3](?!\w|\.\d)"
+    if re.search(number, re.sub(r"`[^`]*`", " ", sentence)):
+        return True
+    return bool(re.search(r"[Ee]xit", sentence) and re.search(f"{number}|non-zero", sentence))
+
+
+def short_form(entry_text):
+    first, *later = re.split(r"(?<=\.)\s+", entry_text)
+    return " ".join([first, *filter(states_exit_code, later)])
+
+
 def main(argv):
     if not argv:
         print(USAGE, file=sys.stderr)
@@ -25,7 +38,11 @@ def main(argv):
     entry_text = entry_for(argv[0])
     if entry_text is None:
         return 3
-    print(entry_text)
+    if "--full" in argv:
+        print(entry_text)
+    else:
+        print(short_form(entry_text))
+        print(f"Whole entry: script-help.sh {argv[0]} --full")
     if argv[0] == "seam-settle.sh":
         import seam_contract
         print("\n" + seam_contract.table(), end="")

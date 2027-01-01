@@ -76,3 +76,29 @@ def test_seam_settle_sh_without_full_ends_its_output_with_the_seam_contract_tabl
     table = ("\n\nSeam contracts (stage: the keys seam-settle.sh takes for it):\n"
              "red-half: test_path target_test\ngreen-half: test_path\nrefactor-half: (none)\n")
     assert (code, out[-len(table):]) == (0, table)
+
+
+def test_main_without_full_prints_the_first_sentence_and_the_exit_code_sentences_then_the_full_pointer_6809(
+        run_cli, script_help, tmp_path, monkeypatch):
+    (tmp_path / "SCRIPTS.md").write_text(
+        "- `$S/demo.sh <n> [--dry-run]` reads the ledger of\n"
+        "  run `<n>`. It keeps a cache of the steps. A **2** also means the\n"
+        "  supervisor died. A 3 with no leaf running is normal. It waits 12 seconds, or 1.5 on a v3\n"
+        "  host. Exit `0` is a pass. The caller reads its exit code. On `1` the call is\n"
+        "  exiting. Pass `--depth 2` to look further. The run exits with `return 1` from\n"
+        "  its trap. A failed write exits\n"
+        "  non-zero. The log is kept.\n"
+        "- `$S/other.sh` exits 0.\n")
+    monkeypatch.setattr(script_help, "__file__", str(tmp_path / "scripts" / "veri" / "script_help.py"))
+
+    code, out, err = run_cli(script_help, ["demo.sh"])
+
+    body, _, closing = out.rstrip("\n").rpartition("\n")
+    kept = ("`$S/demo.sh <n> [--dry-run]` reads the ledger of run `<n>`. "
+            "A **2** also means the supervisor died. "
+            "A 3 with no leaf running is normal. "
+            "Exit `0` is a pass. "
+            "On `1` the call is exiting. "
+            "The run exits with `return 1` from its trap. "
+            "A failed write exits non-zero.")
+    assert (code, " ".join(body.split()).removeprefix("- "), "script-help.sh demo.sh --full" in closing) == (0, kept, True)
