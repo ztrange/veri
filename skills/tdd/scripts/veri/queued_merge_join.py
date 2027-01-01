@@ -196,8 +196,7 @@ def _join_cleanup(worktree, branch, released):
     its local branch; the main clone is not moved, since a join does not move the default branch. 0, or 2 naming
     each step that failed (a failed release among them)."""
     failed = ["release"] if released else []
-    clone = os.path.dirname(
-        common.git(worktree, "rev-parse", "--path-format=absolute", "--git-common-dir").stdout.strip())
+    clone = run_dir.main_tree(worktree)
     common.delete_branch(failed, worktree, branch, lambda cwd, *args: git.network("-C", cwd, *args))
     common.delete_run_records(failed, worktree, branch, lambda cwd, *args: git.network("-C", cwd, *args))
     common.step(failed, common.Step("worktree remove", worktree), "worktree", "remove", worktree)
