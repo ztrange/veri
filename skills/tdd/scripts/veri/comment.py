@@ -148,7 +148,10 @@ def post_retire(issue):
     body = f"### 🪦 Retired — {retired[-1].text}\n\n{verdict_reason('pin')}"
     record = read_or_empty(run_dir.issue_file(".", issue, "-discarded")).splitlines()
     if record and record[0] == body_of(retired[-1].text):
-        body = f"{body}\n\nThe test {record[1]} passed at once and was discarded."
+        origin = {"1": "The code it tests was there before the run.",
+                  "0": "The code it tests was written by this run.",
+                  "2": "Where the code it tests came from could not be told."}[record[2]]
+        body = f"{body}\n\nThe test {record[1]} passed at once and was discarded. {origin}"
     return send_parts(Comment(issue, "retire", body))
 
 

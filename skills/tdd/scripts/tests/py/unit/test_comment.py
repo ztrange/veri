@@ -2072,6 +2072,25 @@ def test_6739_retire_names_the_discarded_test_and_says_it_passed_at_once_and_was
     assert "passed at once" in body and "discarded" in body
 
 
+@pytest.mark.parametrize(("answer", "said"), [
+    (1, "was there before the run"),
+    (0, "was written by this run"),
+    (2, "could not be told"),
+])
+def test_6739_retire_says_where_the_code_of_the_discarded_test_came_from_by_the_recorded_answer(
+        monkeypatch, run_cli, tmp_path, answer, said):
+    comment = importlib.import_module("veri.comment")
+    posted = pin_fixture(monkeypatch, tmp_path, "# Plan for #7\n\n- [x] retired step mike ⟂ retired already holds\n")
+    (tmp_path / ".tdd" / "issue-7-discarded").write_text(
+        f"retired step mike\ntests/test_oscar.py::test_papa\n{answer}\n")
+
+    code, out, err = run_cli(comment, ["7", "retire"], cwd=tmp_path)
+
+    assert (code, err) == (0, "")
+    origins = ("was there before the run", "was written by this run", "could not be told")
+    assert [origin for origin in origins if origin in posted[0][1]] == [said]
+
+
 def test_6739_retire_names_no_discarded_test_when_the_discard_record_is_another_steps(
         monkeypatch, run_cli, tmp_path):
     comment = importlib.import_module("veri.comment")
