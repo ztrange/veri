@@ -2,6 +2,8 @@
 import importlib
 import json
 
+import pytest
+
 
 def sessions_module():
     return importlib.import_module("veri.metrics_sessions")
@@ -60,3 +62,12 @@ def test_each_record_skips_a_line_that_is_not_json_and_still_takes_the_line_afte
     importlib.import_module("veri.conductor_records").each_record(['{"n": 1}', '{"n": 2', '{"n": 3}'], taken.append)
 
     assert taken == [{"n": 1}, {"n": 3}]
+
+
+@pytest.mark.parametrize("line", ["[1, 2]", "7", '"text"', "null"], ids=["list", "number", "string", "null"])
+def test_each_record_never_takes_a_line_that_is_json_but_no_object_and_still_takes_the_object_after_it(line):
+    taken = []
+
+    importlib.import_module("veri.conductor_records").each_record([line, '{"n": 2}'], taken.append)
+
+    assert taken == [{"n": 2}]

@@ -8,4 +8,5 @@ def each_record(lines, take):
             record = json.loads(line)
         except ValueError:
             continue
-        take(record)
+        if isinstance(record, dict):
+            take(record)
