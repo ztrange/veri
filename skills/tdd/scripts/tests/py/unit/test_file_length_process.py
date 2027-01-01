@@ -109,3 +109,22 @@ def test_main_does_not_print_an_over_long_file_gitattributes_marks_linguist_gene
     code, out, err = run_cli(file_length, [base], cwd=str(repo))
 
     assert (code, sorted(out.splitlines())) == (1, ["false.py 301 300", "unset.py 301 300"]), err
+
+
+@pytest.mark.process("file-length's git calls in a repository built by repo_builder")
+def test_main_takes_the_new_file_limits_from_the_file_length_line_of_the_root_claude_md(tmp_path, run_cli):
+    file_length = importlib.import_module("veri.file_length")
+    repo = repo_builder.new_repo(tmp_path / "repo")
+    base = repo_builder.commit_all(repo, "base", **{
+        "CLAUDE.md": "# notes\n\nveri: file length: new 100/200, existing 50/60\n",
+    })
+    repo_builder.commit_all(repo, "add", **{
+        "long.py": lines(101),
+        "test_long.py": lines(201),
+        "exact.py": lines(100),
+        "test_exact.py": lines(200),
+    })
+
+    code, out, err = run_cli(file_length, [base], cwd=str(repo))
+
+    assert (code, sorted(out.splitlines())) == (1, ["long.py 101 100", "test_long.py 201 200"]), err
