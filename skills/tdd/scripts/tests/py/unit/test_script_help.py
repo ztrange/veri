@@ -354,3 +354,25 @@ def test_main_without_full_prints_the_last_sentence_holding_a_code_that_no_exit_
     code, out, _ = run_cli(script_help, ["demo.sh"])
 
     assert (code, "A **3** means nothing to do." in out.splitlines(), len(out) <= 3000) == (0, True, True)
+
+
+def test_main_without_full_fills_3000_characters_with_the_other_code_sentences_from_the_end_6825(
+        run_cli, script_help, tmp_path, monkeypatch):
+    monkeypatch.setattr(script_help, "__file__", str(tmp_path / "scripts" / "veri" / "script_help.py"))
+    huge, early = f"It is non-zero {'z' * 3000}.", "It is non-zero early."
+    own, late = "Exit 0 is a pass.", "It is non-zero late."
+
+    def middle(padding):
+        return f"It is non-zero {'x' * padding}."
+
+    def run(padding):
+        sentences = ["`$S/demo.sh` reads.", huge, early, middle(padding), own, late, "The log is kept."]
+        (tmp_path / "SCRIPTS.md").write_text("- " + "\n  ".join(sentences) + "\n")
+        return run_cli(script_help, ["demo.sh"])[1]
+
+    padding = 1 + 3000 - (len(run(1)) - len(early + "\n"))
+    fit, over = run(padding), run(padding + 1)
+
+    first = "- `$S/demo.sh` reads."
+    assert (len(fit), fit.splitlines()[:-1]) == (3000, [first, middle(padding), own, late])
+    assert over.splitlines()[:-1] == [first, own, late]
