@@ -332,6 +332,22 @@ def test_6441_with_pin_switched_off_a_passes_records_the_skip_and_stops_on_the_p
     assert (code, out.splitlines()[-1]) == (1, "stopped at 2 verify-pin PASS: " + target)
 
 
+@pytest.mark.parametrize("at, switched_off", [(None, False), (None, True), ("verdict-pin", False), ("skipped-pin", True)],
+                         ids=["first PASS", "first skip", "revised PASS", "revised skip"])
+def test_6739_a_plain_steps_pin_pass_or_skip_runs_discard_passing_in_the_worktree_then_stops(red, at, switched_off):
+    target = "tests/test_a.py::test_one"
+    if switched_off:
+        (red.wt / ".tdd" / "issue-12-skip-verify").write_text("pin\n")
+    if at:
+        values = {"refresh": 0, "test_path": "tests/test_a.py", "target_test": target, "revised": True}
+        (red.wt / ".tdd" / "issue-12-red-half-wait").write_text(json.dumps({"conductor": None, "at": at,
+                                                                             "values": values}))
+    code, out, err, fake = red(fake=Fake(report=REPORT.replace("FAILS", "PASSES")))
+
+    assert [c[1:3] for c in fake.calls if c[0] == "discard-passing.sh"] == [(("12",), str(red.wt))], (out, err)
+    assert (code, out.splitlines()[-1]) == (1, "stopped at 2 verify-pin PASS: " + target), out
+
+
 def test_6441_with_pin_switched_off_a_plain_steps_passes_still_runs_fails_at_base_on_the_target_test(red):
     (red.wt / ".tdd" / "issue-12-skip-verify").write_text("pin\n")
     code, out, err, fake = red(fake=Fake(report=REPORT.replace("FAILS", "PASSES")))
@@ -762,6 +778,7 @@ NAMED_ELSEWHERE = {
     "stop-requested.sh": "FC8: the stop check *Launching a leaf* states before every leaf, which Red defers to",
     "step-budget.sh": "RH4: the budget *The step's cost check* weighs step-cost.sh's figure against",
     "extract-result.sh": "FC2: *Launching a leaf* reads a leaf's report only through it",
+    "discard-passing.sh": "RD15: a plain step's PASSES continues at PIN.md, which RED.md leaves it to",
 }
 
 

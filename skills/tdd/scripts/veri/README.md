@@ -1004,6 +1004,7 @@ The tests-frozen rule: recording and checking that a step's tests are not change
 - `tests_frozen_check_earlier`: its `check-earlier` command and the judgement of a frozen case.
 - `case_history`: the git history queries tests_frozen's record policy asks; it decides, this module only looks.
 - `holds-step.sh`: an already-holding step's gate: refuse a worktree that differs from the step's start, then run each named covering case.
+- `discard-passing.sh`: a plain step's `PASSES` test past verify-pin; `red-half.sh` calls it, and it only checks its arguments yet.
 - `production-frozen.sh`: whether production code changed in a range.
 - `restore-production.sh`: restore production files changed against the frozen record.
 - `tick-ledger.sh`: tick a ledger step, re-recording the earlier steps' frozen cases.
