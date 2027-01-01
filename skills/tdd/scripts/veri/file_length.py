@@ -12,7 +12,7 @@ USAGE = "usage: file-length.sh <base>"
 def main(argv):
     if len(argv) != 1:
         return entry.refuse(usage=USAGE)
-    for name in git.out("diff", "--name-only", "--diff-filter=A", argv[0]).splitlines():
+    for name in git.out("diff", "--name-only", "-z", "--diff-filter=A", argv[0]).split("\0"):
         if not name.endswith(codebase_health.SOURCE_SUFFIXES):
             continue
         limit = 500 if codebase_health.is_test_file(name) else 300
