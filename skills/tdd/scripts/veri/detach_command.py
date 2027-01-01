@@ -17,6 +17,7 @@ import rerun_alone
 import tunables
 
 WRAPPER = '"$@"; rc=$?; echo "$rc" > "$0.tmp"; mv "$0.tmp" "$0"'
+WAIT = "wait"
 USAGE = "usage: detach-command.sh start <name> <cmd> [args…] | wait <name> [max-seconds] [--total <seconds>]"
 
 
@@ -180,7 +181,7 @@ def _stop_group(pid_file):
 
 
 def _refused(argv):
-    if len(argv) < 2 or argv[0] not in ("start", "wait"):
+    if len(argv) < 2 or argv[0] not in ("start", WAIT):
         return True
     if argv[0] == "start":
         return len(argv) < 3
@@ -212,7 +213,7 @@ def main(argv):
     if argv[:1] == ["limit"]:
         return _enforce_limit(argv[1], int(argv[2]))
     total = None
-    if argv[:1] == ["wait"] and "--total" in argv[2:]:
+    if argv[:1] == [WAIT] and "--total" in argv[2:]:
         at = argv.index("--total", 2)
         total = entry.whole_number(argv[at + 1], minimum=0) if at + 1 < len(argv) else None
         argv = argv[:at] + argv[at + 2:]
@@ -220,14 +221,14 @@ def main(argv):
             print(USAGE, file=sys.stderr)
             return 2
     alone = None
-    if argv[:1] == ["wait"] and len(argv) >= 4 and argv[-2] == "--alone":
+    if argv[:1] == [WAIT] and len(argv) >= 4 and argv[-2] == "--alone":
         alone, argv = argv[-1], argv[:-2]
     if _refused(argv):
         print(USAGE, file=sys.stderr)
         return 2
     mode, name, rest = argv[0], argv[1], argv[2:]
     exit_file, pid_file = f".tdd/{name}.exit", f".tdd/{name}.pid"
-    if mode == "wait":
+    if mode == WAIT:
         return _wait(_WaitRequest(exit_file, pid_file, rest[0] if rest and rest[0] else "590", alone, total))
     return _start(name, rest, exit_file, pid_file)
 
