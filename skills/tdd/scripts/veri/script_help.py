@@ -5,7 +5,7 @@ import re
 import sys
 
 USAGE = "usage: script-help.sh <name> [--full]"
-SHORT_LIMIT = 3000
+SHORT_LIMIT = 3001
 CODE_SPAN = re.compile(r"`[^`]*`")
 
 
@@ -22,7 +22,7 @@ def entry_for(name):
 
 
 def states_exit_code(sentence):
-    number = r"(?<!\w)[0-3](?!\w|\.\d)"
+    number = r"(?<!\w)[0-4](?!\w|\.\d)"
     if re.search(number, CODE_SPAN.sub(" ", sentence)):
         return True
     return bool(re.search(r"[Ee]xit", sentence) and re.search(f"{number}|non-zero", sentence))
@@ -51,7 +51,7 @@ def main(argv):
     while len(short) >= SHORT_LIMIT:
         sentences.pop()
         short = " ".join(sentences or [CODE_SPAN.search(entry_text)[0]]) + "\nExit codes left out. " + closing
-    print(entry_text if "--full" in argv or len(entry_text) < len(short) else short)
+    print(entry_text if "--full" in argv or len(entry_text) <= len(short) else short)
     if argv[0] == "seam-settle.sh":
         import seam_contract
         print("\n" + seam_contract.table(), end="")
