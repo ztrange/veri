@@ -44,3 +44,4 @@ not-done | no-progress | Leaky Scope: Move Statements into Function — move `SH
 ### fix what verify-branch rejected: UNPINNED: the closing line says Whole entry before the --full command ⟦branch-repair⟧ ⟦criterion 1⟧
 - test-only | Duplicated Code: Extract Function — in `test_script_help.py`, move the repeated `monkeypatch.setattr(script_help, "__file__", …)`, `run_cli(…)` and closing-line split in the `_6809` cases into one shared helper
 - test-only | Magic Literal: Replace Magic Literal — in `test_script_help.py`, the fake module path `tmp_path / "scripts" / "veri" / "script_help.py"` is written out in most of the `_6809` cases
+not-done | no-progress | Leaky Scope: Move Statements into Function — `SHORT_LIMIT` in `skills/tdd/scripts/veri/script_help.py` is used only by `main`
