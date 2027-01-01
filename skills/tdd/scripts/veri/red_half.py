@@ -311,13 +311,33 @@ def red_green_repair(step):
     return ledger.has_kind(step, ledger.BRANCH_REPAIR_MARK) and not ledger.has_kind(step, "⟦passes-at-base⟧")
 
 
+def held_stop(ctx, line):
+    """A HOLDS report's stop, naming the ids of its `COVERING_TESTS:` <line>; a ⟦replacement⟧ step's naming a case
+    no earlier ⟦replacement⟧ step added is first left as a rejected Red."""
+    n, wt, step, _ = ctx
+    held = covering(RED_2, wt, line)
+    unadded = unadded_by_replacements(wt, n, held) if ledger.has_kind(step, ledger.REPLACEMENT_MARK) else []
+    if unadded:
+        reject(ctx, "a ⟦replacement⟧ step's case is held by cases no earlier ⟦replacement⟧ step added: "
+               + " | ".join(unadded))
+    return fused.Stop(RED_2, "COVERING_TESTS: " + " | ".join(held), 1)
+
+
+def reject_early_pass(ctx):
+    """A PASSES on a step whose case must fail first is left as a rejected Red; any other step's is left alone."""
+    if ledger.has_kind(ctx.step, ledger.REPLACEMENT_MARK):
+        reject(ctx, "a ⟦replacement⟧ step's case passes before the code it asks for exists")
+    if red_green_repair(ctx.step):
+        reject(ctx, "a red/green %s step's case passes before the code it asks for exists" % ledger.BRANCH_REPAIR_MARK)
+
+
 def red_report(ctx):
     """Red 1's three report lines, printed (RH5): a missing one stops with exit 2, UNTESTABLE or a
     non-plain PASSES with 1, and HOLDS with 1 naming its COVERING_TESTS: ids joined with ` | `, so an id holding
     spaces stays whole (PRD 044.2, #4907). A ⟦replacement⟧ or red/green ⟦branch-repair⟧ step's PASSES, or a
     ⟦replacement⟧ step's HOLDS naming a case no earlier ⟦replacement⟧ step added, is first left as a rejected Red
     for revise.sh."""
-    n, wt, step, values = ctx
+    _, wt, step, _ = ctx
     against_key, needs_key = "AGAINST_UNMODIFIED", "NEEDS_VALUE"
     got = fused.report(RED_1, wt, LEAF_OUT, "TEST_PATH", "TARGET_TEST", against_key, "COVERING_TESTS",
                        needs_key)
@@ -328,16 +348,9 @@ def red_report(ctx):
             sys.stdout.write("%s=%s\n" % (key.lower(), got[key]))
     against = got[against_key]
     if against == HOLDS:
-        held = covering(RED_2, wt, got["COVERING_TESTS"])
-        unadded = unadded_by_replacements(wt, n, held) if ledger.has_kind(step, ledger.REPLACEMENT_MARK) else []
-        if unadded:
-            reject(ctx, "a ⟦replacement⟧ step's case is held by cases no earlier ⟦replacement⟧ step added: "
-                   + " | ".join(unadded))
-        raise fused.Stop(RED_2, "COVERING_TESTS: " + " | ".join(held), 1)
-    if against == PASSES and ledger.has_kind(step, ledger.REPLACEMENT_MARK):
-        reject(ctx, "a ⟦replacement⟧ step's case passes before the code it asks for exists")
-    if against == PASSES and red_green_repair(step):
-        reject(ctx, "a red/green %s step's case passes before the code it asks for exists" % ledger.BRANCH_REPAIR_MARK)
+        raise held_stop(ctx, got["COVERING_TESTS"])
+    if against == PASSES:
+        reject_early_pass(ctx)
     if against == "UNTESTABLE" or against == PASSES and (red_green_repair(step) or not plain(step)):
         raise fused.Stop(RED_2, against_key + ": " + against, 1)
     for key in ("TEST_PATH", "TARGET_TEST", against_key):
