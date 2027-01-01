@@ -75,3 +75,16 @@ def test_main_does_not_print_an_over_long_file_renamed_and_edited_since_the_base
     code, out, err = run_cli(file_length, [base], cwd=str(repo))
 
     assert (code, out.splitlines()) == (1, ["long.py 301 300"]), err
+
+
+@pytest.mark.process("file-length's git calls in a repository built by repo_builder")
+def test_main_does_not_print_a_new_symbolic_link_to_a_file_over_the_limit(tmp_path, run_cli):
+    file_length = importlib.import_module("veri.file_length")
+    repo = repo_builder.new_repo(tmp_path / "repo")
+    base = repo_builder.commit_all(repo, "base", **{"old.py": lines(301)})
+    (repo / "link.py").symlink_to("old.py")
+    repo_builder.commit_all(repo, "add", **{"long.py": lines(301)})
+
+    code, out, err = run_cli(file_length, [base], cwd=str(repo))
+
+    assert (code, out.splitlines()) == (1, ["long.py 301 300"]), err
