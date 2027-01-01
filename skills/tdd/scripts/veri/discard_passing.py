@@ -49,19 +49,23 @@ def main(argv):
     return insert_or_retire(argv[0], step, record, verdict)
 
 
+def insert_early_code(issue, path, step):
+    os.remove(DISCARDED % issue)
+    code = add_ledger_step.add(add_ledger_step.Request(path, "before", step, (early_code.step(step),)))
+    if code:
+        return code
+    for command in fused_step.plan_commit_commands(path, "plan: early-code step"):
+        git.out(*command[1:])
+    print("early-code step inserted")
+    return 0
+
+
 def insert_or_retire(issue, step, record, verdict):
     path = run_dir.ledger(".", issue)
     inserted = any(item.group(2).startswith(early_code.step(step))
                    for item in ledger.ledger_items(ledger.read_ledger(path)))
     if record.splitlines()[2] == "0" and not inserted:
-        os.remove(DISCARDED % issue)
-        code = add_ledger_step.add(add_ledger_step.Request(path, "before", step, (early_code.step(step),)))
-        if code:
-            return code
-        for command in fused_step.plan_commit_commands(path, "plan: early-code step"):
-            git.out(*command[1:])
-        print("early-code step inserted")
-        return 0
+        return insert_early_code(issue, path, step)
     skipped = verdict == "skipped"
     code = tick_ledger.retire(path, step, ".tdd/verify-pin.reason",
                               "verify-pin SKIPPED (switched off)" if skipped else None)
