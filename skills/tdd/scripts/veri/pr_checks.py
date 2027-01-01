@@ -234,7 +234,7 @@ def file_length(branch):
         steps = [step for step in said(branch.wt, LEDGER % branch.n).splitlines() if has_kind(step, "⟦file-length⟧")]
         unstepped = [line for line in existing if not named_by(steps, line.rsplit(" ", TAIL_FIELDS)[0])]
         taken = sum(bool(re.search(r"reach \d", step)) for step in steps)
-        furthest = sorted(unstepped, key=over_limit, reverse=True)[:named_at_most - taken]
+        furthest = sorted(unstepped, key=over_limit, reverse=True)[:max(named_at_most - taken, 0)]
         if new or furthest:
             raise fused.Stop(FILE_LENGTH, " || ".join(new + furthest), 1)
         record_left_long(branch, existing, unstepped)

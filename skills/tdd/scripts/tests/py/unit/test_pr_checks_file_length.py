@@ -72,3 +72,16 @@ def test_6767_a_file_length_step_counts_toward_the_three_only_when_a_number_foll
 
     named = [over_500, over_300]
     assert (code, out.splitlines()[-1]) == (1, "stopped at file-length " + " || ".join(named)), out + err
+
+
+def test_6767_a_ledger_holding_four_existing_file_steps_names_none_and_records_the_files_left_as_left_out_by_the_cap(
+        checks):
+    step = "- [x] split `src/done%d.py`, 450 lines over 400, to reach 400 ⟦file-length⟧ ⟦diff-checked⟧\n"
+    ledger = test_pr_checks.LEDGER + "".join(step % i for i in range(4))
+    printed = "src/a.py 450 400 reach 400\nsrc/b.py 900 400 reach 800\nsrc/c.py 700 400 reach 600\n"
+    code, out, err, _ = checks(answers={("file-length.sh", None): (1, printed)}, ledger=ledger)
+
+    assert code == 0, out + err
+    left = "".join("%s | left out by the cap of 3 files a run\n" % row
+                   for row in ("src/a.py | 450", "src/b.py | 900", "src/c.py | 700"))
+    assert (checks.wt / ".tdd" / "issue-12-file-length").read_text() == left
