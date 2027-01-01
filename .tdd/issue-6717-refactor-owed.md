@@ -35,3 +35,4 @@ taken | Long Function: Extract Function — move the clearing of another conduct
 applied | e959e113efaacea72cc91c6a5db9430ebf722a02 | 3	refactor: move starting or resuming a measurement into start_or_resume (#6717)
 taken | Long Function: Extract Function — `run` in `skills/tdd/scripts/veri/measure_health.py` is over 30 lines; move the start-or-resume block (from reading the wait record to setting `before`) into its own function
 applied | aa13cac271f8595b4eddd6ce1a85d2d7a7e34598 | 3	chore: record the structural pass's taken candidate (#6717)
+taken | Long Function: Extract Function — `run` in `skills/tdd/scripts/veri/measure_health.py` is longer than 30 non-blank lines; extract the branch that stops the old measurement, lists the untracked files and starts the new one. It is not duplication removal, so it was not applied here.
