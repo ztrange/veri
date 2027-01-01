@@ -36,7 +36,7 @@ CRITERION_RE = CRITERION_TAG + "([0-9]+)⟧"
 KIND_RE = re.compile(r"⟦(full-suite|human-owed|diff-checked)⟧ (?:" + ADDED_MARK
                      + " )?(?:⟦(?:branch|quality)-repair⟧ )?" + CRITERION_RE)
 # the phases of an interface change
-INTERFACE_PHASES = ("expand", "cover-new", MIGRATE_PHASE, "contract-a", "contract-b")
+INTERFACE_PHASES = (MIGRATE_PHASE, "contract-a", "contract-b")
 MARK_DELIMITER = " ⟂ "
 PHASES_RE = re.compile(r"⟦phases: ([^⟧]*)⟧")
 TRAILING_RUN_RE = re.compile(r"((?:(?:^| |(?<=⟧))⟦[^⟦⟧]*⟧)+)(?: ⟂ [^⟦⟧⟂]*)*$")

@@ -1057,6 +1057,29 @@ def test_main_of_both_prompt_builders_refuses_an_unknown_phase_with_exit_2_namin
         "build-develop-prompt": (2, []), "build-verify-prompt": (2, [])}
 
 
+@pytest.mark.parametrize("call", ["develop", "develop-revise", "verify"])
+@pytest.mark.parametrize("phase", ["expand", "beside", "cover-new"])
+def test_main_of_both_prompt_builders_refuses_a_removed_interface_phase_as_unknown_and_does_not_list_it_6742(
+        tmp_path, monkeypatch, capsysbinary, build_verify_prompt, phase, call):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("VERI_ISSUE", "7")
+    (tmp_path / "spec.md").write_bytes(b"# spec\n")
+    (tmp_path / "reason.txt").write_bytes(b"reason\n")
+    develop = importlib.import_module("veri.build_develop_prompt")
+    module, argv = {
+        "develop": (develop, [phase, "spec.md", "step", "make test"]),
+        "develop-revise": (develop, ["revise", phase, "spec.md", "step", "make test", "reason.txt"]),
+        "verify": (build_verify_prompt, ["--fast-cmd", "make unit", phase, "spec.md", "t", "0123abc"]),
+    }[call]
+
+    code = module.main(argv)
+    out, err = capsysbinary.readouterr()
+
+    unknown = re.search(rb"unknown phase(?: to revise)? '%s' \(want [^)]*\bmigrate\b" % phase.encode(), err)
+    listed = re.split(rb"[|\s()]+", err.replace(b"'%s'" % phase.encode(), b""))
+    assert (code, out, bool(unknown), phase.encode() in listed) == (2, b"", True, False), err
+
+
 def test_main_renders_a_check_that_every_case_the_step_asks_for_exists_and_passes_only_in_the_last_listed_phase_1495(
         tmp_path, capsysbinary, build_verify_prompt):
     spec = tmp_path / "spec.md"

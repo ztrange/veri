@@ -107,7 +107,7 @@ def content_slots(request, shared, values):
     written = b"**one new failing test**"
     if is_replaces_case_step(step_arg):
         written = b"**one replacement case per named case** (judge each of them, not only the target test)"
-    number = 5 if phase in ("expand", "cover-new", "migrate") else 4
+    number = 5 if phase == "migrate" else 4
     return ((b"LAST_PHASE_CHECK", _last_phase_check(step_arg, phase, number)), (b"RED_WRITTEN", written),
             (b"SHARED", shared), (b"STEP", step_block(step_arg)),
             (b"ISSUE_SPEC", spec + (_spec_rows_at(spec, request.branch_base) if phase == "branch" else b"")),
