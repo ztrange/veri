@@ -27,7 +27,7 @@ def states_exit_code(sentence):
 
 
 def short_form(entry_text):
-    first, *later = re.split(r"(?<=\.)\s+", entry_text)
+    first, *later = re.split(r"(?:(?<=\.)|(?<=\.\*)|(?<=\.\*\*))\s+", entry_text)
     return " ".join([first, *filter(states_exit_code, later)])
 
 
