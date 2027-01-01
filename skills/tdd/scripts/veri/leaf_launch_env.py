@@ -48,9 +48,8 @@ def leaf_environment(environ):
     """The names of `environ` the allow-list or its `VERI_LEAF_ENV` passes, stripped of the conductor's session
     variables, with the cloud OAuth token set."""
     added = environ.get("VERI_LEAF_ENV", tunables.default("VERI_LEAF_ENV")).split()
-    env = dict(environ)
+    env = {name: value for name, value in environ.items() if leaf_passes(name, added)}
     strip_session_env(env)
-    env = {name: value for name, value in env.items() if leaf_passes(name, added)}
     token = cloud_oauth_token(environ)
     if token:
         env["CLAUDE_CODE_OAUTH_TOKEN"] = token
