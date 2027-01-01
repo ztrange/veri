@@ -76,6 +76,10 @@ moved unchanged. On a case lost, added or changed, a leaf that commits nothing, 
 REJECT, the step has failed: reset the tree to the step base and tick the step, with no revise and
 no bail.
 
+**The early-code step.** A step marked `⟦early-code⟧` deletes the code that gives the next step's
+behaviour and that no existing test needs. It adds no test, and commits nothing when there is no
+such code. Otherwise it runs as any `⟦diff-checked⟧` step does.
+
 **A possible bug.** A `⟦test-quality⟧` step whose strengthened case goes red stays test-only: its
 leaf reverts the case, commits nothing for it, changes no production code and reports
 `POSSIBLE-BUG: <file>::<case> expects <X>, code yields <Y>`. Such a report owes no `SUITE:` line,
