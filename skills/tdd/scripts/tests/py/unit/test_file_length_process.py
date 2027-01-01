@@ -334,3 +334,23 @@ def test_main_given_unrecorded_reads_a_record_only_where_the_issue_is_a_number(t
     code, out, err = run_cli(file_length, ["--unrecorded", base], cwd=str(repo))
 
     assert (code, sorted(out.splitlines())) == (1, findings), err
+
+
+@pytest.mark.process("file-length's git calls in a repository built by repo_builder")
+def test_main_given_unrecorded_leaves_out_a_renamed_file_a_record_names_by_its_new_path(tmp_path, run_cli):
+    file_length = importlib.import_module("veri.file_length")
+    repo = repo_builder.new_repo(tmp_path / "repo")
+    named = [f"named {number}\n" for number in range(600)]
+    unnamed = [f"unnamed {number}\n" for number in range(600)]
+    base = repo_builder.commit_all(repo, "base", **{"old_named.py": "".join(named), "old_unnamed.py": "".join(unnamed)})
+    (repo / "old_named.py").unlink()
+    (repo / "old_unnamed.py").unlink()
+    repo_builder.commit_all(repo, "move", **{
+        "new_named.py": "".join(named[:590]),
+        "new_unnamed.py": "".join(unnamed[:590]),
+        ".tdd__issue-1-file-length": "new_named.py | 590 | left\n",
+    })
+
+    code, out, err = run_cli(file_length, ["--unrecorded", base], cwd=str(repo))
+
+    assert (code, out.splitlines()) == (1, ["new_unnamed.py 590 400 reach 500"]), err
