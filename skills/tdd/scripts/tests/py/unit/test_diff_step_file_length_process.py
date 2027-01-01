@@ -1,0 +1,84 @@
+"""Cases for diff-step.sh on a ⟦file-length⟧ step (PRD 072.1, #6766) that start a real process."""
+import importlib
+import os
+
+import pytest
+
+import repo_builder
+
+STEP = ("split `%s`, %d lines over the limit of %d, by moving code or cases into other files; no behaviour and no "
+        "test case changes ⟦file-length⟧ ⟦diff-checked⟧ ⟦criterion 3⟧")
+IMPORT = "from src.calc import add_up\n"
+TWO = "\n\ndef test_total_of_two():\n    got = add_up([1, 2])\n    assert got == 3\n"
+ONE = "\n\ndef test_total_of_one():\n    got = add_up([1])\n    assert got == 1\n"
+NONE = "\n\ndef test_total_of_none():\n    got = add_up([])\n    assert got == 0\n"
+SUITE = IMPORT + TWO + ONE + NONE
+REORDERED = IMPORT + ONE + TWO + NONE
+
+
+@pytest.mark.process("diff-step's and step-tick's git calls in a repository built by repo_builder, and tick-ledger.sh")
+@pytest.mark.parametrize("kept, moved", [
+    (ONE + TWO, ""),
+    (ONE + TWO, NONE + "\n\ndef test_total_of_three():\n    assert add_up([3]) == 3\n"),
+    (ONE + TWO, NONE.replace("test_total_of_none", "test_total_of_nothing")),
+    (ONE + TWO, NONE.replace("add_up([])", "add_up(())")),
+], ids=["case_lost", "case_added", "case_renamed", "non_assertion_line_changed"])
+def test_6766_a_file_length_step_that_leaves_other_test_cases_is_undone_unverified_and_ticked(
+        tmp_path, monkeypatch, run_cli, kept, moved):
+    fused = importlib.import_module("veri.fused")
+    diff_step = importlib.import_module("veri.diff_step")
+    step_tick = importlib.import_module("veri.step_tick")
+    real = fused.run_script
+    wt = repo_builder.new_repo(tmp_path / ".tdd" / "wt" / "12")
+    repo_builder.git(wt, "config", "user.name", "veri")
+    repo_builder.git(wt, "config", "user.email", "veri@example.test")
+    rule = importlib.import_module("veri.ensure_run_state_ignored").RULE
+    (wt / ".tdd").mkdir()
+    same_cases, other_cases = STEP % ("src/calc.py", 301, 300), STEP % ("tests/test_calc.py", 501, 500)
+    (wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] %s\n- [ ] %s\n" % (same_cases, other_cases))
+    base = repo_builder.commit_all(wt, "plan", **{"src__calc.py": "def add_up(items):\n    return sum(items)\n",
+                                                  "tests__test_calc.py": SUITE,
+                                                  ".gitignore": "".join(line + "\n" for line in rule)})
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    (wt / ".tdd" / "issue-12-spec.md").write_text("# spec\n")
+    events, launched = [], []
+    split = {"tests__test_calc.py": REORDERED}
+
+    def answer(name, *args, cwd=None, env=None, **kw):
+        script = os.path.basename(name)
+        if script in ("git", "tick-ledger.sh"):
+            return real(name, *args, cwd=cwd, env=env, **kw)
+        if script == "step-tick.sh":
+            return step_tick.main(list(args)), "", ""
+        if script == "event.sh":
+            events.append(args[0])
+        if script == "detach-leaf.sh":
+            launched.append(args[1])
+        if script == "detach-leaf.sh" and args[1] == "develop-diff":
+            (wt / ".tdd" / "develop-diff.out").write_text("SUITE: make unit 1 passed\n")
+            repo_builder.commit_all(wt, "refactor: split (#12)", **split)
+        nothing = ("stop-requested.sh", "diff-leaf-deviation.sh", "criterion-finished.sh", "next-unchecked.sh")
+        return 3 if script in nothing else 0, "", ""
+
+    monkeypatch.setattr(fused, "run_script", answer)
+    code, out, err = run_cli(diff_step, ["12"], cwd=str(tmp_path))
+
+    assert code == 0, out + err
+    assert launched == ["develop-diff", "verdict-diff"]
+    assert (wt / "tests" / "test_calc.py").read_text() == REORDERED
+
+    step_base = repo_builder.git(wt, "rev-parse", "HEAD")
+    launched.clear()
+    split.clear()
+    split.update({"tests__test_calc.py": IMPORT + kept, "tests__test_more.py": IMPORT + moved})
+    code, out, err = run_cli(diff_step, ["12"], cwd=str(tmp_path))
+
+    assert code == 0, out + err
+    assert launched == ["develop-diff"]
+    assert (wt / "tests" / "test_calc.py").read_text() == REORDERED
+    assert not (wt / "tests" / "test_more.py").exists()
+    assert repo_builder.git(wt, "rev-parse", "HEAD~1") == step_base
+    assert "- [x] %s" % other_cases in repo_builder.git(wt, "show", "HEAD:.tdd/issue-12.md")
+    assert not (wt / ".tdd" / "issue-12-diff-step-rejected-wait").exists()
+    assert not {"revise", "bail"} & set(events), events
