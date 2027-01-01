@@ -27,3 +27,4 @@
 taken | Leaky Scope: Move Statements into Function — move the module-level `USAGE` in `skills/tdd/scripts/veri/file_length.py`, used only by `main`, into `main` (not duplication removal, so not applied here)
 not-done | transform-rejected | Leaky Scope: Move Statements into Function — move the module-level `USAGE` in `skills/tdd/scripts/veri/file_length.py`, used only by `main`, into `main` (not duplication removal, so not applied here)
 not-done | no-progress | Leaky Scope: Move Statements into Function — `USAGE` in `file_length.py` is used only by `main`; a module-level `USAGE` is common under `veri/`, so keeping it matches the house style
+not-done | no-progress | Leaky Scope: Move Statements into Function — `USAGE` in `skills/tdd/scripts/veri/file_length.py` is a module-level name used only by `main`. It is left because it is not duplication removal.
