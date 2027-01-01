@@ -196,3 +196,16 @@ def test_main_without_full_prints_the_call_and_the_left_out_line_when_the_first_
     assert (code, body.removeprefix("- ")) == (0, "`$S/demo.sh <n> [--dry-run]`")
     assert "script-help.sh demo.sh --full" in closing
     assert "exit codes" in closing.lower() and "left out" in closing.lower()
+
+
+def test_main_without_full_prints_at_most_3000_characters_for_every_entry_of_the_real_scripts_md_6809(
+        run_cli, script_help):
+    catalogue = pathlib.Path(__file__).resolve().parents[4] / "SCRIPTS.md"
+    names = sorted({line.removeprefix("- `$S/").split()[0].split("`")[0]
+                    for line in catalogue.read_text().splitlines() if line.startswith("- `$S/")})
+
+    runs = {name: run_cli(script_help, [name])[:2] for name in names}
+
+    assert "seam-settle.sh" in runs
+    assert {name: (code, len(out)) for name, (code, out) in runs.items()
+            if code != 0 or not 0 < len(out) <= 3000} == {}
