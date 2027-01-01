@@ -5,6 +5,7 @@ import subprocess
 import git
 import merge_common
 import queued_merge_checks as checks
+import queued_merge_cleanup as cleanup
 import queued_merge_common as common
 import run_dir
 import stack_branch
@@ -199,11 +200,7 @@ def _join_cleanup(worktree, branch, released):
     clone = run_dir.main_tree(worktree, missing=None)
     common.delete_branch(failed, worktree, branch, lambda cwd, *args: git.network("-C", cwd, *args))
     common.delete_run_records(failed, worktree, branch, lambda cwd, *args: git.network("-C", cwd, *args))
-    common.step(failed, common.Step("worktree remove", worktree), "worktree", "remove", worktree)
-    if clone:
-        common.step(failed, common.Step("local branch delete", clone), "branch", "-D", branch)
-    else:
-        failed.append("local branch delete")
+    cleanup.remove_worktree_and_branch(failed, worktree, clone, branch)
     if failed:
         common.say("joined, but cleanup failed: %s" % ", ".join(failed))
         return 2
