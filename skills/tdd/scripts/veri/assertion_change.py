@@ -27,7 +27,7 @@ def committed_since(n, wt, base):
 def changed_assertions(wt, base):
     """True when the test files the commits since <base> touch, taken together, differ in a case's name with its
     assertion statements, or in the assertion statements of the whole files."""
-    return differs(wt, base, asserted)
+    return differs(wt, base, asserted, "--no-renames")
 
 
 def changed_cases(wt, base):
@@ -35,9 +35,9 @@ def changed_cases(wt, base):
     return differs(wt, base, cases_by_body)
 
 
-def differs(wt, base, read):
+def differs(wt, base, read, *flags):
     """True when <read> of the test files the commits since <base> touch gives another result at <base> than at HEAD."""
-    suites = [path for path in diff_names(wt, base, "--no-renames").splitlines() if is_test_path(path)]
+    suites = [path for path in diff_names(wt, base, *flags).splitlines() if is_test_path(path)]
     return read(wt, base, suites) != read(wt, "HEAD", suites)
 
 
@@ -48,7 +48,7 @@ def text_at(wt, rev, path):
 
 
 def cases_by_body(wt, rev, suites):
-    return Counter(case for path in suites for case in cut_cases(text_at(wt, rev, path)))
+    return {case for path in suites for case in cut_cases(text_at(wt, rev, path))}
 
 
 def asserted(wt, rev, suites):
