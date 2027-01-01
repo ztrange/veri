@@ -2,13 +2,24 @@
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import sys
 
+import codebase_health
 import entry
+import git
 
 USAGE = "usage: file-length.sh <base>"
 
 
 def main(argv):
-    return entry.refuse(usage=USAGE)
+    if len(argv) != 1:
+        return entry.refuse(usage=USAGE)
+    for name in git.out("diff", "--name-only", "--diff-filter=A", argv[0]).splitlines():
+        if not name.endswith(codebase_health.SOURCE_SUFFIXES):
+            continue
+        limit = 500 if codebase_health.is_test_file(name) else 300
+        length = codebase_health.line_count(name)
+        if length > limit:
+            print(name, length, limit)
+    return 1
 
 
 if __name__ == "__main__":

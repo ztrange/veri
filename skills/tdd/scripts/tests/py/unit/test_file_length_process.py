@@ -1,0 +1,29 @@
+"""Cases for veri/file_length.py that start a real process."""
+import importlib
+
+import pytest
+
+import repo_builder
+
+
+def lines(count):
+    return "x\n" * count
+
+
+@pytest.mark.process("file-length's git calls in a repository built by repo_builder")
+def test_main_prints_only_the_source_files_added_since_the_base_and_over_their_limit_and_exits_1(tmp_path, run_cli):
+    file_length = importlib.import_module("veri.file_length")
+    repo = repo_builder.new_repo(tmp_path / "repo")
+    base = repo_builder.commit_all(repo, "base", **{"old.py": lines(301)})
+    repo_builder.commit_all(repo, "add", **{
+        "old.py": lines(302),
+        "long.sh": lines(301),
+        "test_long.py": lines(501),
+        "exact.py": lines(300),
+        "tests__exact.py": lines(500),
+        "notes.md": lines(600),
+    })
+
+    code, out, err = run_cli(file_length, [base], cwd=str(repo))
+
+    assert (code, sorted(out.splitlines())) == (1, ["long.sh 301 300", "test_long.py 501 500"]), err
