@@ -26,3 +26,7 @@
 - test-only | Duplicated Code: Extract Function — in `test_discard_passing_process.py`, share the reading of the `already-holds-step` events between the first-reason-line and switched-off cases
 ### When a new conductor calls `red-half.sh` and `.tdd/issue-<n>-discarded` names the open step, a discard was cut off between the removal and the tick: it calls `discard-passing.sh <n>` and stops on the `verify-pin PASS:` line, launching no develop-red leaf (one small case in `unit/test_red_half.py`); this step's code does not compare the step the file names, the next step's work ⟦criterion 1⟧
 - test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_red_half.py` (over 400 lines) by concern, for example moving the pin and discard cases into their own test file
+### When `.tdd/issue-<n>-discarded` names another step than the open one, `red-half.sh` launches develop-red as on any step and does not call `discard-passing.sh` first (one small case in `unit/test_red_half.py`) ⟦criterion 1⟧
+- test-only | Large Module: Extract Class — `unit/test_red_half.py` is 1000 lines; split groups of cases (such as the discard or PASSES cases) and the shared `Fake` into separate files under `tests/`
+- test-only | Long Parameter List: Introduce Parameter Object — `__init__` and `go` in `unit/test_red_half.py` take more than 4 parameters
+- test-only | Magic Literal: Replace Magic Literal — name the target id `tests/test_a.py::test_one` where `unit/test_red_half.py` writes it out as an input, keeping expected values literal
