@@ -338,12 +338,19 @@ def test_main_prints_every_record_of_a_replaces_case_ledger_and_current_hands_ou
 
 def test_next_phase_prints_expand_on_an_unmarked_phased_step_migrate_once_expand_is_marked_and_exits_3_with_no_unfinished_phased_step(
         monkeypatch, capsysbinary, ledger_steps):
-    phased = "- [ ] rename the slug helper ⟦phases: expand, migrate, contract-a, contract-b⟧ ⟦criterion 1⟧"
-    ledgers = {
-        "nothing marked": f"# Plan for #42\n\n- [x] add lowercasing\n{phased}\n- [ ] strip edge hyphens\n",
-        "expand marked": f"# Plan for #42\n\n- [x] add lowercasing\n{phased} ⟂ expand done\n- [ ] strip edge hyphens\n",
-        "no phased step": "# Plan for #42\n\n- [x] add lowercasing\n- [ ] strip edge hyphens\n",
+    phased = "- [ ] rename the slug helper ⟦phases: dual-stub, migrate, contract-a, contract-b⟧ ⟦criterion 1⟧"
+    marks = {
+        "nothing marked": "",
+        "dual-stub marked": " ⟂ dual-stub done",
+        "migrate marked": " ⟂ dual-stub done ⟂ migrate done",
+        "contract-a marked": " ⟂ dual-stub done ⟂ migrate done ⟂ contract-a done",
+        "contract-b marked": " ⟂ dual-stub done ⟂ migrate done ⟂ contract-a done ⟂ contract-b done",
     }
+    ledgers = {
+        name: f"# Plan for #42\n\n- [x] add lowercasing\n{phased}{marked}\n- [ ] strip edge hyphens\n"
+        for name, marked in marks.items()
+    }
+    ledgers["no phased step"] = "# Plan for #42\n\n- [x] add lowercasing\n- [ ] strip edge hyphens\n"
     results = {}
     for name, ledger in ledgers.items():
         fake_stdin(monkeypatch, ledger.encode())
@@ -351,8 +358,11 @@ def test_next_phase_prints_expand_on_an_unmarked_phased_step_migrate_once_expand
         results[name] = (code, *capsysbinary.readouterr())
 
     assert results == {
-        "nothing marked": (0, b"expand\n", b""),
-        "expand marked": (0, b"migrate\n", b""),
+        "nothing marked": (0, b"dual-stub\n", b""),
+        "dual-stub marked": (0, b"migrate\n", b""),
+        "migrate marked": (0, b"contract-a\n", b""),
+        "contract-a marked": (0, b"contract-b\n", b""),
+        "contract-b marked": (3, b"", b""),
         "no phased step": (3, b"", b""),
     }
 
@@ -631,8 +641,8 @@ def test_cli_a_human_owed_step_with_the_mark_trailing_its_text_and_no_criterion_
 def test_next_phase_hands_over_cover_new_never_migrate_while_cover_new_is_listed_and_unmarked_and_tick_phase_migrate_exits_2_leaving_the_ledger_byte_identical_2034(
         monkeypatch, tmp_path, capsysbinary, ledger_steps):
     tick_ledger = importlib.import_module("veri.tick_ledger")
-    step = "- [ ] rename the slug helper ⟦phases: expand, migrate, cover-new⟧ ⟦criterion 4⟧"
-    seed = f"# Plan for #42\n\n{step} ⟂ expand done\n".encode()
+    step = "- [ ] rename the slug helper ⟦phases: migrate, dual-stub⟧ ⟦criterion 4⟧"
+    seed = f"# Plan for #42\n\n{step}\n".encode()
     ledger = tmp_path / "ledger.md"
     ledger.write_bytes(seed)
 
@@ -642,32 +652,13 @@ def test_next_phase_hands_over_cover_new_never_migrate_while_cover_new_is_listed
     tick_code = tick_ledger.main(["--phase", "migrate", str(ledger), "rename the slug helper"])
     capsysbinary.readouterr()
 
-    assert (next_code, next_out, tick_code, ledger.read_bytes()) == (0, b"cover-new\n", 2, seed)
-
-
-def test_next_phase_resumes_at_cover_new_once_expand_is_marked_and_at_migrate_once_cover_new_is_marked_2034(
-        monkeypatch, capsysbinary, ledger_steps):
-    phased = "- [ ] rename the slug helper ⟦phases: expand, cover-new, migrate, contract-a, contract-b⟧ ⟦criterion 4⟧"
-    ledgers = {
-        "expand marked": f"# Plan for #42\n\n{phased} ⟂ expand done\n",
-        "cover-new marked": f"# Plan for #42\n\n{phased} ⟂ expand done ⟂ cover-new done\n",
-    }
-    results = {}
-    for name, ledger in ledgers.items():
-        fake_stdin(monkeypatch, ledger.encode())
-        code = ledger_steps.main(["next-phase"])
-        results[name] = (code, *capsysbinary.readouterr())
-
-    assert results == {
-        "expand marked": (0, b"cover-new\n", b""),
-        "cover-new marked": (0, b"migrate\n", b""),
-    }
+    assert (next_code, next_out, tick_code, ledger.read_bytes()) == (0, b"dual-stub\n", 2, seed)
 
 
 def test_next_phase_never_hands_over_migrate_while_a_listed_dual_stub_is_unmarked_whatever_order_the_step_lists_them_2826(
         monkeypatch, capsysbinary, ledger_steps):
-    step = "- [ ] move create to the backend ⟦phases: migrate, contract-a, contract-b, beside, cover-new, dual-stub⟧ ⟦criterion 1⟧"
-    seed = f"# Plan for #42\n\n{step} ⟂ beside done ⟂ cover-new done\n".encode()
+    step = "- [ ] move create to the backend ⟦phases: migrate, contract-a, contract-b, dual-stub⟧ ⟦criterion 1⟧"
+    seed = f"# Plan for #42\n\n{step}\n".encode()
 
     fake_stdin(monkeypatch, seed)
     code = ledger_steps.main(["next-phase"])
