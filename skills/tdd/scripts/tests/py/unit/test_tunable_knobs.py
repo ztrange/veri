@@ -39,6 +39,7 @@ READ_NOT_KNOBS = {
     "VERI_LEAF_SKIP_PROJECT_CLAUDE_MD": "run state",
     "VERI_LEAF_TOOLS": "run state",
     "VERI_CEILING_RECORD": "run state",
+    "VERI_DETACH_LIMIT": "run state",
     "VERI_SHIM_DEFAULT_SIGNALS": "run state",
     "VERI_SHIM_SET_COERCE": "run state",
     "VERI_SKILL_CLONE": "run state",
