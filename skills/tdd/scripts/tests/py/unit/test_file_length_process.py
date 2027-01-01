@@ -1,5 +1,6 @@
 """Cases for veri/file_length.py that start a real process."""
 import importlib
+import pathlib
 
 import pytest
 
@@ -229,3 +230,52 @@ def test_main_takes_the_existing_file_limits_from_the_file_length_line_of_the_ro
     code, out, err = run_cli(file_length, [base], cwd=str(repo))
 
     assert (code, sorted(out.splitlines())) == (1, ["grown.py 71 50 reach 50", "test_grown.py 81 60 reach 60"]), err
+
+
+@pytest.mark.process("file-length's git calls in a repository built by repo_builder")
+def test_main_given_unrecorded_leaves_out_existing_files_a_record_added_or_changed_since_the_base_names(tmp_path, run_cli):
+    file_length = importlib.import_module("veri.file_length")
+    repo = repo_builder.new_repo(tmp_path / "repo")
+    names = ["by_added.py", "pkg/by_change.py", "by_unchanged.py", "none.py"]
+    base = repo_builder.commit_all(repo, "base", **{
+        **{name.replace("/", "__"): lines(600) for name in names},
+        ".tdd__issue-1-file-length": "pkg/by_change.py | 590 | left\n",
+        ".tdd__issue-2-file-length": "by_unchanged.py | 590 | left\n",
+    })
+    repo_builder.commit_all(repo, "change", **{
+        **{name.replace("/", "__"): lines(590) for name in names},
+        ".tdd__issue-1-file-length": "pkg/by_change.py | 590 | left\nother.py | 590 | left\n",
+        ".tdd__issue-3-file-length": "by_added.py | 590 | left\nlib/none.py | 590 | split like none.py\n",
+        ".tdd__issue-3-notes": "none.py | 590 | left\n",
+    })
+    findings = {name: f"{name} 590 400 reach 500" for name in names}
+
+    code, out, err = run_cli(file_length, ["--unrecorded", base], cwd=str(repo))
+
+    assert (code, sorted(out.splitlines())) == (1, [findings["by_unchanged.py"], findings["none.py"]]), err
+
+    code, out, err = run_cli(file_length, [base], cwd=str(repo))
+
+    assert (code, sorted(out.splitlines())) == (1, sorted(findings.values())), err
+
+    repo_builder.commit_all(repo, "record", **{
+        ".tdd__issue-4-file-length": "by_unchanged.py | 590 | left\nnone.py | 590 | left\n",
+    })
+
+    code, out, err = run_cli(file_length, ["--unrecorded", base], cwd=str(repo))
+
+    assert (code, out) == (0, ""), err
+
+    repo_builder.commit_all(repo, "new", **{
+        "new.py": lines(301),
+        ".tdd__issue-5-file-length": "new.py | 301 | left\n",
+    })
+
+    code, out, err = run_cli(file_length, ["--unrecorded", base], cwd=str(repo))
+
+    assert (code, out.splitlines()) == (1, ["new.py 301 300"]), err
+
+    usage = "usage: file-length.sh [--unrecorded] <base>"
+    script = pathlib.Path(__file__).resolve().parents[3] / "file-length.sh"
+    assert run_cli(file_length, [], cwd=str(repo)) == (2, "", usage + "\n")
+    assert f"# {usage}" in script.read_text().splitlines()

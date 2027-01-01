@@ -10,7 +10,7 @@ import detect_test_command
 import entry
 import git
 
-USAGE = "usage: file-length.sh <base>"
+USAGE = "usage: file-length.sh [--unrecorded] <base>"
 NUL = "\0"
 
 
@@ -42,6 +42,15 @@ def overrun(base, old, name, limits):
     return (name, length, limit, *tail) if length > reach else None
 
 
+def recorded(base):
+    names = set()
+    for _, record in listed(base):
+        if re.fullmatch(r"\.tdd/issue-\d+-file-length", record):
+            with open(record) as lines:
+                names.update(line.split(" | ")[0] for line in lines)
+    return names
+
+
 def declared_limits():
     marker = b"veri: file length:"
     refusal = b"file-length.sh: not a file length line: " + marker
@@ -59,19 +68,23 @@ def declared_limits():
 
 
 def main(argv):
+    unrecorded = argv[:1] == ["--unrecorded"]
+    if unrecorded:
+        argv = argv[1:]
     if len(argv) != 1:
         return entry.refuse(usage=USAGE)
     found = 0
     limits, refusal = declared_limits()
     if refusal:
         return entry.refuse(refusal)
+    left_out = recorded(argv[0]) if unrecorded else set()
     for old, name in listed(argv[0]):
         if not name.endswith(codebase_health.SOURCE_SUFFIXES) or os.path.islink(name):
             continue
         if git.out("check-attr", "-z", "linguist-generated", name).split(NUL)[2] in ("set", "true"):
             continue
         over = overrun(argv[0], old, name, limits)
-        if over:
+        if over and not (old is not None and name in left_out):
             print(*over)
             found = 1
     return found
