@@ -33,3 +33,4 @@
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_classify_bail.py`, the new `test_6766_…file_too_long…` case repeats the import, call and assert block of `test_6324_…replacement_unproven…` and the other "a bail event accepts it" cases; left because it changes only a test file
 taken | Leaky Scope: Move Statements into Function — `USAGE` in `skills/tdd/scripts/veri/file_length.py` is a module-level name only `main` uses; left because it is not duplication removal and an earlier step wrote it
 not-done | transform-rejected | Leaky Scope: Move Statements into Function — `USAGE` in `skills/tdd/scripts/veri/file_length.py` is a module-level name only `main` uses; left because it is not duplication removal and an earlier step wrote it
+taken | Magic Literal: Replace Magic Literal — name the `"undone"` marker in `diff_step.py`, now written three times (two returns in `verify` and the comparison in `run`)
