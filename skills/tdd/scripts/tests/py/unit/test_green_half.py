@@ -195,6 +195,14 @@ def test_4027_a_route_line_in_the_report_stops_it_with_exit_1_naming_it_before_a
     assert "wrong-test-route.sh" not in fake.names()
 
 
+def test_a_needs_value_report_stops_it_with_exit_1_naming_the_value_and_launches_no_verifier(green):
+    line = "NEEDS_VALUE: the release date of v2 | the repository does not hold it"
+    code, out, err, fake = green(fake=Fake(report=line + "\n"))
+
+    assert (code, out.splitlines()[-1], fake.names()[-1], fake.launched()) == (
+        1, "stopped at 1 " + line, "extract-result.sh", ["develop-green"])
+
+
 @pytest.mark.parametrize("verb", ["check", "check-earlier"])
 @pytest.mark.parametrize("frozen", [1, 2])
 def test_4027_a_frozen_test_check_exit_1_or_2_stops_it_with_no_verifier(green, verb, frozen):
