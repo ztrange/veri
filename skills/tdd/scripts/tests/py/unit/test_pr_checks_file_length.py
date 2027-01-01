@@ -16,3 +16,13 @@ def test_6767_of_more_than_three_existing_files_the_stop_names_the_three_furthes
 
     named = new + [over_500, over_300, over_200]
     assert (code, out.splitlines()[-1]) == (1, "stopped at file-length " + " || ".join(named)), out + err
+
+
+def test_6767_an_existing_file_a_file_length_step_names_by_its_whole_path_is_not_named_again(checks):
+    step = "- [%s] split `%s`, 450 lines over 400, to reach 400 ⟦file-length⟧ ⟦diff-checked⟧\n"
+    ledger = (test_pr_checks.LEDGER + step % ("x", "src/calc.py") + step % (" ", "src/big file.py")
+              + "- [x] add a function to `calc.py` ⟦criterion 1⟧\n")
+    printed = "src/calc.py 900 400 reach 400\nsrc/big file.py 800 400 reach 400\ncalc.py 450 400 reach 400\n"
+    code, out, err, _ = checks(answers={("file-length.sh", None): (1, printed)}, ledger=ledger)
+
+    assert (code, out.splitlines()[-1]) == (1, "stopped at file-length calc.py 450 400 reach 400"), out + err
