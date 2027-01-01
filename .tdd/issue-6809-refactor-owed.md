@@ -33,3 +33,4 @@ not-done | step-failed | Leaky Scope: Move Statements into Function — `USAGE` 
 - Leaky Scope: Move Statements into Function — move `SHORT_LIMIT`, which only `main` reads, into `main` in skills/tdd/scripts/veri/script_help.py (not applied: this is not duplication removal)
 - test-only | Duplicated Code: Extract Function — in skills/tdd/scripts/tests/py/unit/test_script_help.py, several cases repeat the same lines to repoint `script_help.__file__` at a `tmp_path` catalogue, run `demo.sh` and split off the closing line; a shared helper could do this, with expected values and assertion lines unchanged
 - test-only | Duplicated Code: Extract Function — in the same test file, the cases that check full output against the real `SCRIPTS.md` each repeat the lines that read the catalogue and slice out one entry
+taken | Leaky Scope: Move Statements into Function — `SHORT_LIMIT` and `USAGE` in `script_help.py` are module-level names that only `main` uses
