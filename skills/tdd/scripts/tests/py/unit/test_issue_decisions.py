@@ -47,10 +47,18 @@ def test_issue_4073_a_strangers_comment_is_never_printed_neither_plain_nor_decid
 
 def test_issue_4073_no_veri_heading_comment_is_printed(decisions, run_cli):
     issue_decisions, comments = decisions
-    github = issue_decisions.github
-    comments([{**ME, "body": prefix + " the run said so\n"} for prefix in github.VERI_COMMENT_PREFIXES])
+    headings = (
+        "### ⏸ Parked", "### ▶️ Resuming", "### ⛔ Bailed", "### ✅ Done", "### ✅ Step done", "### 📍 Run state",
+        "### ⏹️ Stopped", "### ⛔ Preflight refused", "### 🔴 Red", "### 🟢 Green", "### 🛠️ Refactor", "### 🔎 ",
+        "### 🗺️ ", "### 📊 Metrics", "### ♻️ Revise ", "### 📌 Already satisfied", "### 🪦 Retired",
+        "### ✅ Landed", "### ✏️ Row reworded",
+        "needs-user: the conductor stopped without a verdict.",
+    )
+    comments([{**ME, "body": heading + " the run said so\n"} for heading in headings])
 
-    assert run_cli(issue_decisions, ["42"]) == (3, "", "issue-decisions.sh: issue #42 has no decision comment\n")
+    code, out, err = run_cli(issue_decisions, ["42"])
+
+    assert (code, out, err) == (3, "", "issue-decisions.sh: issue #42 has no decision comment\n")
 
 
 def test_4823_a_landed_comment_close_landed_posts_is_not_printed(decisions, run_cli):
