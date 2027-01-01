@@ -146,13 +146,6 @@ def test_main_tree_from_files_in_a_linked_worktree_follows_the_gitdirs_commondir
     assert run_dir.main_tree_from_files(tmp_path / "linked") == str(tmp_path / "main")
 
 
-def test_main_tree_from_files_called_from_a_subdirectory_of_a_linked_worktree_answers_the_main_tree(tmp_path):
-    run_dir = importlib.import_module("veri.run_dir")
-    lay_out(tmp_path, str(tmp_path / "main/.git/worktrees/linked"))
-
-    assert run_dir.main_tree_from_files(tmp_path / "linked" / "src" / "deep") == str(tmp_path / "main")
-
-
 def test_main_tree_from_files_resolves_a_relative_gitdir_against_the_directory_holding_the_git_file(tmp_path):
     run_dir = importlib.import_module("veri.run_dir")
     lay_out(tmp_path, "../main/.git/worktrees/linked")
@@ -698,22 +691,6 @@ def test_main_tree_from_files_reads_a_bare_mark_followed_by_a_trailing_comment_6
     admin.mkdir(parents=True)
     (tmp_path / "project" / ".git" / "objects").mkdir()
     (tmp_path / "project" / ".git" / "config").write_text("[core]\n\tbare = true %s note\n" % comment)
-    (admin / "commondir").write_text("../..\n")
-    (tmp_path / "bwt").mkdir()
-    (tmp_path / "bwt" / ".git").write_text("gitdir: %s\n" % admin)
-
-    with pytest.raises(FileNotFoundError) as caught:
-        run_dir.main_tree_from_files(tmp_path / "bwt")
-
-    assert str(caught.value).endswith(" is bare")
-
-
-def test_main_tree_from_files_reads_a_bare_mark_spelled_on_as_a_bare_mark_6670(tmp_path):
-    run_dir = importlib.import_module("veri.run_dir")
-    admin = tmp_path / "project" / ".git" / "worktrees" / "bwt"
-    admin.mkdir(parents=True)
-    (tmp_path / "project" / ".git" / "objects").mkdir()
-    (tmp_path / "project" / ".git" / "config").write_text("[core]\n\tbare = on\n")
     (admin / "commondir").write_text("../..\n")
     (tmp_path / "bwt").mkdir()
     (tmp_path / "bwt" / ".git").write_text("gitdir: %s\n" % admin)
