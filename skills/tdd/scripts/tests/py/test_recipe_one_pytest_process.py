@@ -281,60 +281,8 @@ def test_3340_criterion_4_an_unmarked_veri_case_that_spawns_git_named_in_tests_r
             "a small case started git" in ran.stdout + ran.stderr) == (2, [], True), ran.stdout + ran.stderr
 
 
-@pytest.mark.timeout(120)
-@pytest.mark.process("make unit and make test started for real over a planted tree, VERI_PYCACHE naming an absent directory")
-def test_3966_make_unit_and_make_test_create_an_absent_prefix_with_mode_0700_and_run(tmp_path):
-    tree, log, cache = planted_tree(tmp_path), tmp_path / "ran.log", tmp_path / "cache"
-    unit = make(tree, log, "unit", VERI_PYCACHE=str(cache))
-    mode = cache.is_dir() and oct(os.lstat(cache).st_mode & 0o777)
-    shutil.rmtree(cache, ignore_errors=True)
-    full = make(tree, log, "test", VERI_PYCACHE=str(cache))
-    full_mode = cache.is_dir() and oct(os.lstat(cache).st_mode & 0o777)
-    assert (unit[0], unit[1], mode) == (0, ["pytest small"], oct(0o700)), unit[2]
-    assert (full[0], full[1], full_mode) == (0, ["pytest medium", "pytest small", "pytest small"], oct(0o700)), full[2]
-
-
-def refusals_of_unit_and_test(tmp_path, cache):
-    """Per target, unit then test: (exit code, cases the planted tree noted, whether the leg started, the output lines naming <cache>)."""
-    tree, log = planted_tree(tmp_path), tmp_path / "ran.log"
-    answers = []
-    for target in ("unit", "test"):
-        code, ran, output = make(tree, log, target, VERI_PYCACHE=str(cache))
-        answers.append((code, ran, "== pytest" in output, [line for line in output.splitlines() if str(cache) in line]))
-    return answers
-
-
 def refusal(cache, why):
     return (2, [], False, ["veri: refusing the bytecode cache %s: %s; remove it, or set VERI_PYCACHE to a directory of your own" % (cache, why)])
-
-
-@pytest.mark.timeout(120)
-@pytest.mark.process("make unit and make test started for real over a planted tree, VERI_PYCACHE naming a group-writable directory")
-def test_3966_a_group_writable_prefix_makes_make_unit_and_make_test_exit_2_naming_it_and_the_fix_before_any_suite(tmp_path):
-    cache = tmp_path / "cache"
-    cache.mkdir()
-    cache.chmod(0o770)
-    assert refusals_of_unit_and_test(tmp_path, cache) == [refusal(cache, "it is group-writable")] * 2
-
-
-@pytest.mark.timeout(120)
-@pytest.mark.process("make unit and make test started for real over a planted tree, VERI_PYCACHE naming an other-writable directory")
-def test_3966_an_other_writable_prefix_makes_make_unit_and_make_test_exit_2_naming_it_and_the_fix_before_any_suite(tmp_path):
-    cache = tmp_path / "cache"
-    cache.mkdir()
-    cache.chmod(0o707)
-    assert refusals_of_unit_and_test(tmp_path, cache) == [refusal(cache, "it is other-writable")] * 2
-
-
-@pytest.mark.timeout(120)
-@pytest.mark.process("make unit and make test started for real over a planted tree, VERI_PYCACHE naming a symlink to a closed directory")
-def test_3966_a_prefix_that_is_a_symlink_makes_make_unit_and_make_test_exit_2_naming_it_and_the_fix_before_any_suite(tmp_path):
-    target = tmp_path / "target"
-    target.mkdir()
-    target.chmod(0o700)
-    cache = tmp_path / "cache"
-    cache.symlink_to(target)
-    assert refusals_of_unit_and_test(tmp_path, cache) == [refusal(cache, "it is a symlink")] * 2
 
 
 def closed_directory_another_user_owns(tmp_path):
@@ -351,63 +299,68 @@ def closed_directory_another_user_owns(tmp_path):
     return str(other)
 
 
-@pytest.mark.timeout(120)
-@pytest.mark.process("make unit and make test started for real over a planted tree, VERI_PYCACHE naming a closed directory another"
-                     " user owns: as root one chowned to nobody's uid, else /dev")
-def test_3966_a_prefix_owned_by_another_user_makes_make_unit_and_make_test_exit_2_naming_it_and_the_fix_before_any_suite(tmp_path):
-    other = closed_directory_another_user_owns(tmp_path)
-    assert refusals_of_unit_and_test(tmp_path, other) == [refusal(other, "it is owned by another user")] * 2
+def directory(path, mode):
+    path.mkdir()
+    path.chmod(mode)
+    return path
 
 
-@pytest.mark.timeout(120)
-@pytest.mark.process("make unit and make test started for real over a planted tree, VERI_PYCACHE naming a closed regular file")
-def test_3966_a_prefix_that_is_a_regular_file_makes_make_unit_and_make_test_exit_2_naming_it_not_a_directory(tmp_path):
-    cache = tmp_path / "cache"
-    cache.write_text("")
-    cache.chmod(0o600)
-    assert refusals_of_unit_and_test(tmp_path, cache) == [refusal(cache, "it is not a directory")] * 2
-
-
-@pytest.mark.timeout(120)
-@pytest.mark.process("make unit and make test started for real over a planted tree, VERI_PYCACHE naming a symlink with a trailing slash")
-def test_3966_a_symlink_prefix_named_with_a_trailing_slash_makes_make_unit_and_make_test_exit_2_as_a_symlink(tmp_path):
-    target = tmp_path / "target"
-    target.mkdir()
-    target.chmod(0o700)
-    cache = tmp_path / "cache"
-    cache.symlink_to(target)
-    tree, log = planted_tree(tmp_path), tmp_path / "ran.log"
-    answers = []
-    for name in ("unit", "test"):
-        code, ran, output = make(tree, log, name, VERI_PYCACHE=str(cache) + "/")
-        answers.append((code, ran, "== pytest" in output, [line for line in output.splitlines() if str(cache) in line]))
-    assert answers == [refusal(cache, "it is a symlink")] * 2
-
-
-def closed_cache_under(tmp_path, parent_mode):
-    parent = tmp_path / "parent"
+def closed_cache_under(parent, parent_mode):
     parent.mkdir()
-    cache = parent / "cache"
-    cache.mkdir()
-    cache.chmod(0o700)
+    cache = directory(parent / "cache", 0o700)
     parent.chmod(parent_mode)
     return cache
 
 
 @pytest.mark.timeout(120)
-@pytest.mark.process("make unit and make test started for real over a planted tree, VERI_PYCACHE in a parent others can write, no sticky bit")
-def test_3966_a_closed_prefix_whose_parent_others_can_write_without_the_sticky_bit_makes_make_unit_and_make_test_exit_2(tmp_path):
-    cache = closed_cache_under(tmp_path, 0o777)
-    assert refusals_of_unit_and_test(tmp_path, cache) == [
-        refusal(cache, "its parent is group- or other-writable without the sticky bit")] * 2
+@pytest.mark.process("make -n test started for real, and the recipe it printed run with sh over a planted tree, once per VERI_PYCACHE prefix")
+def test_3966_the_recipe_creates_an_absent_prefix_with_mode_0700_uses_a_sticky_parented_one_and_exits_2_on_every_unsafe_one_naming_it_and_the_fix_before_any_suite(tmp_path):
+    tree, log = planted_tree(tmp_path), tmp_path / "ran.log"
+    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
+    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
+    env["VERI_PYTEST_WORKERS"] = "1"
+    env["PLANTED_RAN_LOG"] = str(log)
+    printed = subprocess.run(["make", "-n", "--no-print-directory", "-C", str(tree), "test"], env=env,
+                             stdin=subprocess.DEVNULL, capture_output=True, text=True)
+    assert printed.returncode == 0, printed.stderr
 
+    def recipe(prefix):
+        log.write_text("")
+        ran = subprocess.run(["sh", "-c", printed.stdout], cwd=tree, env={**env, "VERI_PYCACHE": prefix},
+                             stdin=subprocess.DEVNULL, capture_output=True, text=True)
+        return ran.returncode, sorted(log.read_text().splitlines()), ran.stdout + ran.stderr
 
-@pytest.mark.timeout(120)
-@pytest.mark.process("make unit started for real over a planted tree, VERI_PYCACHE in a parent writable by all with the sticky bit, as /tmp")
-def test_3966_a_closed_prefix_whose_parent_is_writable_by_all_with_the_sticky_bit_as_tmp_is_used(tmp_path):
-    tree, log, cache = planted_tree(tmp_path), tmp_path / "ran.log", closed_cache_under(tmp_path, 0o1777)
-    code, ran, output = make(tree, log, "unit", VERI_PYCACHE=str(cache))
-    assert (code, ran) == (0, ["pytest small"]), output
+    absent = tmp_path / "absent"
+    sticky = closed_cache_under(tmp_path / "sticky-parent", 0o1777)
+    for cache in (absent, sticky):
+        code, ran, output = recipe(str(cache))
+        assert (code, ran) == (0, ["pytest medium", "pytest small", "pytest small"]), output
+    assert oct(os.lstat(absent).st_mode & 0o777) == oct(0o700)
+
+    closed = directory(tmp_path / "target", 0o700)
+    link, slashed = tmp_path / "link", tmp_path / "slashed-link"
+    link.symlink_to(closed)
+    slashed.symlink_to(closed)
+    regular = tmp_path / "regular"
+    regular.write_text("")
+    regular.chmod(0o600)
+    other = closed_directory_another_user_owns(tmp_path)
+    group = directory(tmp_path / "group", 0o770)
+    world = directory(tmp_path / "world", 0o707)
+    open_parented = closed_cache_under(tmp_path / "open-parent", 0o777)
+    refused = [
+        (str(group), group, "it is group-writable"),
+        (str(world), world, "it is other-writable"),
+        (str(link), link, "it is a symlink"),
+        (str(slashed) + "/", slashed, "it is a symlink"),
+        (other, other, "it is owned by another user"),
+        (str(regular), regular, "it is not a directory"),
+        (str(open_parented), open_parented, "its parent is group- or other-writable without the sticky bit"),
+    ]
+    for prefix, named, why in refused:
+        code, ran, output = recipe(prefix)
+        lines = [line for line in output.splitlines() if str(named) in line]
+        assert (code, ran, "== pytest" in output, lines) == refusal(named, why), output
 
 
 @pytest.mark.timeout(120)
