@@ -4,4 +4,4 @@
 # usage: file-length.sh <base>
 # Exit:  2 bad arguments or no answer
 . "$(dirname "$0")/lib/shim-python.sh"
-exec "$py" "$(dirname "$0")/veri/file_length.py" "$@"
+exec "$py" "$(dirname "$0")/veri/file_length.py"
