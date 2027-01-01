@@ -25,3 +25,5 @@ code written earlier in the same run.
 ## Consequences
 
 - Such a step costs a deletion leaf, its verifier and a second Red.
+- The insertion posts no comment: the comment that gives `fails-at-base.sh`'s answer is the step's
+  retire comment, posted only if the step is later retired.
