@@ -46,7 +46,7 @@ def main(argv):
         handle.write(record)
     put_back(tests)
     path = run_dir.ledger(".", argv[0])
-    inserted = any(ledger.has_kind(item.group(2), "⟦early-code⟧")
+    inserted = any(item.group(2).startswith(early_code.step(step))
                    for item in ledger.ledger_items(ledger.read_ledger(path)))
     if record.splitlines()[2] == "0" and not inserted:
         code = add_ledger_step.add(add_ledger_step.Request(path, "before", step, (early_code.step(step),)))

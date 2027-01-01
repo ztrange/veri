@@ -268,3 +268,19 @@ def test_6741_discard_passing_inserts_no_second_early_code_step_when_the_ledger_
     assert ran.returncode == 0, ran.stdout + ran.stderr
     assert plan.read_text() == "# Plan for #12\n\n%s\n- [x] %s ⟂ retired already holds\n" % (ticked, STEP)
     assert not added.exists()
+
+
+@pytest.mark.process("git")
+def test_6741_discard_passing_inserts_an_early_code_step_when_the_ledgers_only_one_was_made_for_another_step(run_tree):
+    other = "a widget is blue and round ⟦criterion 1⟧"
+    held = "- [x] %s ⟦added⟧ ⟦criterion 1⟧\n- [x] %s\n" % (early_code.step(other), other)
+    plan = run_tree / ".tdd" / "issue-12.md"
+    plan.write_text("# Plan for #12\n\n%s- [ ] %s\n" % (held, STEP))
+    (run_tree / ".tdd" / "fails-at-base.record").write_text("%s\ntests/test_new.py::test_added\n0\n" % STEP)
+    (run_tree / "tests" / "test_new.py").write_bytes(ADDED.encode())
+
+    ran = subprocess.run([str(SCRIPTS / "discard-passing.sh"), "12"], cwd=run_tree, capture_output=True, text=True)
+
+    assert ran.returncode == 0, ran.stdout + ran.stderr
+    inserted = "- [ ] %s ⟦added⟧ ⟦criterion 1⟧\n" % early_code.step(STEP)
+    assert plan.read_text() == "# Plan for #12\n\n%s%s- [ ] %s\n" % (held, inserted, STEP)
