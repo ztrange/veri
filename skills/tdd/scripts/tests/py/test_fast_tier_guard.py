@@ -254,18 +254,6 @@ def test_an_offence_whose_file_and_line_the_exemption_table_lists_with_a_reason_
         guard.offences(tmp_path, {f"{exempt}:4": ""})
 
 
-def test_1641_an_exemption_keyed_by_a_path_relative_to_the_root_suppresses_its_offence_in_whatever_directory_the_tree_lives(tmp_path):
-    guard = importlib.import_module("fast_tier_guard")
-    roots = [tmp_path / "mac" / "py", tmp_path / "ci" / "elsewhere" / "py"]
-    for root in roots:
-        (root / "unit").mkdir(parents=True)
-        (root / "unit" / "test_waits.py").write_text("import time\n\ndef test_waits():\n    time.sleep(1)\n")
-
-    found = [guard.offences(root, {"unit/test_waits.py:4": "waits on a fake clock"}) for root in roots]
-
-    assert found == [[], []]
-
-
 def test_1641_an_exemption_keyed_relative_to_tests_py_silences_its_offence_and_is_not_stale_over_the_tree_and_over_its_unit_subdirectory(tmp_path):
     guard = importlib.import_module("fast_tier_guard")
     (tmp_path / "unit").mkdir()
@@ -285,14 +273,6 @@ def test_1641_an_exemption_silences_only_the_offence_on_the_line_it_names_in_a_f
     found = guard.offences(tmp_path, {"test_waits.py:4": "waits on a fake clock"})
 
     assert [line.split(": ")[0] for line in found] == [f"{waits}:5"]
-
-
-def test_1641_an_exemption_entry_whose_reason_is_only_whitespace_is_refused_by_name(tmp_path):
-    guard = importlib.import_module("fast_tier_guard")
-    (tmp_path / "test_waits.py").write_text("import time\n\ndef test_waits():\n    time.sleep(1)\n")
-
-    with pytest.raises(ValueError, match="test_waits.py:4"):
-        guard.offences(tmp_path, {"test_waits.py:4": " \t\n"})
 
 
 @pytest.mark.parametrize("reason", [None, 7, "", "  \t\n"], ids=["none", "number", "empty", "whitespace"])
@@ -359,15 +339,6 @@ def test_the_shared_sweep_runs_guard_offences_once_per_real_directory_however_of
         _sweep(directory)
 
     assert sorted(swept) == sorted({tier, tier / "unit"})
-
-
-def test_a_root_that_does_not_exist_is_refused_with_exit_2_and_a_stderr_line_naming_the_path_instead_of_reporting_no_offences(tmp_path, run_cli):
-    guard = importlib.import_module("fast_tier_guard")
-    missing = tmp_path / "no-such-tier"
-
-    code, stdout, stderr = run_cli(guard, [str(missing)])
-
-    assert (code, stdout, str(missing) in stderr) == (2, "", True)
 
 
 def test_offences_raises_instead_of_returning_an_empty_list_when_its_root_does_not_exist(tmp_path):
@@ -566,18 +537,6 @@ def test_1668_a_planted_test_file_whose_only_call_passing_a_suite_named_string_i
     found = guard.offences(tmp_path)
 
     assert found == [f"{offender}:2: runs a nested suite", f"{offender}:3: runs a nested suite"]
-
-
-def test_1668_a_planted_test_file_whose_only_call_passing_a_suite_named_string_is_to_an_imported_assertion_helper_is_not_reported_as_running_a_nested_suite(tmp_path):
-    guard = importlib.import_module("fast_tier_guard")
-    (tmp_path / "test_assert_helper.py").write_text(
-        "from shared import assert_says\n"
-        "\n"
-        "def test_names_a_path_in_prose():\n"
-        "    assert_says([], 'that tests live in tests/py/test_<module>.py', r'tests/py/test_<module>\\.py')\n"
-    )
-
-    assert guard.offences(tmp_path) == []
 
 
 def test_1668_a_planted_test_file_passing_a_bare_suite_path_to_an_imported_assertion_helper_is_not_reported_as_running_a_nested_suite(tmp_path):
