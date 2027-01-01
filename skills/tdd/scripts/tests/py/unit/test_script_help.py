@@ -208,3 +208,23 @@ def test_main_without_full_prints_at_most_3000_characters_for_every_entry_of_the
     assert "seam-settle.sh" in runs
     assert {name: (code, len(out)) for name, (code, out) in runs.items()
             if code != 0 or not 0 < len(out) <= 3000} == {}
+
+
+def test_main_without_full_prints_a_3000_character_output_and_cuts_one_of_3001_6809(
+        run_cli, script_help, tmp_path, monkeypatch):
+    def entry(name, padding):
+        return (f"- `$S/{name}` reads.\n  Exit 1 means {'x' * padding}.\n"
+                "  It keeps a long cache of every step that it has read, so that a later call is quick.\n")
+
+    catalogue = tmp_path / "SCRIPTS.md"
+    monkeypatch.setattr(script_help, "__file__", str(tmp_path / "scripts" / "veri" / "script_help.py"))
+    catalogue.write_text(entry("cal.sh", 1))
+    padding = 1 + 3000 - len(run_cli(script_help, ["cal.sh"])[1])
+    catalogue.write_text(entry("fit.sh", padding) + entry("big.sh", padding + 1))
+
+    fit, big = [run_cli(script_help, [name])[1] for name in ("fit.sh", "big.sh")]
+
+    assert (len(fit), "Exit 1" in fit) == (3000, True)
+    body, _, closing = big.rstrip("\n").rpartition("\n")
+    assert (len(big) <= 3000, body) == (True, "- `$S/big.sh` reads.")
+    assert "left out" in closing.lower()
