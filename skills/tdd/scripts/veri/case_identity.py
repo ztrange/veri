@@ -70,6 +70,10 @@ Interface (a function says what it touches: text only, the tree's files, or case
                                           the tree's other `_test.go` files in its directory, each name taken once,
                                           `text` first: the digest called_helpers' definitions give. Reads the tree's
                                           files; a sibling that cannot be read adds nothing.
+  helper_digest_imported(name, text, body)
+                                          helper_digest over `text` (the file `name`) plus the files beside it that it
+                                          names in a `from <module> import` line, each helper name taken once, `text`
+                                          first. Reads the tree's files; one that cannot be read adds nothing.
 
 Error modes: only changed_by_refactor catches anything (OSError from case_history, answered False). The rest let
 case_reader's UnclosedCase, a file's OSError and case_history's OSError through to the caller, who decides.
@@ -319,3 +323,9 @@ def helper_digest_beside(name, text, body):
     siblings = _go_siblings(os.path.normpath(name), listed)
     helpers = _first_named([text] + [tree_text(path) for path in siblings], body)
     return body_digest("\n".join(sorted(assertion_lines(helpers))))
+
+
+def helper_digest_imported(name, text, body):
+    modules = re.findall(r"from (\w+) import ", text)
+    texts = [text] + [tree_text(os.path.join(os.path.dirname(name), module + ".py")) for module in modules]
+    return body_digest("\n".join(sorted(assertion_lines(_first_named(texts, body)))))
