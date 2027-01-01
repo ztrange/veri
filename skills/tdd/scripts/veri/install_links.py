@@ -8,11 +8,11 @@ import run_dir
 
 LINKED = ("vdev", "vfile", "vgroom", "vhandoff", "vplan", "vpm")
 RETIRED = ("vcoord", "vready", "vreport", "vstatus", "vstop")
-SKILLS = os.path.realpath(os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", ".."))
 
 
 def _veri_skills():
-    return os.path.join(run_dir.main_tree(SKILLS), "skills")
+    skills = os.path.realpath(os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "..", ".."))
+    return os.path.join(run_dir.main_tree(skills), "skills")
 
 
 def _is_veri_link(link, veri_skills):
