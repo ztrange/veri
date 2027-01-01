@@ -6,6 +6,7 @@ import sys
 
 USAGE = "usage: script-help.sh <name>"
 SHORT_LIMIT = 3000
+CODE_SPAN = re.compile(r"`[^`]*`")
 
 
 def entry_for(name):
@@ -22,13 +23,13 @@ def entry_for(name):
 
 def states_exit_code(sentence):
     number = r"(?<!\w)[0-3](?!\w|\.\d)"
-    if re.search(number, re.sub(r"`[^`]*`", " ", sentence)):
+    if re.search(number, CODE_SPAN.sub(" ", sentence)):
         return True
     return bool(re.search(r"[Ee]xit", sentence) and re.search(f"{number}|non-zero", sentence))
 
 
 def short_form(entry_text):
-    masked = re.sub(r"`[^`]*`", lambda span: "`" * len(span[0]), entry_text)
+    masked = CODE_SPAN.sub(lambda span: "`" * len(span[0]), entry_text)
     gaps = [gap.span() for gap in re.finditer(r"(?:(?<=\.)|(?<=\.\*)|(?<=\.\*\*))\s+", masked)
             if not masked[gap.end():gap.end() + 1].islower()]
     starts = [0, *(end for _, end in gaps)]
@@ -49,7 +50,7 @@ def main(argv):
     short = " ".join(sentences) + "\n" + closing
     while len(short) > SHORT_LIMIT:
         sentences.pop()
-        short = " ".join(sentences or [re.search(r"`[^`]*`", entry_text)[0]]) + "\nExit codes left out. " + closing
+        short = " ".join(sentences or [CODE_SPAN.search(entry_text)[0]]) + "\nExit codes left out. " + closing
     print(entry_text if "--full" in argv or len(entry_text) < len(short) else short)
     if argv[0] == "seam-settle.sh":
         import seam_contract
