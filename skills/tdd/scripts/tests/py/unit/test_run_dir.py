@@ -1036,3 +1036,15 @@ def test_main_tree_from_files_passes_over_a_git_entry_that_is_neither_a_director
     os.mkfifo(tmp_path / "inner" / ".git")
 
     assert run_dir.main_tree_from_files(tmp_path / "inner") == str(tmp_path)
+
+
+def test_main_tree_from_files_answers_the_clone_past_an_undecodable_git_file_above_the_worktree_6688(tmp_path):
+    run_dir = importlib.import_module("veri.run_dir")
+    admin = tmp_path / "main" / ".git" / "worktrees" / "w"
+    admin.mkdir(parents=True)
+    (admin / "commondir").write_text("../..\n")
+    (tmp_path / "up" / "wts" / "w").mkdir(parents=True)
+    (tmp_path / "up" / "wts" / "w" / ".git").write_text("gitdir: %s\n" % admin)
+    (tmp_path / "up" / ".git").write_bytes(b"gitdir: /x/\xff\xfe\n")
+
+    assert run_dir.main_tree_from_files(tmp_path / "up" / "wts" / "w") == str(tmp_path / "main")

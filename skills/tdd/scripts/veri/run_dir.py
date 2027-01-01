@@ -171,7 +171,10 @@ def main_tree_from_files(start=None):
     common, worktree = linked
 
     def leads_to_common(candidate):
-        return os.path.realpath(gitdir_of(candidate)) == os.path.realpath(common)
+        try:
+            return os.path.realpath(gitdir_of(candidate)) == os.path.realpath(common)
+        except UnicodeDecodeError:
+            return False
 
     if worktree:
         checkout = os.path.normpath(os.path.join(common, worktree))
