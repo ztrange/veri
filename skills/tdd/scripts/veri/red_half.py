@@ -47,11 +47,12 @@ def refused(step):
                                          else ledger.has_kind(step, kind))]
 
 # The $S/ scripts this call makes, in the order each is first made (git aside); unit/test_red_half.py fails when one
-# is a script SKILL.md's Red section does not name, save three it exempts by name (FC19).
+# is a script SKILL.md's Red section does not name, save those it exempts by name (FC19).
 CALLS = ("refresh-spec.sh", "build-develop-prompt.sh", "stop-requested.sh", "detach-leaf.sh", "supervise.sh",
          "run-leaf.sh", "wait-leaf.sh", "step-cost.sh", "step-budget.sh", "extract-result.sh", "red-divergence.sh",
          "fails-at-base.sh",
-         "unreplaced-cases.sh", "tests-frozen.sh", "event.sh", "run-verdict.sh", "red-setup.sh", "comment.sh")
+         "unreplaced-cases.sh", "tests-frozen.sh", "event.sh", "run-verdict.sh", "discard-passing.sh",
+         "red-setup.sh", "comment.sh")
 
 
 def main(argv):
@@ -77,6 +78,7 @@ def run(n):
     if at == VERDICT_PIN:
         waited(ctx, RED_2, VERDICT_PIN)
     if at in (VERDICT_PIN, PIN_SKIPPED) and not green_follows(step, values):
+        fused.call(fused.script("discard-passing.sh"), n, cwd=wt)
         raise pin_passed(values)
     if at == VERDICT_RED:
         waited(ctx, RED_2, VERDICT_RED)
@@ -143,13 +145,13 @@ def pin_passed(values):
 
 def pin(ctx, settled):
     """A plain step's PASSES: the branch-base check, whatever it answers, then verdict-pin over the target test,
-    or its recorded skip when `pin` is switched off, which stops as its PASS does."""
+    or its recorded skip when `pin` is switched off, which run() treats as its PASS."""
     n, wt, _, values = ctx
     case_id = leaf_report.red_test_id(values["test_path"], values["target_test"])
     fused.call(fused.script("fails-at-base.sh"), n, case_id, cwd=wt)
     if fused_step.verify_switched_off(wt, n, "pin"):
         fused_step.skip_verdict(RED_2, ctx, "pin")
-        raise pin_passed(values)
+        return PIN_SKIPPED
     launch_pin(RED_2, ctx, settled)
     return awaiting(ctx, VERDICT_PIN)
 
