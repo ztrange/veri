@@ -33,14 +33,6 @@ class _Parts:
     def constants(self):
         return tuple(_constants(self.node))
 
-    @functools.cached_property
-    def strings(self):
-        return _strings(self.nodes, str)
-
-    @functools.cached_property
-    def byte_strings(self):
-        return tuple(b.decode("utf-8", "replace") for b in _strings(self.nodes, bytes))
-
 
 @dataclasses.dataclass(frozen=True)
 class Definition:
@@ -51,21 +43,11 @@ class Definition:
     literals = property(lambda self: self._parts.literals)
     names = property(lambda self: self._parts.names)
     constants = property(lambda self: self._parts.constants)
-    strings = property(lambda self: self._parts.strings)
-    byte_strings = property(lambda self: self._parts.byte_strings)
 
 
 @dataclasses.dataclass(frozen=True)
 class WalkResult:
     definitions: tuple
-
-
-def mentioned_names(segments):
-    """For each definition in `segments` ({name: source}), the other definitions whose name its source mentions as a
-    whole word. Every name is a Python identifier, so it is all `\\w`: `\\bname\\b` matches exactly where `name` is a whole
-    `\\w+` run of the source, which is what a set of the source's runs answers, tokenised once per definition instead of
-    one regex search (and compile) per definition pair."""
-    return {name: (set(re.findall(r"\w+", src)) & segments.keys()) - {name} for name, src in segments.items()}
 
 
 def _constants(node):
@@ -81,13 +63,6 @@ def _constants(node):
         for child in value if isinstance(value, list) else [value]:
             if isinstance(child, ast.AST):
                 yield from _constants(child)
-
-
-def _strings(parts, kind):
-    """Every `kind` constant but an f-string's own literal fragments: the text a readers audit counts as read,
-    assert messages and constants inside an f-string's `{...}` included, as each audit's own walk counted it before #2170."""
-    fragments = {id(v) for j in parts if isinstance(j, ast.JoinedStr) for v in j.values}
-    return tuple(p.value for p in parts if isinstance(p, ast.Constant) and type(p.value) is kind and id(p) not in fragments)
 
 
 def _lines(text):

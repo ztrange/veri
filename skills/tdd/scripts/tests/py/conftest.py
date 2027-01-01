@@ -55,7 +55,7 @@ from case_size_guards import (  # noqa: F401  (the guards, registered through th
     unmarked_case_lists_no_repository_directory,
     unmarked_case_reads_no_real_process_listing,
 )
-from tree_index import TestFile, VeriModules, mentioned_names, tests_py_index_of  # noqa: F401  (TestFile, mentioned_names: audits import them from here)
+from tree_index import TestFile, VeriModules, tests_py_index_of  # noqa: F401  (TestFile: audits import it from here)
 
 SCRIPTS = pathlib.Path(__file__).resolve().parents[2]
 ROOT = SCRIPTS.parents[2]
