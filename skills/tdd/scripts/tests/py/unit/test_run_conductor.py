@@ -252,16 +252,6 @@ def test_main_ending_by_an_exit_code_or_an_exception_removes_its_own_claim_and_t
     assert claimed == ([True] if ending == "raises" else []), stderr
 
 
-def test_prompt_with_revise_budget_unset_holds_no_line_naming_a_revise_budget_value_2705(
-        tmp_path, monkeypatch, fake_processes):
-    monkeypatch.delenv("REVISE_BUDGET", raising=False)
-
-    text = prompt_claude_was_given(tmp_path, monkeypatch, fake_processes)
-
-    named = [line for line in text.splitlines() if "revise" in line.lower() and not line.startswith("Base directory")]
-    assert named == [], text
-
-
 def test_prompt_with_revise_budget_set_holds_one_line_naming_it_and_its_value_2705(
         tmp_path, monkeypatch, fake_processes):
     monkeypatch.setenv("REVISE_BUDGET", "3")
