@@ -5,91 +5,90 @@ import os
 import tempfile
 
 import pytest
-from test_run_conductor_launch_env import fake_the_boundaries
+from test_conductor_launch import hub, launch_run, launching, main_tree, signals_restored  # noqa: F401
 
 
-def test_5922_a_root_cloud_launch_chowns_the_tmpdir_it_hands_conduct_to_1000_1000(tmp_path, monkeypatch, fake_processes):
-    conductor_launch = importlib.import_module("veri.conductor_launch")
-    fake_the_boundaries(conductor_launch, tmp_path, monkeypatch, fake_processes)
+def handed_to_claude(name, into):
+    def claude(line, env, **kwargs):
+        into.append(env[name])
+        return 0, "", ""
+
+    return claude
+
+
+def chowns(monkeypatch):
+    made = []
+    monkeypatch.setattr(os, "chown", lambda path, uid, gid: made.append((path, uid, gid)))
+    return made
+
+
+def test_5922_a_root_cloud_launch_chowns_the_tmpdir_it_hands_conduct_to_1000_1000(launch_run, monkeypatch):
     monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
-    monkeypatch.setattr(conductor_launch.os, "geteuid", lambda: 0)
-    chowned = []
-    monkeypatch.setattr(conductor_launch.os, "chown", lambda path, uid, gid: chowned.append((path, uid, gid)))
-    handed = []
-    monkeypatch.setattr(conductor_launch, "conduct", lambda text, issue, env, claim=None, title="": handed.append(env["TMPDIR"]) or 0)
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    chowned, handed = chowns(monkeypatch), []
 
-    code = conductor_launch.launch(str(tmp_path), "7", None)
+    code, _ = launch_run(handed_to_claude("TMPDIR", handed))
 
     assert (code, chowned) == (0, [(handed[0], 1000, 1000)])
 
 
-def test_5922_a_root_launch_outside_a_cloud_session_leaves_the_tmpdir_ownership_alone(tmp_path, monkeypatch, fake_processes):
-    conductor_launch = importlib.import_module("veri.conductor_launch")
-    fake_the_boundaries(conductor_launch, tmp_path, monkeypatch, fake_processes)
+def test_5922_a_root_launch_outside_a_cloud_session_leaves_the_tmpdir_ownership_alone(launch_run, monkeypatch):
     monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
-    monkeypatch.setattr(conductor_launch.os, "geteuid", lambda: 0)
-    chowned = []
-    monkeypatch.setattr(conductor_launch.os, "chown", lambda path, uid, gid: chowned.append((path, uid, gid)))
-    monkeypatch.setattr(conductor_launch, "conduct", lambda text, issue, env, claim=None, title="": 0)
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    chowned = chowns(monkeypatch)
 
-    code = conductor_launch.launch(str(tmp_path), "7", None)
+    code, _ = launch_run()
 
     assert (code, chowned) == (0, [])
 
 
-def test_5922_a_cloud_launch_run_as_non_root_leaves_the_tmpdir_ownership_alone(tmp_path, monkeypatch, fake_processes):
-    conductor_launch = importlib.import_module("veri.conductor_launch")
-    fake_the_boundaries(conductor_launch, tmp_path, monkeypatch, fake_processes)
+def test_5922_a_cloud_launch_run_as_non_root_leaves_the_tmpdir_ownership_alone(launch_run, monkeypatch):
     monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
-    monkeypatch.setattr(conductor_launch.os, "geteuid", lambda: 1000)
-    chowned = []
-    monkeypatch.setattr(conductor_launch.os, "chown", lambda path, uid, gid: chowned.append((path, uid, gid)))
-    monkeypatch.setattr(conductor_launch, "conduct", lambda text, issue, env, claim=None, title="": 0)
+    monkeypatch.setattr(os, "geteuid", lambda: 1000)
+    chowned = chowns(monkeypatch)
 
-    code = conductor_launch.launch(str(tmp_path), "7", None)
+    code, _ = launch_run()
 
     assert (code, chowned) == (0, [])
 
 
-def test_5922_the_tmpdir_owner_and_setpriv_reuid_both_follow_the_one_cloud_uid_name(tmp_path, monkeypatch, fake_processes):
-    conductor_launch = importlib.import_module("veri.conductor_launch")
+def test_5922_the_tmpdir_owner_and_setpriv_reuid_both_follow_the_one_cloud_uid_name(
+        launch_run, main_tree, monkeypatch, fake_processes, run_cli):
     run_leaf = importlib.import_module("veri.run_leaf")
-    fake_the_boundaries(conductor_launch, tmp_path, monkeypatch, fake_processes)
     monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
-    monkeypatch.setattr(conductor_launch.os, "geteuid", lambda: 0)
-    monkeypatch.setattr(run_leaf, "CLOUD_UID", 4321)
-    chowned = []
-    monkeypatch.setattr(conductor_launch.os, "chown", lambda path, uid, gid: chowned.append((uid, gid)))
-    monkeypatch.setattr(conductor_launch, "conduct", lambda text, issue, env, claim=None, title="": 0)
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    chowned = chowns(monkeypatch)
+    launch_run()
+    (main_tree / "leaf.prompt").write_text("hello")
+    monkeypatch.setenv("HOME", str(main_tree))
+    monkeypatch.delenv("NODE_EXTRA_CA_CERTS", raising=False)
+    leaf = fake_processes.answers({"setpriv": FileNotFoundError(2, "No such file or directory")})
 
-    conductor_launch.launch(str(tmp_path), "7", None)
-    argv, _ = run_leaf.launch_spec({"PATH": "/usr/bin", "CLAUDE_CODE_REMOTE": "true"}, run_leaf.LeafCommand("claude"),
-                                   run_leaf.LeafHost("/tmp/gitcfg", "/opt/bash", "900", euid=0))
+    run_cli(run_leaf, [str(main_tree / "leaf.prompt")])
 
-    assert (chowned, "--reuid=4321" in argv, "--regid=4321" in argv) == ([(4321, 4321)], True, True)
+    (argv,) = [argv for argv, _ in leaf.seen if argv[0] == "setpriv"]
+    given = dict(arg.split("=", 1) for arg in argv if arg.startswith(("--reuid=", "--regid=")))
+    assert [(uid, gid) for _, uid, gid in chowned] == [(int(given["--reuid"]), int(given["--regid"]))]
 
 
 @pytest.mark.parametrize("raised", [None, RuntimeError], ids=["returned", "raised"])
 def test_6128_the_baselines_tmpdir_and_what_a_tier_left_in_it_are_gone_once_a_cloud_root_launch_ends(
-        tmp_path, monkeypatch, fake_processes, raised):
-    conductor_launch = importlib.import_module("veri.conductor_launch")
-    fake_the_boundaries(conductor_launch, tmp_path, monkeypatch, fake_processes)
-    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+        launch_run, main_tree, monkeypatch, raised):
+    monkeypatch.setattr(tempfile, "tempdir", str(main_tree))
     monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
-    monkeypatch.setattr(conductor_launch.os, "geteuid", lambda: 0)
-    monkeypatch.setattr(conductor_launch.os, "chown", lambda path, uid, gid: None)
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    chowns(monkeypatch)
     made = []
 
-    def conduct(text, issue, env, claim=None, title=""):
+    def claude(line, env, **kwargs):
         made.append(env["VERI_BASELINE_TMPDIR"])
         with open(os.path.join(made[0], "left-by-a-tier"), "w") as left:
             left.write("x")
         if raised:
             raise raised
-        return 0
-    monkeypatch.setattr(conductor_launch, "conduct", conduct)
+        return 0, "", ""
 
     with pytest.raises(raised) if raised else contextlib.nullcontext():
-        conductor_launch.launch(str(tmp_path), "7", None)
+        launch_run(claude)
 
     assert not os.path.exists(made[0])
