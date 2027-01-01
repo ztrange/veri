@@ -8,6 +8,7 @@ import fused_step
 import green_half
 import red_half
 import refactor_half
+import replaces_case
 import report as leaf_report
 import run_dir
 
@@ -48,13 +49,14 @@ def verify(ctx, settled, as_phase=None, ids=None):
 def recorded(ctx, at):
     """A revised red's PASS at <at> records the step's frozen tests and red-setup (REVISE.md sub-step 5);
     tests-frozen.sh exit 1 is a REJECT that spends the attempt, its stdout the reason (False). A HOLDS step's (no
-    test_path), and one past verdict-pin or its recorded skip that no Green follows, its test to be discarded, record
-    red-setup only. True for every other phase."""
+    test_path), and one past verdict-pin or its recorded skip that no Green follows, its test to be discarded (never a
+    ⟦replaces-case⟧ step's), record red-setup only. True for every other phase."""
     n, wt, step, values = ctx
     if values["phase"] != "red":
         return True
     pinned = at == red_half.VERDICT_PIN or at == SKIPPED and values["pin_skipped"]
-    discarded = pinned and not red_half.green_follows(step, rerouted_red(wt, n, step))
+    discarded = (pinned and not red_half.green_follows(step, rerouted_red(wt, n, step))
+                 and not replaces_case.is_replaces_case_step(step))
     if wrote_no_test(values) or discarded or frozen(ctx):
         fused.checked("5", fused.script("red-setup.sh"), "record", n, cwd=wt, ok=(0, 2, 3),
                       stdin=read(wt, ".tdd/revise-red-%d.out" % values["k"]))
