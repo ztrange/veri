@@ -225,6 +225,11 @@ def file_length(branch):
     existing-file steps the ledger holds. Existing files alone, none of them getting a step, are recorded instead; no
     finding removes a committed record."""
     named_at_most = 3
+
+    def over_limit(line):
+        length, limit = line.rsplit(" ", TAIL_FIELDS)[1:3]
+        return int(length) - int(limit)
+
     call = (fused.script("file-length.sh"), branch.base)
     code, out, _ = fused.call(*call, cwd=branch.wt)
     if code == 1:
@@ -270,11 +275,6 @@ def record_left_long(branch, existing, unstepped):
     if answered(FILE_LENGTH, "git", "status", "--porcelain", "--", record, cwd=branch.wt):
         answered(FILE_LENGTH, "git", "commit", "-m", "chore: files left over their length limit (#%s)" % branch.n,
                  "--", record, cwd=branch.wt)
-
-
-def over_limit(line):
-    length, limit = line.rsplit(" ", TAIL_FIELDS)[1:3]
-    return int(length) - int(limit)
 
 
 def branch_checks(branch):
