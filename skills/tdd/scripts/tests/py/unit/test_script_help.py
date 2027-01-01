@@ -1,6 +1,7 @@
 """In-process cases for veri/script_help.py, the module script-help.sh is a shim over."""
 import importlib
 import pathlib
+import re
 
 import pytest
 
@@ -278,3 +279,18 @@ def test_main_without_full_keeps_a_sentence_whose_exit_word_sits_only_in_a_code_
     body = out.rstrip("\n").rpartition("\n")[0]
     kept = "`$S/demo.sh <n>` reads the ledger. It ends with `exit 2`. The `exit` status is then `1`."
     assert (code, " ".join(body.split()).removeprefix("- ")) == (0, kept)
+
+
+def test_main_without_full_says_whole_entry_before_the_full_command_in_the_closing_line_6809(
+        run_cli, script_help, tmp_path, monkeypatch):
+    (tmp_path / "SCRIPTS.md").write_text(
+        "- `$S/demo.sh` reads.\n  Exit 0 is a pass.\n"
+        "  It keeps a long cache of every step that it has read, so that a later call is quick.\n"
+        "- `$S/huge.sh` reads.\n  Exit 2 means " + "very " * 700 + "late.\n")
+    monkeypatch.setattr(script_help, "__file__", str(tmp_path / "scripts" / "veri" / "script_help.py"))
+
+    closings = {name: run_cli(script_help, [name])[1].rstrip("\n").rpartition("\n")[2]
+                for name in ("demo.sh", "huge.sh")}
+
+    assert {name: bool(re.search(rf"Whole entry\b.*script-help\.sh {re.escape(name)} --full", closing))
+            for name, closing in closings.items()} == {"demo.sh": True, "huge.sh": True}

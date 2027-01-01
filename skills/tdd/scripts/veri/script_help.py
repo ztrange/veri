@@ -46,7 +46,7 @@ def main(argv):
     if entry_text is None:
         return 3
     sentences = short_form(entry_text)
-    closing = f"script-help.sh {argv[0]} --full"
+    closing = f"Whole entry: script-help.sh {argv[0]} --full"
     short = "\n".join(sentences) + "\n" + closing
     while len(short) >= SHORT_LIMIT:
         sentences.pop()
