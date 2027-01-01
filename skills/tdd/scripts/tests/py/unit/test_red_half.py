@@ -372,6 +372,15 @@ def test_6739_a_revised_holds_or_replaces_case_pin_pass_stops_with_no_discard(re
     assert (code, out.splitlines()[-1]) == (1, "stopped at 2 verify-pin PASS: " + target), out
 
 
+def test_6739_a_discard_cut_off_before_the_tick_is_finished_with_no_develop_red_leaf(red):
+    (red.wt / ".tdd" / "issue-12-discarded").write_text(STEP + "\ntests/test_a.py::test_one\n1\n")
+    code, out, err, fake = red()
+
+    assert [c[1:3] for c in fake.calls if c[0] == "discard-passing.sh"] == [(("12",), str(red.wt))], (out, err)
+    assert fake.launched() == [], out
+    assert code == 1 and out.splitlines()[-1].startswith("stopped at 2 verify-pin PASS: "), out
+
+
 def test_6441_with_pin_switched_off_a_plain_steps_passes_still_runs_fails_at_base_on_the_target_test(red):
     (red.wt / ".tdd" / "issue-12-skip-verify").write_text("pin\n")
     code, out, err, fake = red(fake=Fake(report=REPORT.replace("FAILS", "PASSES")))
