@@ -1250,7 +1250,6 @@ The issue writes a run queues while GitHub is down or refuses them, in `.tdd/git
 
 Worktrees, pushing a branch, readying and merging the pull request, waiting for CI. Builds on GitHub and issues, Ledger and plan, Leaf launch and supervision (`ready-check.sh`'s `bypassPermissions` probe, `permission_probe`), Run state and journal, Target suites and tiers and Foundations.
 
-- `file-length.sh`: the source files new since a base that are over their length limit.
 - `ci-flake.sh`: rerun alone the test targets a red CI run's failed log names, and re-run its failed jobs once when all pass.
 - `ci_checks`: what a head's checks say, as `wait-ci.sh` reads them.
 - `ci_decision`: what a polled CI state means for `wait-ci.sh`, as a pure `decide()` (values in, a decision out).
@@ -1475,6 +1474,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 
 - `conductor_journal`: the conductor's journal writing: `journal_turn`, `start_writer`, `write_after` and `record_conductor_usage`; `conductor_launch` imports it.
 - `codebase-health.sh`: measure the state of a repository.
+- `file-length.sh`: the source files new since a base that are over their length limit.
 - `python_coverage`: what `codebase-health.sh` has coverage.py record in the fast run, and which functions that record shows entered; `codebase_health` imports it.
 - `conductor_launch`: the conductor's launch through its exit: `launch`, `conduct`, `past_preflight`, `restore_carried_timeout`, `pinned_tmpdir`, the `Collectors` type and the steps between them; `run_conductor` imports it.
 - `replaced-code.sh`: print the pull request's `## Replaced code` section.
@@ -1571,6 +1571,12 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `unreachable.sh`: walk reachability of the modules.
 - `update-veri.sh`: update veri itself.
 - `watch-runs.sh`: watch the runs of a queue.
+
+## codebase_health
+What counts as a source file and a test file, and a file's length; `file_length` reads it.
+- `SOURCE_SUFFIXES`: the name endings of a source file.
+- `is_test_file(name)`: whether a source file's name or path is a test file's (bool).
+- `line_count(name)`: the number of lines of the file at `name`.
 
 ## fused_step
 - `StepRun(n, wt, step, values)`: one stage call's run context, which `red-half.sh`'s, `green-half.sh`'s and `revise.sh`'s stage functions take whole.
