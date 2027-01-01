@@ -1818,7 +1818,7 @@ def test_6483_a_step_close_exit_other_than_1_beside_a_refactor_half_rejected_rec
 
 
 @pytest.mark.parametrize("stage, phase, text, before, next_", [
-    ("red-half", "red", STEP, [], RED),
+    ("red-half", "red", STEP, [], "RED.md"),
     ("green-half", "green", STEP, ["red-half.sh"], GREEN),
     ("diff-step", "diff", DIFF_STEPS[0], [], DIFF)])
 def test_6735_a_needs_value_stop_over_an_earlier_verdict_reject_ends_on_the_stages_seam_with_no_revise_or_reroute(
