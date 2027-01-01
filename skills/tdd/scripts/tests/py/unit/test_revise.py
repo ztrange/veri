@@ -696,7 +696,7 @@ def test_4779_a_holds_steps_red_revise_that_writes_a_passing_test_re_verifies_as
         revise):
     """PIN.md PN15: a HOLDS step's verify-pin REJECT sends a revise leaf that may write a test instead; its develop-red.out
     names no TEST_PATH:, so the test is the revise report's TEST_PATH: and TARGET_TEST:, re-verified as pin over that one
-    id, frozen on the PASS and saved as the step's Red case."""
+    id and saved as the step's Red case."""
     _red(revise)
     code, out, err, fake = revise(fake=Fake({("git", "ls-files"): (0, HOLDS_TRACKED)}, report=HOLDS_REPORT,
                                             revised=HOLDS_THEN_WRITTEN),
@@ -705,8 +705,6 @@ def test_4779_a_holds_steps_red_revise_that_writes_a_passing_test_re_verifies_as
     assert (code, fake.launched()) == (0, ["revise-red-1", "verdict-pin"]), (out, err)
     words = list(next(c for c in fake.calls if c[0] == "detach-leaf.sh" and c[1][1] == "verdict-pin")[1])
     assert words[words.index("pin") + 1:] == [".tdd/issue-12-spec.md", "tests/test_n.py::test_new"]
-    assert fake.call("tests-frozen.sh", "record")[1] == (
-        "record", "--step", STEP, "--red-case", "tests/test_n.py::test_new", "tests/test_n.py")
     record = json.loads((revise.wt / ".tdd" / "issue-12-red-half-wait").read_text())
     assert (record["values"]["test_path"], record["values"]["target_test"]) == (
         "tests/test_n.py", "tests/test_n.py::test_new")
