@@ -1,8 +1,5 @@
-import fast_tier_guard
 import pytest
-from conftest import SCRIPTS
 from test_direct_git_init import FILES_RUNNING_GIT_INIT, _files_running_git_init
-from test_fast_tier_guard import _misplaced
 from test_local_git_helpers import FILES_WITH_A_LOCAL_GIT_HELPER, _files_defining_a_local_git_helper
 from test_local_process_fakes import FILES_WITH_A_LOCAL_PROCESS_FAKE, _files_installing_a_local_process_fake
 from test_local_repo_builders import (
@@ -11,6 +8,10 @@ from test_local_repo_builders import (
     _files_defining_a_local_repo_builder,
 )
 from test_local_stub_scripts import FILES_WITH_AN_INLINE_STUB, _files_holding_an_inline_stub
+
+import fast_tier_guard
+from conftest import SCRIPTS
+from test_fast_tier_guard import _misplaced
 
 
 def _broken(found, listed, unlisted_says, gone_says):
