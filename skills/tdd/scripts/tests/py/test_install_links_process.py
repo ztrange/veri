@@ -482,21 +482,6 @@ def test_install_links_sh_removes_an_existing_veri_vcoord_link_names_it_and_link
         0, ["vdev", "vfile", "vgroom", "vhandoff", "vplan", "vpm"], True)
 
 
-@pytest.mark.process("git init of a scratch clone holding a skills/vpm directory, then install-links.sh run as the /bin/sh shim")
-@pytest.mark.tree_audit("copies the scripts lib and veri directories into a scratch clone")
-def test_install_links_sh_links_vpm_into_a_project_beside_the_other_linked_skills(tmp_path):
-    clone, shim = _clone(tmp_path)
-    (clone / "skills" / "vpm").mkdir(exist_ok=True)
-    project = (tmp_path / "project").resolve()
-    project.mkdir()
-    subprocess.run(["git", "-C", str(project), "init", "-q", "-b", "main"], check=True)
-    done = subprocess.run(["/bin/sh", str(shim), str(project)], stdin=subprocess.DEVNULL,
-                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-    skills = project / ".claude" / "skills"
-    target = os.readlink(skills / "vpm") if (skills / "vpm").is_symlink() else None
-    assert (done.returncode, target) == (0, str(clone / "skills" / "vpm"))
-
-
 @pytest.mark.process("git submodule add or clone --separate-git-dir, then install-links.sh run against that checkout")
 @pytest.mark.tree_audit("copies the scripts lib and veri directories into a scratch clone")
 @pytest.mark.parametrize("make_checkout", [submodule, separate_git_dir], ids=["submodule", "separate-git-dir"])
