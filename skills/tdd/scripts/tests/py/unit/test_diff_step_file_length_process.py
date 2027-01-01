@@ -139,7 +139,8 @@ def test_6766_a_case_a_file_length_step_moves_to_a_new_file_is_re_recorded_there
     assert code == 0, out + err
     assert launched == ["develop-diff", "verdict-diff"]
     assert "- [x] %s" % split_step in repo_builder.git(wt, "show", "HEAD:.tdd/issue-12.md")
-    moved = frozen_record.body_line(MOVED_TO, case, dict(case_reader.cut_cases(IMPORT + ONE))[case])
+    moved = ("body: " + MOVED_TO + "\ttest_total_of_one\t"
+             "2594c230b609f7335bf4ba1b8ba666db986ee059fc68b9c69bb2c928c10080e1")
     assert moved in record.read_text().splitlines()
     code, out, err = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=str(wt))
     assert code == 0, out + err
