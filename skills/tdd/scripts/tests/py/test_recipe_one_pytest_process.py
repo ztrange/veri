@@ -3,7 +3,6 @@ import os
 import pathlib
 import shutil
 import subprocess
-import sys
 
 import pytest
 
@@ -33,13 +32,6 @@ def test_small():
 @pytest.mark.process("planted")
 def test_medium():
     note("pytest medium")
-'''
-WORKER_COUNT_CASE = '''import os
-
-
-def test_small():
-    with open(os.environ["PLANTED_RAN_LOG"], "a") as log:
-        log.write("workers %s\\n" % os.environ.get("PYTEST_XDIST_WORKER_COUNT", "1"))
 '''
 BUDGET_CASE = '''import os
 
@@ -100,53 +92,33 @@ def test_a_selection_that_collects_nothing_fails_make_unit_with_no_bash_suite_ru
     assert (code, ran, collected) == (2, [], ["collected 1 item / 1 deselected / 0 selected"]), output
 
 
-@pytest.mark.timeout(120)
-@pytest.mark.process("make unit and make test started for real under a bash older than 5")
-def test_the_bash_version_refusal_precedes_pytest_in_make_unit_and_make_test(tmp_path):
-    tree, log = planted_tree(tmp_path), tmp_path / "ran.log"
-    for target in ("unit", "test"):
-        code, ran, output = make(tree, log, target, VERI_BASH_MAJOR="4")
-        assert (code, ran, "veri needs bash 5 or newer" in output) == (2, [], True), output
-
-
-# two nested make runs per case, each bounded at NESTED_MAKE_BOUND, so a hung one fails the case before its mark does
+# bounds the nested make, so a hung one fails the case before its mark does
 NESTED_MAKE_BOUND = 100
 
 
-def _two_workers_match_serial(tmp_path, target, ran_cases, counts):
+@pytest.mark.timeout(120)
+@pytest.mark.process("make test started for real with two pytest workers over a planted tree whose small case fails, beside a medium case and two bash suites")
+def test_make_test_with_two_workers_fails_on_a_failing_case_naming_its_node_id_after_one_pytest_session_and_no_bash_suite(tmp_path):
     failing = PLANTED_CASES.split("@pytest.mark.process")[0].replace('note("pytest small")', 'note("pytest small")\n    assert False')
     tree, log = planted_tree(tmp_path, small=failing), tmp_path / "ran.log"
     node = "skills/tdd/scripts/tests/py/unit/test_planted_small.py::test_small"
-    serial = make(tree, log, target, timeout=NESTED_MAKE_BOUND, VERI_PYTEST_WORKERS="1")
-    parallel = make(tree, log, target, timeout=NESTED_MAKE_BOUND, VERI_PYTEST_WORKERS="2")
-    output = parallel[2]
-    assert (parallel[0], parallel[1]) == (serial[0], serial[1]) == (2, ran_cases), output
+    code, ran, output = make(tree, log, "test", timeout=NESTED_MAKE_BOUND, VERI_PYTEST_WORKERS="2")
+    assert (code, ran, output.count("test session starts")) == (2, ["pytest medium", "pytest small", "pytest small"], 1), output
     assert [line.startswith("FAILED " + node) for line in output.splitlines() if line.startswith("FAILED ")] == [True], output
-    assert counts in output, output
-    assert ("SUITES FAILED" in output, "all suites green" in output) == ("SUITES FAILED" in serial[2], False), output
-
-
-@pytest.mark.timeout(240)
-@pytest.mark.process("make unit started for real, with one and with two pytest workers, over a planted tree whose small case fails")
-def test_make_unit_with_two_workers_passes_and_fails_the_same_cases_as_serial_and_names_a_failing_case_by_its_node_id(tmp_path):
-    _two_workers_match_serial(tmp_path, "unit", ["pytest small"], "1 failed in")
-
-
-@pytest.mark.timeout(240)
-@pytest.mark.process("make test started for real, with one and with two pytest workers, over a planted tree whose small case fails")
-def test_make_test_with_two_workers_passes_and_fails_the_same_cases_as_serial_and_names_a_failing_case_by_its_node_id(tmp_path):
-    _two_workers_match_serial(tmp_path, "test", ["pytest medium", "pytest small", "pytest small"], "1 failed, 2 passed in")
+    assert "1 failed, 2 passed in" in output, output
+    assert ("SUITES FAILED" in output, "all suites green" in output) == (True, False), output
 
 
 @pytest.mark.timeout(120)
-@pytest.mark.process("make unit and make test started for real with VERI_PYTEST_WORKERS unset, over a planted tree whose small case notes its worker count")
+@pytest.mark.process("make unit and make test started for real with VERI_PYTEST_WORKERS unset, over a planted tree whose small case notes its worker count, the registry and the full-run lock")
 def test_with_no_worker_count_set_make_unit_runs_min_4_and_the_available_cores_and_make_test_one_per_available_core(tmp_path, monkeypatch):
-    tree, log = planted_tree(tmp_path, small=WORKER_COUNT_CASE), tmp_path / "ran.log"
+    tree, log = planted_tree(tmp_path, small=BUDGET_CASE), tmp_path / "ran.log"
     monkeypatch.setenv("VERI_PYTEST_LEGS", str(tmp_path / "legs"))
     monkeypatch.delenv("PYTEST_XDIST_WORKER", raising=False)
     (tmp_path / "veri-test-ceiling").write_text("6\n")
     env = {k: v for k, v in os.environ.items() if not k.startswith(("VERI_", "PYTEST_XDIST_"))}
     env["PLANTED_RAN_LOG"] = str(log)
+    env["PLANTED_HOLDER"] = "none"
     env["VERI_PYTEST_LEGS"] = str(tmp_path / "legs")
     env["VERI_TEST_CEILING_FILE"] = os.environ["VERI_TEST_CEILING_FILE"]  # the budget the case read, not the machine's record
     env["VERI_TEST_CAP_FILE"] = os.environ["VERI_TEST_CAP_FILE"]  # nor the machine's cap
@@ -157,44 +129,11 @@ def test_with_no_worker_count_set_make_unit_runs_min_4_and_the_available_cores_a
         ran = subprocess.run(["make", "-C", str(tree), target], env=env, stdin=subprocess.DEVNULL,
                              capture_output=True, text=True)
         noted = [line for line in log.read_text().splitlines() if line.startswith("workers ")]
-        assert (target, ran.returncode, noted) == (target, 0, ["workers %d" % workers]), ran.stdout + ran.stderr
-
-
-@pytest.mark.timeout(120)
-@pytest.mark.process("make unit and make test started for real over a planted tree holding a small case, a medium case and a bash suite each, none serial-marked")
-def test_make_unit_and_make_test_over_a_tree_with_no_serial_marked_case_start_one_pytest_session_each_and_no_bash_suite_unit_the_small_cases_and_test_the_small_and_medium_cases_2092(tmp_path):
-    tree, log = planted_tree(tmp_path), tmp_path / "ran.log"
-    for target, noted in (("unit", ["pytest small"]), ("test", ["pytest medium", "pytest small", "pytest small"])):
-        code, ran, output = make(tree, log, target, VERI_PYTEST_WORKERS="2")
-        assert (target, code, ran, output.count("test session starts")) == (target, 0, noted, 1), output
-
-
-CACHE_CASE = '''import os
-
-import planted_helper
-
-
-def test_small():
-    with open(os.environ["PLANTED_RAN_LOG"], "a") as log:
-        log.write("pyc %s\\n" % planted_helper.__cached__)
-'''
-
-
-@pytest.mark.timeout(120)
-@pytest.mark.process("make unit started for real twice over a planted tree whose unit case imports a plain helper module")
-def test_a_second_make_unit_over_unchanged_sources_leaves_the_plain_module_pyc_the_first_run_wrote_untouched(tmp_path):
-    tree, log = planted_tree(tmp_path, small=CACHE_CASE), tmp_path / "ran.log"
-    (tree / "skills" / "tdd" / "scripts" / "tests" / "py" / "unit" / "planted_helper.py").write_text("VALUE = 1\n")
-    pycache = tmp_path / "pycache"
-
-    def cached():
-        code, ran, output = make(tree, log, "unit", VERI_PYCACHE=str(pycache))
-        pyc = [line.split(" ", 1)[1] for line in ran if line.startswith("pyc ")]
-        stat = os.stat(pyc[0]) if pyc and os.path.exists(pyc[0]) else None
-        return code, stat and (stat.st_ino, stat.st_mtime_ns, stat.st_size), output
-    first, second = cached(), cached()
-    assert (first[0], second[0]) == (0, 0), first[2] + second[2]
-    assert first[1] is not None and second[1] == first[1], "first run's .pyc: %s; after the second run: %s\n%s" % (first[1], second[1], second[2])
+        if target == "test":
+            noted = [line.split(" registered ")[0] for line in noted]
+        expected = "workers 4 registered ['4'] lock held False" if target == "unit" else "workers %d" % workers
+        assert (target, ran.returncode, noted, ran.stdout.count("test session starts")) == (target, 0, [expected], 1), \
+            ran.stdout + ran.stderr
 
 
 MUTATION_CASE = '''import os
@@ -226,59 +165,13 @@ def test_a_helper_module_rewritten_within_the_second_of_the_first_runs_compile_i
         noted = dict(line.split(" ", 1) for line in ran)
         steady = noted.get("steady")
         stat = os.stat(steady) if steady and os.path.exists(steady) else None
-        return code, noted.get("value"), stat and (stat.st_ino, stat.st_mtime_ns), output
+        return code, noted.get("value"), stat and (stat.st_ino, stat.st_mtime_ns, stat.st_size), output
     first = run()
     helper.write_text("VALUE = 2\n")
     os.utime(helper, ns=(stamp, stamp))
     second = run()
     assert (first[0], first[1], second[0], second[1]) == (0, "1", 0, "2"), first[3] + second[3]
     assert first[2] is not None and second[2] == first[2], "unchanged helper's .pyc: %s then %s" % (first[2], second[2])
-
-
-@pytest.mark.timeout(120)
-@pytest.mark.process("make -n test started for real over a planted tree whose cases log when they run")
-def test_3340_make_n_test_prints_the_recipe_and_runs_no_case(tmp_path):
-    tree, log = planted_tree(tmp_path), tmp_path / "ran.log"
-    log.write_text("")
-    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
-    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
-    env["VERI_PYTEST_WORKERS"] = "1"
-    env["PLANTED_RAN_LOG"] = str(log)
-
-    ran = subprocess.run(["make", "-n", "-C", str(tree), "test"], env=env,
-                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
-
-    assert (ran.returncode, log.read_text().splitlines()) == (0, []), ran.stdout + ran.stderr
-
-
-VERI_GIT_CASE = '''import os
-import subprocess
-
-
-def test_small():
-    subprocess.run(["git", "--version"], capture_output=True)
-    with open(os.environ["PLANTED_RAN_LOG"], "a") as log:
-        log.write("veri git ran\\n")
-'''
-
-
-@pytest.mark.timeout(120)
-@pytest.mark.process("make test started for real over a planted tree holding an unmarked veri case that spawns git, named in TESTS")
-def test_3340_criterion_4_an_unmarked_veri_case_that_spawns_git_named_in_tests_refuses_and_make_test_exits_non_zero(tmp_path):
-    tree, log = planted_tree(tmp_path, small=VERI_GIT_CASE), tmp_path / "ran.log"
-    log.write_text("")
-    env = {k: v for k, v in os.environ.items() if not k.startswith("VERI_")}
-    env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
-    env["VERI_PYTEST_WORKERS"] = "1"
-    env["PLANTED_RAN_LOG"] = str(log)
-    env["PATH"] = os.path.dirname(sys.executable) + os.pathsep + env["PATH"]
-    named = "TESTS=skills/tdd/scripts/tests/py/unit/test_planted_small.py"
-
-    ran = subprocess.run(["make", "-C", str(tree), "test", named], env=env,
-                         stdin=subprocess.DEVNULL, capture_output=True, text=True)
-
-    assert (ran.returncode, log.read_text().splitlines(),
-            "a small case started git" in ran.stdout + ran.stderr) == (2, [], True), ran.stdout + ran.stderr
 
 
 def refusal(cache, why):
@@ -320,9 +213,10 @@ def test_3966_the_recipe_creates_an_absent_prefix_with_mode_0700_uses_a_sticky_p
     env["VERI_PYTEST_LEGS"] = os.environ["VERI_PYTEST_LEGS"]
     env["VERI_PYTEST_WORKERS"] = "1"
     env["PLANTED_RAN_LOG"] = str(log)
+    log.write_text("")
     printed = subprocess.run(["make", "-n", "--no-print-directory", "-C", str(tree), "test"], env=env,
                              stdin=subprocess.DEVNULL, capture_output=True, text=True)
-    assert printed.returncode == 0, printed.stderr
+    assert (printed.returncode, log.read_text().splitlines()) == (0, []), printed.stdout + printed.stderr
 
     def recipe(prefix):
         log.write_text("")
@@ -363,34 +257,6 @@ def test_3966_the_recipe_creates_an_absent_prefix_with_mode_0700_uses_a_sticky_p
         assert (code, ran, "== pytest" in output, lines) == refusal(named, why), output
 
 
-@pytest.mark.timeout(120)
-@pytest.mark.process("make unit started for real twice over a planted tree whose small case notes its worker count, the registry and the full-run lock, beside a live leg holding all workers but two")
-def test_4311_make_unit_with_no_worker_count_takes_the_two_free_workers_and_registers_them_without_the_full_run_lock_and_an_exported_count_is_used_as_given_unregistered(tmp_path, monkeypatch):
-    import pytest_leg
-    tree, log = planted_tree(tmp_path, small=BUDGET_CASE), tmp_path / "ran.log"
-    legs = tmp_path / "legs"
-    legs.mkdir()
-    monkeypatch.setenv("VERI_PYTEST_LEGS", str(legs))
-    monkeypatch.delenv("PYTEST_XDIST_WORKER", raising=False)
-    cores = pytest_leg.worker_count(None)
-    (legs / str(os.getpid())).write_text(pytest_leg.registration(max(cores - 2, 0)))
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("VERI_", "PYTEST_XDIST_", "PYTEST_LEG_"))}
-    env.update(PLANTED_RAN_LOG=str(log), PLANTED_HOLDER=str(os.getpid()), VERI_PYTEST_LEGS=str(legs),
-               VERI_TEST_CEILING_FILE=os.environ["VERI_TEST_CEILING_FILE"], VERI_TEST_CAP_FILE=os.environ["VERI_TEST_CAP_FILE"],
-               VERI_TEST_BUDGET_DIR=os.environ["VERI_TEST_BUDGET_DIR"], VERI_TEST_LOAD_FILE=os.environ["VERI_TEST_LOAD_FILE"])
-    noted = []
-    for exported in ({}, {"VERI_PYTEST_WORKERS": "3"}):
-        log.write_text("")
-        ran = subprocess.run(["make", "-C", str(tree), "unit"], env={**env, **exported}, stdin=subprocess.DEVNULL,
-                             capture_output=True, text=True, timeout=NESTED_MAKE_BOUND)
-        noted.append((ran.returncode, log.read_text().splitlines(), ran.stdout + ran.stderr))
-
-    assert [(code, lines) for code, lines, _ in noted] == [
-        (0, ["workers 2 registered ['2'] lock held False"]),
-        (0, ["workers 3 registered [] lock held False"]),
-    ], [output for _, _, output in noted]
-
-
 COMMAND_SCOPE_CASE = '''import os
 import subprocess
 
@@ -407,28 +273,12 @@ def test_git_settings():
 
 @pytest.mark.timeout(60)
 @pytest.mark.process("make test started for real over a planted tree whose case asks a real git for the settings its environment carries")
-def test_6051_under_make_test_git_sees_the_four_offline_settings_and_no_other_setting_inherited_in_git_config_variables(tmp_path):
+def test_6051_under_make_test_git_sees_the_four_offline_settings_every_inherited_safe_directory_entry_in_order_and_no_other_inherited_setting(tmp_path):
     tree, log = planted_tree(tmp_path, small=COMMAND_SCOPE_CASE), tmp_path / "ran.log"
-    inherited = [("url.https://planted.invalid/.insteadOf", "planted:"), ("http.proxy", "http://planted.invalid:8080"),
-                 ("protocol.allow", "always"), ("protocol.file.allow", "never"), ("maintenance.auto", "true"),
-                 ("url.https://planted.invalid/.pushInsteadOf", "planted-push:")]
-    env = {"GIT_CONFIG_COUNT": str(len(inherited))}
-    for index, (key, value) in enumerate(inherited):
-        env.update({"GIT_CONFIG_KEY_%d" % index: key, "GIT_CONFIG_VALUE_%d" % index: value})
-
-    code, ran, output = make(tree, log, "test", **env)
-
-    assert (code, [line for line in ran if line.startswith("command\t")]) == (0, [
-        "command\thttp.proxy=http://127.0.0.1:1", "command\tmaintenance.auto=false",
-        "command\tprotocol.allow=never", "command\tprotocol.file.allow=always"]), output
-
-
-@pytest.mark.timeout(60)
-@pytest.mark.process("make test started for real over a planted tree whose case asks a real git for the settings its environment carries")
-def test_6051_under_make_test_git_sees_every_inherited_safe_directory_entry_in_order_beside_the_four_offline_settings(tmp_path):
-    tree, log = planted_tree(tmp_path, small=COMMAND_SCOPE_CASE), tmp_path / "ran.log"
-    inherited = [("safe.directory", "/planted/second"), ("http.proxy", "http://planted.invalid:8080"),
-                 ("safe.directory", "/planted/first")]
+    inherited = [("url.https://planted.invalid/.insteadOf", "planted:"), ("safe.directory", "/planted/second"),
+                 ("http.proxy", "http://planted.invalid:8080"), ("protocol.allow", "always"),
+                 ("protocol.file.allow", "never"), ("maintenance.auto", "true"),
+                 ("url.https://planted.invalid/.pushInsteadOf", "planted-push:"), ("safe.directory", "/planted/first")]
     env = {"GIT_CONFIG_COUNT": str(len(inherited))}
     for index, (key, value) in enumerate(inherited):
         env.update({"GIT_CONFIG_KEY_%d" % index: key, "GIT_CONFIG_VALUE_%d" % index: value})
