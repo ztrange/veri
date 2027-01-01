@@ -32,3 +32,4 @@ not-done | step-failed | Magic Literal: Replace Magic Literal — name `NEEDS_VA
 - test-only | Large Module: Move Function — split `skills/tdd/scripts/tests/py/unit/test_red_half.py` (967 lines) by the behaviour its cases cover
 ### fix what verify-branch rejected: UNPINNED: a rerouted Red's `NEEDS_VALUE:` line wins over its `PASSES`, `UNTESTABLE` or `HOLDS` handling ⟦branch-repair⟧ ⟦criterion 1⟧
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_reroute.py` is longer than 400 lines; split its cases by route answer into separate test modules
+taken | Magic Literal: Replace Magic Literal — in `skills/tdd/scripts/veri/diff_step.py`, give the `".tdd/%s.out"` leaf report path, written in `develop`, `stop_on_needs_value` and `judgement_lines`, one module constant
