@@ -198,8 +198,13 @@ def redact(text):
     that decodes to one is replaced whole. What a token ending a line may take of the next: nothing at its documented
     length (gh[pousr]_ 36, github_pat_ 82, AKIA 16 after the prefix; a listed value exactly), and for an sk-ant- key,
     whose length varies, up to 101 minus its own length of the next line's first characters."""
+    return _redact(text, _listed_values())
+
+
+def _redact(text, values):
+    """`redact` with the listed values <values>."""
     merged = []
-    for start, end in sorted(_secret_spans(text, _listed_values())):
+    for start, end in sorted(_secret_spans(text, values)):
         if merged and start <= merged[-1][1]:
             merged[-1][1] = max(merged[-1][1], end)
         else:
@@ -354,8 +359,13 @@ def _normalized(text):
 
 
 def redact_text(text, redactions):
+    return _redact_text(text, redactions, _listed_values())
+
+
+def _redact_text(text, redactions, values):
+    """`redact_text` with the listed values <values>."""
     steps, leak = redactions
-    text = redact(text)
+    text = _redact(text, values)
     for pattern, repl in steps:
         text = pattern.sub(repl, text)
     seen = _normalized(text)
@@ -370,7 +380,8 @@ def redact_local(text, run, also=()):
     `<repo>`): a line still holding one after the
     first layer is replaced whole by `<redacted>`, so one leak costs one line, never the rest."""
     redactions = redactions_for(run, also)
-    return "\n".join(redact_text(line, redactions) for line in text.split("\n"))
+    values = _listed_values()
+    return "\n".join(_redact_text(line, redactions, values) for line in text.split("\n"))
 
 
 def redact_value(value, redactions):
