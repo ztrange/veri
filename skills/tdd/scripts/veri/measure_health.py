@@ -128,6 +128,8 @@ def run(n):
             return 0
         code, listed = untracked(wt)
         before = None if code != 0 else listed
+        with contextlib.suppress(ValueError):
+            before = json.loads(left or "")["values"]["untracked"]
         with contextlib.redirect_stderr(io.StringIO()):
             started = fused.call(detach, "start", name, fused.script(MEASUREMENT), cwd=wt,
                                  env=tunables.with_values(VERI_DETACH_LIMIT=total_seconds))[0]

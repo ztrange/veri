@@ -309,3 +309,54 @@ def test_6717_a_file_left_before_the_call_that_ends_a_wait_whose_slice_ran_out_i
     assert later.returncode == 0, later.stderr
     assert (git(wt, "status", "--porcelain"), (wt / "notes.txt").read_text()) == (
         before, "untracked before the measurement\n"), later.stderr
+
+
+@pytest.mark.process("git, two measure-health.sh calls, their detached measurements and fast commands, the first caller killed")
+def test_6717_the_files_a_stopped_measurement_of_another_conductor_left_are_removed(tmp_path):
+    first_ran, fast_pid = tmp_path / "first-ran", tmp_path / "fast.pid"
+    wt = new_repo(tmp_path / "run-tree")
+    (wt / "app.py").write_text("x = 1\n")
+    (wt / ".gitignore").write_text(".tdd/\n")
+    (wt / "CLAUDE.md").write_text(
+        "veri: fast tests: `echo left > left-by-$$.txt; "
+        "if mkdir '%s' 2>/dev/null; then echo $$ > '%s'; while :; do sleep 0.1; done; fi`\n" % (first_ran, fast_pid))
+    commit_all(wt, "tree")
+    (wt / "notes.txt").write_text("untracked before the measurement\n")
+    (wt / ".tdd").mkdir()
+    (wt / ".tdd" / "conductor.pid").write_text("111\nfirst\n")
+    wait_record = wt / ".tdd" / "issue-12-measure-health-wait"
+    (tmp_path / ".tdd").mkdir()
+    (tmp_path / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    env = dict(os.environ, VERI_HOME=str(tmp_path / "veri-home"), VERI_POLL="0.05", VERI_STOP_KILL_GRACE="0.2")
+    before = git(wt, "status", "--porcelain")
+
+    with open(tmp_path / "caller.log", "w") as log:
+        caller = subprocess.Popen([str(SCRIPT), "12"], cwd=tmp_path, env=env, stdin=subprocess.DEVNULL,
+                                  stdout=log, stderr=log, start_new_session=True)
+    measurement = None
+    try:
+        deadline = time.monotonic() + 30
+        while (number_written(fast_pid) is None or not wait_record.exists()) and time.monotonic() < deadline:
+            time.sleep(0.05)
+        fast = number_written(fast_pid)
+        assert fast is not None, (tmp_path / "caller.log").read_text()
+        measurement = os.getpgid(fast)
+        assert wait_record.exists(), (tmp_path / "caller.log").read_text()
+        time.sleep(1)
+        os.killpg(caller.pid, signal.SIGKILL)
+        caller.wait()
+        (wt / ".tdd" / "conductor.pid").write_text("222\nresumed\n")
+
+        later = subprocess.run([str(SCRIPT), "12"], cwd=tmp_path, env=env, stdin=subprocess.DEVNULL,
+                               capture_output=True, text=True, timeout=60)
+        first_still_running = running(fast)
+    finally:
+        for group in (caller.pid, measurement):
+            if group is not None:
+                with contextlib.suppress(ProcessLookupError):
+                    os.killpg(group, signal.SIGKILL)
+        caller.wait()
+
+    assert (later.returncode, first_still_running) == (0, False), later.stderr
+    assert (git(wt, "status", "--porcelain"), (wt / "notes.txt").read_text()) == (
+        before, "untracked before the measurement\n"), later.stderr
