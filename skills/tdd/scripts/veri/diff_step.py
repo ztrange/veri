@@ -168,7 +168,7 @@ def check_deviation(n, wt, values):
 
 def stop_on_needs_value(wt, leaf):
     """A NEEDS_VALUE: line in <leaf>'s report stops with exit 1, whatever suite-reported.sh answered."""
-    needs_key = "NEEDS_VALUE"
+    needs_key = fused.NEEDS_VALUE
     needed = fused.report(DEVELOP, wt, ".tdd/%s.out" % leaf, needs_key)[needs_key]
     if needed:
         raise fused.Stop(DEVELOP, needs_key + ": " + needed, 1)
