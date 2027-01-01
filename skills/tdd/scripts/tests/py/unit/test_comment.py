@@ -2106,6 +2106,20 @@ def test_6739_retire_names_no_discarded_test_when_the_discard_record_is_another_
     assert "tests/test_oscar.py::test_papa" not in body and "discarded" not in body
 
 
+def test_6739_retire_with_verify_pin_switched_off_carries_the_skipped_line_where_the_reason_would_be(
+        monkeypatch, run_cli, tmp_path):
+    comment = importlib.import_module("veri.comment")
+    posted = pin_fixture(monkeypatch, tmp_path, "# Plan for #7\n\n- [x] retired step mike ⟂ retired already holds\n")
+    (tmp_path / ".tdd" / "verdict-pin.exit").write_text("skipped\n")
+
+    code, out, err = run_cli(comment, ["7", "retire"], cwd=tmp_path)
+
+    assert (code, err) == (0, "")
+    assert posted[0][1].splitlines()[:3] == [
+        "### 🪦 Retired — retired step mike ⟂ retired already holds", "", "verify-pin — SKIPPED (switched off)"]
+    assert "before-state kilo" not in posted[0][1]
+
+
 def test_retire_with_no_retired_step_in_the_ledger_exits_2_posting_and_journaling_nothing(
         monkeypatch, run_cli, tmp_path):
     comment = importlib.import_module("veri.comment")
