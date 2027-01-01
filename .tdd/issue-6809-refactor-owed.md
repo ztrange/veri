@@ -37,3 +37,7 @@ taken | Leaky Scope: Move Statements into Function — `SHORT_LIMIT` and `USAGE`
 not-done | transform-rejected | Leaky Scope: Move Statements into Function — `SHORT_LIMIT` and `USAGE` in `script_help.py` are module-level names that only `main` uses
 not-done | no-progress | Leaky Scope: Move Statements into Function — `SHORT_LIMIT` in `skills/tdd/scripts/veri/script_help.py` is read only by `main`
 not-done | no-progress | Leaky Scope: Move Statements into Function — move `SHORT_LIMIT`, which only `main` reads, into `main` in skills/tdd/scripts/veri/script_help.py (not applied: this is not duplication removal)
+### fix what verify-branch rejected: UNPINNED: an exit word inside a code span makes a sentence state an exit code ⟦branch-repair⟧ ⟦criterion 1⟧
+- Leaky Scope: Move Statements into Function — `SHORT_LIMIT` in `skills/tdd/scripts/veri/script_help.py` is used only by `main`
+- Leaky Scope: Move Statements into Function — `USAGE` in `skills/tdd/scripts/veri/script_help.py` is used only by `main`
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_script_help.py`, move the repeated write-catalogue, patch `__file__`, run and split-off-closing-line steps of the `test_main_without_full_*` cases (including the new code-span exit-word case) into one helper, leaving assertion lines unchanged
