@@ -22,3 +22,7 @@ not-done | no-progress | Leaky Scope: Move Statements into Function — `SHORT_L
 not-done | no-progress | Leaky Scope: Move Statements into Function — `USAGE` in `skills/tdd/scripts/veri/script_help.py` is used by `main` only
 not-done | no-progress | Leaky Scope: Move Statements into Function — move `USAGE` and `SHORT_LIMIT` in `skills/tdd/scripts/veri/script_help.py` into `main`, their only user (left: not duplication removal)
 not-done | step-failed | Leaky Scope: Move Statements into Function — `USAGE` in `script_help.py` is used only by `main`
+### fix what verify-branch rejected: UNPINNED: the default form is at most 3,000 characters at the exact boundary (the issue asks for it, so its code is taken out first, by a `SHORT_LIMIT` of 3001, and then built again test first by a step of its own) ⟦branch-repair⟧ ⟦criterion 1⟧
+- Leaky Scope: Move Statements into Function — `SHORT_LIMIT` and `USAGE` in `script_help.py` are module-level names that only `main` uses
+- test-only | Duplicated Code: Extract Function — in `test_script_help.py`, move the repeated `monkeypatch.setattr(script_help, "__file__", …)`, `run_cli(script_help, ["demo.sh"])` and `body = …` lines of the closing-markup and code-span cases into one helper
+- test-only | Magic Literal: Replace Magic Literal — name the fake module path `tmp_path / "scripts" / "veri" / "script_help.py"`, which is written out in every case that stands in its own `SCRIPTS.md`
