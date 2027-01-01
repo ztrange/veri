@@ -635,6 +635,30 @@ def test_functions_tested_of_a_go_repository_counts_the_functions_the_fast_run_e
     assert (code, printed.get("functions"), printed.get("functions_tested")) == (0, 3, 2)
 
 
+@pytest.mark.process("git ls-files and two real go test runs joined by && in one fast command")
+def test_functions_tested_of_a_go_repository_counts_the_functions_entered_in_either_of_two_go_test_runs_6694(
+        tmp_path, run_cli):
+    codebase_health = importlib.import_module("veri.codebase_health")
+    repo = new_repo(tmp_path / "repo")
+    files = {
+        "CLAUDE.md": "veri: fast tests: `go test ./a && go test ./b`\n",
+        "go.mod": "module example.test/m\n\ngo 1.21\n",
+    }
+    for package in ("a", "b"):
+        files[f"{package}/{package}.go"] = f"package {package}\n\nfunc F() int {{\n\treturn 1\n}}\n"
+        files[f"{package}/{package}_test.go"] = (f'package {package}\n\nimport "testing"\n\n'
+                                                 "func TestF(t *testing.T) {\n\tF()\n}\n")
+    for name, text in files.items():
+        (repo / name).parent.mkdir(parents=True, exist_ok=True)
+        (repo / name).write_text(text)
+    commit_all(repo, "module")
+
+    code, out, _ = run_cli(codebase_health, [], cwd=repo)
+
+    printed = json.loads(out or "{}")
+    assert (code, printed.get("functions"), printed.get("functions_tested")) == (0, 2, 2)
+
+
 @pytest.mark.process("git ls-files and a real go test run by the fast command, under the caller's own GOFLAGS")
 def test_the_go_fast_run_keeps_the_tags_in_the_callers_goflags_beside_the_coverage_flags(
         tmp_path, run_cli, monkeypatch):
