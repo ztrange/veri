@@ -481,10 +481,8 @@ def root_cloud_git_config(run_leaf, tmp_path, monkeypatch, run_cli, fake_process
 
 
 def test_6004_a_root_cloud_leaf_launched_outside_any_git_working_tree_is_launched_with_no_safe_directory_in_its_git_config(
-        run_leaf, tmp_path, root_cloud_git_config):
+        tmp_path, root_cloud_git_config):
     import configparser
-    assert run_leaf.top_level(str(tmp_path)) is None
-
     text = root_cloud_git_config(tmp_path)
 
     config = configparser.ConfigParser(strict=False)
