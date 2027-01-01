@@ -39,7 +39,7 @@ from verify_prompt_slots import (
 )
 
 PHASES = ("red", "green", "refactor", "pin", "plan", "rebase", "transform", "diff", "surround", "break")
-VERIFY_ONLY_PHASES = ("beside", "dual-stub", "branch")
+VERIFY_ONLY_PHASES = ("dual-stub", "branch")
 WANT_PHASES = "|".join(PHASES + INTERFACE_PHASES)
 NEEDS = {"green": {"fast-cmd"}, "refactor": {"fast-cmd", "base-sha"}, "break": {"fast-cmd", "base-sha"},
          "diff": {"fast-cmd"},

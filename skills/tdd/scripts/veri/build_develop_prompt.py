@@ -15,7 +15,6 @@ import run_line
 import tidy_first
 import tunables
 from develop_arguments import (  # noqa: F401
-    DEVELOP_INTERFACE_PHASES,
     LEGACY_PHASE,
     PHASES,
     REVISE_PHASES,
@@ -24,7 +23,7 @@ from develop_arguments import (  # noqa: F401
     Refusal,
     arguments,
 )
-from ledger import carries_mark, trailing_markers
+from ledger import INTERFACE_PHASES, carries_mark, trailing_markers
 from prompt_template import (
     IncludeRefused,
     expand_includes,
@@ -123,8 +122,8 @@ def _marker_fragments(phase, revised_phase, step, replaces_case):
             freeze.append("_develop-repair-test-edit.md" if repair else "_develop-green-freeze-rule.md")
         if not repair and "⟦guard-subject: " in markers:
             freeze.append("_develop-guard-subject-grant.md")
-    if revised_phase in DEVELOP_INTERFACE_PHASES + ("dual-stub",):
-        frozen = "production" if revised_phase in ("cover-new", "contract-a", "dual-stub") else "test"
+    if revised_phase in INTERFACE_PHASES + ("dual-stub",):
+        frozen = "production" if revised_phase in ("contract-a", "dual-stub") else "test"
         marked["FREEZE_RULE"] = f"_develop-revise-freeze-{frozen}.md"
     return marked, freeze, repair
 

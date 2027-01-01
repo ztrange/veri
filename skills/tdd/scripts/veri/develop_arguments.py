@@ -3,22 +3,21 @@ import re
 
 from ledger import INTERFACE_PHASES
 
-DEVELOP_INTERFACE_PHASES = INTERFACE_PHASES[:1] + ("beside",) + INTERFACE_PHASES[1:]
 LEGACY_PHASE = "legacy"
 PHASES = ("red", "green", "refactor", "cover", "seam", "break", "breaks", "surround", "transform", "diff", "structural",
           "predicate", "revise",
           "reconcile", "exhausted", "over-budget", "rebase", "replaces-report", "red-contradicted", "red-repair",
-          "red-supersede", "test-quality", LEGACY_PHASE) + DEVELOP_INTERFACE_PHASES
+          "red-supersede", "test-quality", LEGACY_PHASE) + INTERFACE_PHASES
 REVISE_PHASES = ("red", "green", "refactor", "transform", "diff")
 WANT = {"red": 4, "green": 7, "refactor": 5, "cover": 4, "seam": 4, "break": 4, "breaks": 5, "surround": 4,
         "transform": 4, "diff": 5, "structural": 5,
         "predicate": 5, "revise": 6, "reconcile": 6, "exhausted": 5, "over-budget": 6, "rebase": 7,
         "replaces-report": 6, "red-contradicted": 5, "red-repair": 6, "red-supersede": 6,
         "test-quality": 4, LEGACY_PHASE: 4,
-        **dict.fromkeys(DEVELOP_INTERFACE_PHASES, 4)}
+        **dict.fromkeys(INTERFACE_PHASES, 4)}
 ACCEPTED_WANT = {**WANT, "dual-stub": 4}
 WANT_PHASES = "|".join(PHASES + ("dual-stub",))
-REVISABLE_PHASES = REVISE_PHASES + DEVELOP_INTERFACE_PHASES + ("dual-stub", "rebase", "surround", "break")
+REVISABLE_PHASES = REVISE_PHASES + INTERFACE_PHASES + ("dual-stub", "rebase", "surround", "break")
 WANT_REVISE_PHASES = "|".join(REVISABLE_PHASES)
 
 

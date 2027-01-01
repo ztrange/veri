@@ -29,7 +29,7 @@ def cksum(data):
 USAGE = [
     ("3914217436 179", "add-ledger-step.sh", []),
     ("3115481657 48", "affected-suites.sh", []),
-    ("2462738671 359", "build-develop-prompt.sh", []),
+    ("760666215 335", "build-develop-prompt.sh", []),
     ("1639551174 516", "build-verify-prompt.sh", []),
     ("3916945256 64", "clear-refactor-pending.sh", []),
     ("3619846594 58", "coverage-blocker.sh", []),
@@ -53,7 +53,7 @@ USAGE = [
     ("3094306404 462", "verify.sh", []),
     ("3132011146 48", "wait-leaf.sh", []),
     ("3914217436 179", "add-ledger-step.sh", [".tdd/issue-1.md", "after", "anchor"]),
-    ("1744908478 412", "build-develop-prompt.sh", ["green", "spec", "step"]),
+    ("3170551793 388", "build-develop-prompt.sh", ["green", "spec", "step"]),
     ("1639551174 516", "build-verify-prompt.sh", ["green"]),
     ("1639551174 516", "build-verify-prompt.sh", ["green", "spec"]),
     ("2036117596 558", "build-verify-prompt.sh", ["--step"]),
