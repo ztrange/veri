@@ -1,0 +1,4 @@
+### fix what verify-branch rejected: UNPINNED: `redact_local` replaces a listed variable's value (8 characters or more) on the lines it processes, using the values it now reads once and passes to `_redact_text` ⟦branch-repair⟧ ⟦criterion 2⟧
+- Large Module: Move Function — move the local-path, host-name and account-name layer of `skills/tdd/scripts/veri/redaction.py` (from `MAC_PREFIXES` to `redactions_for`, with `_normalized`) into its own module, bringing the file back under 400 lines
+- test-only | Large Module: Move Function — `test_github_redaction.py` is over 400 lines; move the gh call-site audit (`GH_SITES`, `gh_sites`, `shell_gh_sites` and their case) into its own test file
+- test-only | Duplicated Code: Extract Function — the two `4270` `published` cases in `test_github_redaction.py` repeat the same 4 lines that pin `HOME`, `TMPDIR`, `tempfile.tempdir` and the working directory
