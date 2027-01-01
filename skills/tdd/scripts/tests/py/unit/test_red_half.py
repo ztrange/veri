@@ -391,6 +391,20 @@ def test_6741_a_discard_passing_that_inserted_an_early_code_step_stops_on_the_ea
         1, "stopped at 2 verify-pin PASS, early-code step inserted: " + target), (out, err)
 
 
+def test_6741_after_the_early_code_stop_no_wait_record_is_left_and_the_next_call_launches_develop_red(red):
+    record = red.wt / ".tdd" / "issue-12-red-half-wait"
+    values = {"refresh": 0, "test_path": "tests/test_a.py", "target_test": "tests/test_a.py::test_one",
+              "revised": True, "posted": True}
+    record.write_text(json.dumps({"conductor": None, "at": "skipped-pin", "values": values, "step": STEP}))
+    (red.wt / ".tdd" / "issue-12-skip-verify").write_text("pin\n")
+    code, out, err, first = red(answers={("discard-passing.sh", None): (0, "early-code step inserted\n")})
+    left = record.exists()
+    again = red(fake=Fake(DEVELOP_ONLY))[3]
+
+    assert out.splitlines()[-1].startswith("stopped at 2 verify-pin PASS, early-code step inserted: "), (out, err)
+    assert (left, again.launched()[:1], "discard-passing.sh" in again.names()) == (False, ["develop-red"], False)
+
+
 def test_6739_a_discarded_record_naming_another_step_launches_develop_red_with_no_discard(red):
     (red.wt / ".tdd" / "issue-12-discarded").write_text("zero ⟦criterion 1⟧\ntests/test_a.py::test_one\n1\n")
     code, out, err, fake = red(fake=Fake(DEVELOP_ONLY))
