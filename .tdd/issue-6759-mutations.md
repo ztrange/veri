@@ -191,3 +191,47 @@ Red, exit 1:
 ```
 skill_sections.py has unused public helpers: ['planted_unused_helper']
 ```
+
+## Two rules broken at once
+
+These two copies are of `48739910ed`, each with both changes planted together; the shared case fails once and its message holds both.
+
+## 15. Two files, each breaking a different rule
+
+Planted: new file `skills/tdd/scripts/tests/py/unit/test_planted_stub.py`:
+
+```python
+STUB = "#!/bin/sh\nexit 0\n"
+```
+
+and new file `skills/tdd/scripts/tests/py/unit/test_planted_git.py`:
+
+```python
+ARGV = ["git", "init"]
+```
+
+Red, exit 1:
+
+```
+['unit/test_planted_stub.py'] write their own #!/bin/sh stub: use stub_script.write_stub(path, body) instead. FILES_WITH_AN_INLINE_STUB only shrinks, never add to it
+['unit/test_planted_git.py'] run git init directly: build the repository with repo_builder.new_repo instead. FILES_RUNNING_GIT_INIT only shrinks, never add to it
+```
+
+Summary line: `1 failed in 10.50s`
+
+## 16. A stale `EXEMPTIONS` entry beside a broken list rule
+
+Planted: in `skills/tdd/scripts/tests/py/fast_tier_guard.py`, `EXEMPTIONS = {}` made `EXEMPTIONS = {"unit/test_gone.py:4": "planted"}`, and new file `skills/tdd/scripts/tests/py/unit/test_planted_git.py`:
+
+```python
+ARGV = ["git", "init"]
+```
+
+Red, exit 1:
+
+```
+['unit/test_planted_git.py'] run git init directly: build the repository with repo_builder.new_repo instead. FILES_RUNNING_GIT_INIT only shrinks, never add to it
+exemption unit/test_gone.py:4 matches no file under <scratch>/skills/tdd/scripts/tests/py/unit
+```
+
+Summary line: `1 failed in 10.07s`
