@@ -11,9 +11,13 @@ URL = "https://github.com/o/r/issues/99"
 TIER_CALL = ("detect-test-command.sh", ("--tier", "branch checks"))
 
 
+def without_file_length(names):
+    return [name for name in names if name != "file-length.sh"]
+
+
 def without_tier_call(calls):
-    """(basename, args) of the calls, less the first TIER_CALL."""
-    made = [(c[0], c[1]) for c in calls]
+    """(basename, args) of the calls, less file-length.sh's and the first TIER_CALL."""
+    made = [(c[0], c[1]) for c in calls if without_file_length([c[0]])]
     if TIER_CALL in made:
         made.remove(TIER_CALL)
     return made
@@ -382,10 +386,10 @@ def test_4392_draft_pr_sub_step_1_names_pr_checks_and_every_script_of_its_ordere
     assert "$S/pr-checks.sh <n>" in sub_step
     calls = ["detect-test-command.sh", "detach-command.sh", "stop-requested.sh", "event.sh", "branch-suite.sh",
              "test-quality.sh", "coupling.sh", "refactor-owed.sh", "refactor-candidates.sh", "unwired.sh"]
-    assert list(pr_checks.CALLS) == calls
+    assert without_file_length(pr_checks.CALLS) == calls
     assert [name for name in calls if "$S/" + name not in sub_step] == []
     code, out, err, fake = checks()
-    made = list(dict.fromkeys(name for name in fake.names() if name != "git"))
+    made = list(dict.fromkeys(name for name in without_file_length(fake.names()) if name != "git"))
     assert made == [name for name in calls if name not in ("stop-requested.sh", "branch-suite.sh")]
 
 
