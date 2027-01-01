@@ -23,6 +23,24 @@ def listed(base):
         yield old, next(fields) if status.startswith("R") else old
 
 
+def overrun(base, old, name, limits):
+    code_limit, test_limit, old_code_limit, old_test_limit = limits
+    test = codebase_health.is_test_file(name)
+    length = codebase_health.line_count(name)
+    if old is None:
+        limit = reach = test_limit if test else code_limit
+        tail = ()
+    else:
+        before = git.git("cat-file", "blob", base + ":" + old, capture_output=True, check=True).stdout
+        with open(name, "rb") as source:
+            if source.read() == before:
+                return None
+        limit, cut = (old_test_limit, 200) if test else (old_code_limit, 100)
+        reach = max(limit, len(io.BytesIO(before).readlines()) - cut)
+        tail = ("reach", reach)
+    return (name, length, limit, *tail) if length > reach else None
+
+
 def main(argv):
     if len(argv) != 1:
         return entry.refuse(usage=USAGE)
@@ -33,32 +51,20 @@ def main(argv):
     declared = detect_test_command.declared_in(claude_md, marker) if os.path.isfile(claude_md) else None
     if detect_test_command.declares(claude_md, rb"^" + marker + rb"\s*(``)?\s*$"):
         return entry.refuse(refusal)
-    code_limit, test_limit, old_code_limit, old_test_limit = 300, 500, 400, 1000
+    limits = (300, 500, 400, 1000)
     if declared:
         form = re.fullmatch(rb"new (\d+)/(\d+), existing (\d+)/(\d+)", declared)
         if not form:
             return entry.refuse(refusal + b" " + declared)
-        code_limit, test_limit, old_code_limit, old_test_limit = map(int, form.groups())
+        limits = tuple(map(int, form.groups()))
     for old, name in listed(argv[0]):
         if not name.endswith(codebase_health.SOURCE_SUFFIXES) or os.path.islink(name):
             continue
         if git.out("check-attr", "-z", "linguist-generated", name).split("\0")[2] in ("set", "true"):
             continue
-        test = codebase_health.is_test_file(name)
-        length = codebase_health.line_count(name)
-        if old is None:
-            limit = reach = test_limit if test else code_limit
-            tail = ()
-        else:
-            before = git.git("cat-file", "blob", argv[0] + ":" + old, capture_output=True, check=True).stdout
-            with open(name, "rb") as source:
-                if source.read() == before:
-                    continue
-            limit, cut = (old_test_limit, 200) if test else (old_code_limit, 100)
-            reach = max(limit, len(io.BytesIO(before).readlines()) - cut)
-            tail = ("reach", reach)
-        if length > reach:
-            print(name, length, limit, *tail)
+        over = overrun(argv[0], old, name, limits)
+        if over:
+            print(*over)
             found = 1
     return found
 
