@@ -953,6 +953,7 @@
 | VD122 | The prompt REJECTs a doc sentence the step's diff adds or changes that states a behaviour no file at `HEAD` shows, naming the sentence. | A `⟦diff-checked⟧` step's sentences are held to the bar `trace-rows` holds a skill-edit's to (PR #4477's false M6). |
 | VD123 | The prompt tells the verifier to find each site an issue's criterion covers with "wherever" by searching the repository, not by the plan's row list. | PR #4478's stale DRAFT-PR.md, SCRIPTS.md and veri/README.md sites were named by row id while the criterion said "wherever" (leak audit class E). |
 | VD124 | The prompt tells the verifier that when the diff changes a behaviour it re-reads the doc sites that name that behaviour, and REJECTs one the change left false. | PR #4405's SCRIPTS.md sentences were graded against rows and never re-read against the code (leak audit class E). |
+| VD125 | The prompt says to REJECT a change holding a value that must be true of the outside world (a version, a hash, a checksum, a release date, an outside address) when the repository, the issue or its real source contradicts it, or when that source shows no such value; the reason names the value. When the source cannot be reached that is no reason to REJECT, and the reason names the value as unchecked. Made-up sample data is not such a value. | The verifier is not shown where the developer says the value came from, and a correct value must not fail because the network is closed (PRD 069 C7, C11). |
 
 ## skills/tdd/scripts/prompts/_verify-diff-lint-repair.md
 
