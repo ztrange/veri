@@ -17,6 +17,8 @@ def main(argv):
     for name in git.out("diff", "--name-only", "-z", "--find-renames", "--diff-filter=A", argv[0]).split("\0"):
         if not name.endswith(codebase_health.SOURCE_SUFFIXES) or os.path.islink(name):
             continue
+        if git.out("check-attr", "-z", "linguist-generated", name).split("\0")[2] in ("set", "true"):
+            continue
         limit = 500 if codebase_health.is_test_file(name) else 300
         length = codebase_health.line_count(name)
         if length > limit:

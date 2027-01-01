@@ -88,3 +88,24 @@ def test_main_does_not_print_a_new_symbolic_link_to_a_file_over_the_limit(tmp_pa
     code, out, err = run_cli(file_length, [base], cwd=str(repo))
 
     assert (code, out.splitlines()) == (1, ["long.py 301 300"]), err
+
+
+@pytest.mark.process("file-length's git calls in a repository built by repo_builder")
+def test_main_does_not_print_an_over_long_file_gitattributes_marks_linguist_generated(tmp_path, run_cli):
+    file_length = importlib.import_module("veri.file_length")
+    repo = repo_builder.new_repo(tmp_path / "repo")
+    base = repo_builder.commit_all(repo, "base", **{"old.py": lines(1)})
+    repo_builder.commit_all(repo, "add", **{
+        ".gitattributes": "b*.py linguist-generated\n"
+                          "true.py linguist-generated=true\n"
+                          "unset.py -linguist-generated\n"
+                          "false.py linguist-generated=false\n",
+        "bare.py": lines(301),
+        "true.py": lines(301),
+        "unset.py": lines(301),
+        "false.py": lines(301),
+    })
+
+    code, out, err = run_cli(file_length, [base], cwd=str(repo))
+
+    assert (code, sorted(out.splitlines())) == (1, ["false.py 301 300", "unset.py 301 300"]), err
