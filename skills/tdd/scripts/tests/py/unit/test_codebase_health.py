@@ -2335,3 +2335,26 @@ def test_scripts_md_has_one_entry_for_codebase_health_sh():
     entries = re.findall(r"^- `\$S/codebase-health\.sh[` ]", scripts_md.read_text(), re.M)
 
     assert len(entries) == 1
+
+
+def test_in_a_python_repository_the_fast_runs_figures_and_reasons_come_before_those_of_the_collected_tests_dependencies_and_build_bytes(
+        codebase_health, run_cli, fake_processes, monkeypatch, tmp_path):
+    monkeypatch.delenv("COVERAGE_PROCESS_START", raising=False)
+    monkeypatch.setattr(codebase_health, "clock", lambda: 100.0)
+    for name, text in PYTHON_INPUTS.items():
+        if name != "requirements.in":
+            (tmp_path / name).parent.mkdir(exist_ok=True)
+            (tmp_path / name).write_text(text)
+    fast_in_a_shell = " ".join(str(byte) for byte in b"./check.sh")
+    fake_processes.answers({"git rev-parse HEAD": (0, SHA + "\n", ""),
+                            "git ls-files": (0, "".join(name + "\0" for name in PYTHON_INPUTS), ""),
+                            fast_in_a_shell: (0, "1 passed in 0.01s\n", ""),
+                            "python3 -m pytest": (0, "test_app.py::test_main\n", ""),
+                            "python3 -c": (0, "{}", "")})
+
+    code, out, err = run_cli(codebase_health, [], cwd=tmp_path)
+
+    ordered = ("unit_seconds", "unit_tests", "total_tests", "dependencies", "build_bytes")
+    printed = [key for key in json.loads(out or "{}") if key in ordered]
+    left_out = [line.partition(" left out: ")[0].split()[-1] for line in err.splitlines() if " left out: " in line]
+    assert (code, printed, left_out) == (0, list(ordered), ["functions_tested", "dependencies_direct"])
