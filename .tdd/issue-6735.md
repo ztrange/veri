@@ -26,4 +26,4 @@
 - [x] fix what verify-branch rejected: UNPINNED: a `develop-green` report carrying `NEEDS_VALUE:` beside a `WRONG_TEST`, `SUPERSEDED`, `SPLIT` or `TIDY_FIRST` line ends Green in the `needs-user` bail (also unmet: the code stops at the other line) ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] fix what verify-branch rejected: UNPINNED: a `develop-diff` `NEEDS_VALUE:` report stops with no verifier when `suite-reported.sh` passes ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] fix what verify-branch rejected: UNPINNED: a `develop-red` `NEEDS_VALUE:` line wins over the report's `HOLDS` or `PASSES` handling ⟦branch-repair⟧ ⟦criterion 1⟧
-- [x] fix what verify-branch rejected: UNPINNED: a rerouted Red's `NEEDS_VALUE:` line wins over its `PASSES`, `UNTESTABLE` or `HOLDS` handling ⟦branch-repair⟧ ⟦criterion 1⟧ ⟂ refactor pending
+- [x] fix what verify-branch rejected: UNPINNED: a rerouted Red's `NEEDS_VALUE:` line wins over its `PASSES`, `UNTESTABLE` or `HOLDS` handling ⟦branch-repair⟧ ⟦criterion 1⟧
