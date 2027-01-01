@@ -247,6 +247,16 @@ def test_6766_a_file_length_finding_stops_it_at_file_length_naming_every_line_ri
     assert TIER_CALL not in [(c[0], c[1]) for c in fake.calls]
 
 
+def test_6766_a_file_length_with_no_answer_stops_it_with_exit_2_at_file_length_making_no_later_check(checks):
+    code, out, err, fake = checks(answers={("file-length.sh", None): (2, "")})
+
+    last = out.splitlines()[-1]
+    assert code == 2, out + err
+    assert last.startswith("stopped at file-length ") and last.endswith(" exit 2"), last
+    assert fake.names()[-1] == "file-length.sh"
+    assert TIER_CALL not in [(c[0], c[1]) for c in fake.calls]
+
+
 def test_4392_a_lint_wait_that_runs_out_exits_3_and_a_second_call_only_waits_again(checks):
     code, out, err, fake = checks(answers={("detach-command.sh", ("wait",)): (3, "")})
 
