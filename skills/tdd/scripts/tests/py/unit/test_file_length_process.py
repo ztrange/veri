@@ -27,3 +27,16 @@ def test_main_prints_only_the_source_files_added_since_the_base_and_over_their_l
     code, out, err = run_cli(file_length, [base], cwd=str(repo))
 
     assert (code, sorted(out.splitlines())) == (1, ["long.sh 301 300", "test_long.py 501 500"]), err
+
+
+@pytest.mark.process("file-length's git calls in a repository built by repo_builder")
+def test_main_prints_a_new_over_long_file_with_a_non_ascii_path_unquoted_under_the_default_quotepath(tmp_path, run_cli):
+    file_length = importlib.import_module("veri.file_length")
+    repo = repo_builder.new_repo(tmp_path / "repo")
+    repo_builder.git(repo, "config", "core.quotepath", "true")
+    base = repo_builder.commit_all(repo, "base", **{"old.py": lines(1)})
+    repo_builder.commit_all(repo, "add", **{"café.py": lines(301)})
+
+    code, out, err = run_cli(file_length, [base], cwd=str(repo))
+
+    assert (code, out.splitlines()) == (1, ["café.py 301 300"]), err
