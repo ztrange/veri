@@ -5,7 +5,6 @@ import re
 import sys
 
 USAGE = "usage: script-help.sh <name> [--full]"
-SHORT_LIMIT = 3000
 CODE_SPAN = re.compile(r"`[^`]*`")
 NUMBER = r"(?<!\w)[0-3](?!\w|\.\d)"
 
@@ -45,6 +44,7 @@ def main(argv):
     entry_text = entry_for(argv[0])
     if entry_text is None:
         return 3
+    short_limit = 3000
     sentences = dict(enumerate(candidate_sentences(entry_text)))
     bare = {code: index for index, sentence in sentences.items()
             for code in re.findall(NUMBER, CODE_SPAN.sub(" ", sentence))}
@@ -53,7 +53,7 @@ def main(argv):
     droppable = [index for index in sentences if index not in {0, *last.values()}]
     closing = f"Whole entry: script-help.sh {argv[0]} --full"
     short = "\n".join(sentences.values()) + "\n" + closing
-    while len(short) >= SHORT_LIMIT and droppable:
+    while len(short) >= short_limit and droppable:
         del sentences[droppable.pop(0)]
         short = "\n".join(sentences.values()) + "\nText left out. " + closing
     print(entry_text if "--full" in argv or len(entry_text) < len(short) else short)
