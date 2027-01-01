@@ -35,3 +35,4 @@ not-done | step-failed | Leaky Scope: Move Statements into Function — `USAGE` 
 - test-only | Duplicated Code: Extract Function — in the same test file, the cases that check full output against the real `SCRIPTS.md` each repeat the lines that read the catalogue and slice out one entry
 taken | Leaky Scope: Move Statements into Function — `SHORT_LIMIT` and `USAGE` in `script_help.py` are module-level names that only `main` uses
 not-done | transform-rejected | Leaky Scope: Move Statements into Function — `SHORT_LIMIT` and `USAGE` in `script_help.py` are module-level names that only `main` uses
+not-done | no-progress | Leaky Scope: Move Statements into Function — `SHORT_LIMIT` in `skills/tdd/scripts/veri/script_help.py` is read only by `main`
