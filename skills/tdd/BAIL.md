@@ -159,6 +159,9 @@ a **cause token** that maps to a classification via `$S/classify-bail.sh <cause>
   to `.tdd/issue-<n>-unwired-accepted`; a release that exits 2 accepts none. A resume without a
   release bails `unwired` again; a released run's resume goes on when every file `unwired.sh`
   prints is accepted and bails `unwired` again when one is not.
+- `file-too-long` — a file new in the run is still over the new-file limit after its
+  `⟦file-length⟧` step (`DRAFT-PR.md`'s file length check) → **process** failure; the bail names
+  the file and its length.
 
 **A bail reached first stays a bail**, whatever stop is waiting behind it: the methodology or
 the plumbing has already answered, and a pause would hide that answer from the resume. Ask
