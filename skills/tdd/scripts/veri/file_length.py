@@ -47,7 +47,7 @@ def recorded(base):
     for _, record in listed(base):
         if re.fullmatch(r".tdd/issue-\d+-file-length", record):
             with open(record) as lines:
-                names.update(line.split(" ")[0] for line in lines)
+                names.update(line.split(" | ")[0] for line in lines)
     return names
 
 

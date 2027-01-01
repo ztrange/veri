@@ -354,3 +354,19 @@ def test_main_given_unrecorded_leaves_out_a_renamed_file_a_record_names_by_its_n
     code, out, err = run_cli(file_length, ["--unrecorded", base], cwd=str(repo))
 
     assert (code, out.splitlines()) == (1, ["new_unnamed.py 590 400 reach 500"]), err
+
+
+@pytest.mark.process("file-length's git calls in a repository built by repo_builder")
+def test_main_given_unrecorded_matches_a_path_containing_a_space_by_the_whole_path_before_the_bar(tmp_path, run_cli):
+    file_length = importlib.import_module("veri.file_length")
+    repo = repo_builder.new_repo(tmp_path / "repo")
+    names = ["my file.py", "my other.py", "file.py"]
+    base = repo_builder.commit_all(repo, "base", **{name: lines(600) for name in names})
+    repo_builder.commit_all(repo, "change", **{
+        **{name: lines(590) for name in names},
+        ".tdd__issue-1-file-length": "my file.py | 590 | left\n",
+    })
+
+    code, out, err = run_cli(file_length, ["--unrecorded", base], cwd=str(repo))
+
+    assert (code, sorted(out.splitlines())) == (1, ["file.py 590 400 reach 500", "my other.py 590 400 reach 500"]), err
