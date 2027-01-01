@@ -2249,7 +2249,8 @@ def test_an_oserror_or_valueerror_reading_an_input_leaves_out_only_its_figures_a
     if how == "run":
         fake_processes.answers({**answers, target: failure})
     elif how == "open":
-        for module in (codebase_health, codebase_health.detect_test_command, codebase_health.go_measurement):
+        for module in (codebase_health, codebase_health.detect_test_command, codebase_health.go_fast_run,
+                       codebase_health.go_measurement):
             monkeypatch.setattr(module, "open", failing(open), raising=False)
     elif how == "lstat":
         monkeypatch.setattr(os, "lstat", failing(os.lstat))

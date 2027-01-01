@@ -1468,7 +1468,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `conductor_journal`: the conductor's journal writing: `journal_turn`, `start_writer`, `write_after` and `record_conductor_usage`; `conductor_launch` imports it.
 - `codebase-health.sh`: measure the state of a repository.
 - `python_coverage`: what `codebase-health.sh` has coverage.py record in the fast run, and which functions that record shows entered; `codebase_health` imports it.
-- `go_measurement`: how `codebase-health.sh` measures a Go repository; `codebase_health` imports it.
+- `go_fast_run`: how `codebase-health.sh` runs a Go repository's fast command and counts the functions it entered; `codebase_health` imports it.
 - `conductor_launch`: the conductor's launch through its exit: `launch`, `conduct`, `past_preflight`, `restore_carried_timeout`, `pinned_tmpdir`, the `Collectors` type and the steps between them; `run_conductor` imports it.
 - `replaced-code.sh`: print the pull request's `## Replaced code` section.
 - `conductor_pin`: the fetch, pin and snapshot stages of a launch: `fetch_stage`, `fetch_origin`, `pin_stage`, `snapshot_run_stage`, `extract`, `verifies`, `refuse_unpinned` and `refuse_stale`; `run_conductor` imports it.
@@ -1794,8 +1794,15 @@ The stack and Waiting readers behind `status.sh --report`.
 - `overlap_poll()`, `issue_paths(issue)`, `parked_issues()`, `head_issue(head_ref)`, `run_prs()`, `run_pr_paths()`, `overlap(issue, changed)`, `launchable(issue, changed, reported, world=None)`: the overlap between an issue's named paths and the open run draft PRs' diffs.
 - `say(text)`, `parse_args(argv)`, `prioritize(free, lines)`: a line written to stdout and flushed, the `--target <n>` argument (None when it or a tunable is malformed), and the free issues with the role state's named overrides moved first.
 
+## go_measurement
+How `codebase-health.sh` measures a Go repository, the fast run apart; `codebase_health` and `go_fast_run` import it.
+- `GO_MOD`, `GO_SUFFIX`: the file that marks a Go repository, and the suffix of its sources.
+- `GO_UNDECLARING`: the pattern of the comments and literals of Go source, in which nothing is declared.
+- `go_test_count(text)`, `go_function_count(name)`: the tests in the text of a test file, and the functions in a file.
+- `go_dependencies(reasons)`, `go_build_bytes(reasons)`: the dependency figures and the size of the built programs.
+
 ## health_figures
-The figure names of `codebase-health.sh` and how one is left out; `codebase_health` and `go_measurement` import it.
+The figure names of `codebase-health.sh` and how one is left out; `codebase_health`, `go_fast_run` and `go_measurement` import it.
 - `NAME`: the command's name, as its lines on stderr open.
 - `TOTAL_TESTS`, `FUNCTIONS_TESTED`, `BUILD_BYTES`, `FUNCTIONS`, `DEPENDENCIES`, `DEPENDENCIES_DIRECT`, `UNIT_TESTS`, `UNIT_SECONDS`: the keys of the figures.
 - `RUN_KEYS`: the keys the fast run gives.
