@@ -6,6 +6,7 @@ import os
 import re
 
 import run_pins
+from conductor_records import each_record
 from metrics_call_kinds import COMMAND_KEY, INPUT_KEY, call_kind, printed_status
 from metrics_pricing import usage_dollars
 from prices import PRICES, family
@@ -267,8 +268,7 @@ def conductor_sessions(issue, path):
     log = ConductorLog()
     with contextlib.suppress(OSError):
         with open(main_checkout_file(path, "conductor-%s.log" % issue)) as stream_log:
-            for text in stream_log:
-                log.take_line(text)
+            each_record(stream_log, log.take_record)
         log.close_unended()
     return log.sessions, log.turn_rows
 
