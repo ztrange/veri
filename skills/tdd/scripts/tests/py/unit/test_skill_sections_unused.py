@@ -54,4 +54,14 @@ def test_unused_helper_check_names_a_planted_helper_and_passes_without_it(tmp_pa
     shutil.copytree(tree, planted)
     with (planted / "skill_sections.py").open("a") as handle:
         handle.write("\n\ndef planted_unused_helper():\n    return None\n")
-    assert unused_public_helpers(planted / "skill_sections.py", planted) == ["planted_unused_helper"]
+        handle.write("\n\nclass PlantedUnusedClass:\n    pass\n")
+        handle.write("\n\nPLANTED_UNUSED_CONSTANT = 1\nPLANTED_UNUSED_ANNOTATED: int = 1\n")
+    own_suite = planted / OWN_SUITE
+    own_suite.parent.mkdir()
+    own_suite.write_text(
+        "from skill_sections import planted_unused_helper, PlantedUnusedClass\n"
+        "from skill_sections import PLANTED_UNUSED_CONSTANT, PLANTED_UNUSED_ANNOTATED\n"
+    )
+    assert unused_public_helpers(planted / "skill_sections.py", planted) == [
+        "planted_unused_helper", "PlantedUnusedClass", "PLANTED_UNUSED_CONSTANT", "PLANTED_UNUSED_ANNOTATED",
+    ]
