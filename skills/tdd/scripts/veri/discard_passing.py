@@ -1,4 +1,4 @@
-"""discard-passing.sh: put each changed test file back as HEAD holds it, then retire the open step."""
+"""discard-passing.sh: put each changed test file back as HEAD holds it, retire the open step, commit the ledger."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import sys
 
@@ -25,8 +25,13 @@ def main(argv):
     step = fused_step.first_step(".", argv[0], ledger.handed_out)
     with open(".tdd/verdict-pin.exit") as handle:
         skipped = handle.read().strip() == "skipped"
-    return tick_ledger.retire(run_dir.ledger(".", argv[0]), step, ".tdd/verify-pin.reason",
+    path = run_dir.ledger(".", argv[0])
+    code = tick_ledger.retire(path, step, ".tdd/verify-pin.reason",
                               "verify-pin SKIPPED (switched off)" if skipped else None)
+    if code:
+        return code
+    git.out("commit", "-m", "chore: retired already holds (#%s)" % argv[0], "--", path)
+    return 0
 
 
 if __name__ == "__main__":

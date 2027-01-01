@@ -15,6 +15,8 @@ ADDED = "\n\n\ndef test_added():\n    assert True\n"
 @pytest.fixture
 def run_tree(tmp_path):
     repo = repo_builder.new_repo(tmp_path / "repo")
+    repo_builder.git(repo, "config", "user.name", "veri")
+    repo_builder.git(repo, "config", "user.email", "veri@example.test")
     (repo / "tests").mkdir()
     (repo / "tests" / "test_widget.py").write_bytes(KEPT.encode())
     (repo / ".tdd").mkdir()
@@ -82,3 +84,19 @@ def test_6739_discard_passing_gives_the_switched_off_reason_when_verify_pin_was_
     events = (run_tree / ".tdd" / "events.jsonl").read_text().splitlines()
     retired = [event for event in map(json.loads, events) if event["event"] == "already-holds-step"]
     assert [event["reason"] for event in retired] == ["verify-pin SKIPPED (switched off)"]
+
+
+@pytest.mark.process("git")
+def test_6739_discard_passing_commits_the_ticked_ledger_alone_and_not_as_a_pin(run_tree):
+    base = repo_builder.git(run_tree, "rev-parse", "HEAD")
+    (run_tree / "tests" / "test_new.py").write_bytes(ADDED.encode())
+    (run_tree / "staged.txt").write_text("not part of the tick\n")
+    repo_builder.git(run_tree, "add", "staged.txt")
+
+    ran = subprocess.run([str(SCRIPTS / "discard-passing.sh"), "12"], cwd=run_tree, capture_output=True, text=True)
+
+    assert ran.returncode == 0, ran.stdout + ran.stderr
+    assert repo_builder.git(run_tree, "rev-list", "--count", base + "..HEAD") == "1"
+    assert repo_builder.git(run_tree, "diff", "--name-only", base, "HEAD") == ".tdd/issue-12.md"
+    assert repo_builder.git(run_tree, "diff", "--name-only", "HEAD", "--", ".tdd/issue-12.md") == ""
+    assert not repo_builder.git(run_tree, "log", "-1", "--format=%s").startswith("test: pin")
