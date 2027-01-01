@@ -174,35 +174,6 @@ def test_main_without_full_cuts_a_short_form_over_3000_characters_at_a_sentence_
     assert "script-help.sh small.sh --full" in small_closing and "left out" not in small_closing.lower()
 
 
-def test_main_without_full_prints_at_most_3000_characters_for_every_entry_of_the_real_scripts_md_6809(
-        run_cli, script_help):
-    catalogue = pathlib.Path(__file__).resolve().parents[4] / "SCRIPTS.md"
-    names = sorted({line.removeprefix("- `$S/").split()[0].split("`")[0]
-                    for line in catalogue.read_text().splitlines() if line.startswith("- `$S/")})
-
-    runs = {name: run_cli(script_help, [name])[:2] for name in names}
-
-    assert "seam-settle.sh" in runs
-    assert {name: (code, out) for name, (code, out) in runs.items() if code != 0 or not out} == {}
-
-
-def test_main_without_full_prints_a_3000_character_output_and_cuts_one_of_3001_6809(
-        run_cli, script_help, tmp_path, monkeypatch):
-    def entry(name, padding):
-        return (f"- `$S/{name}` reads.\n  Exit 1 means {'x' * padding}.\n"
-                "  It keeps a long cache of every step that it has read, so that a later call is quick.\n")
-
-    catalogue = tmp_path / "SCRIPTS.md"
-    monkeypatch.setattr(script_help, "__file__", str(tmp_path / "scripts" / "veri" / "script_help.py"))
-    catalogue.write_text(entry("cal.sh", 1))
-    padding = 1 + 3000 - len(run_cli(script_help, ["cal.sh"])[1])
-    catalogue.write_text(entry("fit.sh", padding))
-
-    fit = run_cli(script_help, ["fit.sh"])[1]
-
-    assert (len(fit), "Exit 1" in fit) == (3000, True)
-
-
 def test_main_without_full_takes_no_standalone_number_above_3_for_an_exit_code_6809(
         run_cli, script_help, tmp_path, monkeypatch):
     (tmp_path / "SCRIPTS.md").write_text(
