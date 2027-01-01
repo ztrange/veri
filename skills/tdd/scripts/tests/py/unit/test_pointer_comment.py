@@ -5,6 +5,8 @@ import re
 
 import pytest
 
+from gh_login import new_process
+
 HEADING = "### 📍 Run state"
 LOGIN = "veri-bot"
 
@@ -502,7 +504,7 @@ def test_6334_after_a_pushs_records_read_the_login_a_write_in_the_same_run_finds
         "metrics.sh 7 --json": (0, "{}\n", ""),
     })
     importlib.import_module("veri.run_records").after_push()
-    importlib.import_module("veri.author_trust")._TRUSTING_LOGIN.clear()
+    new_process()
 
     code = _module().write("7")
 

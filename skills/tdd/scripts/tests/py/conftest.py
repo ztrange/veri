@@ -55,6 +55,7 @@ from case_size_guards import (  # noqa: F401  (the guards, registered through th
     unmarked_case_lists_no_repository_directory,
     unmarked_case_reads_no_real_process_listing,
 )
+from gh_login import new_process
 from tree_index import TestFile, VeriModules, tests_py_index_of  # noqa: F401  (TestFile: audits import it from here)
 
 SCRIPTS = pathlib.Path(__file__).resolve().parents[2]
@@ -359,7 +360,7 @@ def hermetic_environment(request, monkeypatch, tmp_path, tmp_path_factory):
         monkeypatch.setenv(name, value)
     if "author_trust" in sys.modules:
         # author_trust.trusted_comment reads the gh login once per process; a case must not inherit another case's.
-        monkeypatch.setattr(sys.modules["author_trust"], "_TRUSTING_LOGIN", {})
+        new_process()
 
     def refuse_inherited_tmpdir(path, frame):
         if not isinstance(path, (str, bytes, os.PathLike)):

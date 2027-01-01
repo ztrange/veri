@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+from gh_login import new_process
 from process_fakes import HANGS
 
 
@@ -839,7 +840,7 @@ def test_in_a_cloud_session_two_pushes_from_a_runs_worktree_read_the_gh_login_on
     })
 
     run_records.after_push()
-    importlib.import_module("veri.author_trust")._TRUSTING_LOGIN.clear()
+    new_process()
     run_records.after_push()
 
     assert fake.calls.count("gh api user") == 1
@@ -873,7 +874,7 @@ def test_in_a_cloud_session_park_decision_after_a_push_trusts_the_kept_login_and
     pushing = fake_processes.answers(answers)
     run_records.after_push()
     reads_by_push = pushing.calls.count("gh api user")
-    importlib.import_module("veri.author_trust")._TRUSTING_LOGIN.clear()
+    new_process()
     parked = [mine(park_decision.github.PARKED_HEADING + "\n\nwhich design?"), mine("Take design B.")]
     deciding = fake_processes.answers(
         {**answers, "gh api repos/{owner}/{repo}/issues/7/comments": (0, json.dumps(parked), "")})
