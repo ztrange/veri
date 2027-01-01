@@ -17,3 +17,7 @@
 - test-only | Duplicated Code: Extract Function — in `test_file_length_process.py`, the `.bak` suffix case and the nested `sub/.tdd/` case this cycle added repeat the same repo set-up and "600 lines, cut to 590, plus records" commits; a shared helper could build both
 - test-only | Duplicated Code: Extract Function — the `importlib.import_module("veri.file_length")` and `repo_builder.new_repo(tmp_path / "repo")` opening, with the base commit after it, repeats across the cases in `test_file_length_process.py`
 - test-only | Long Function: Extract Function — the changed-existing-files case and the `--unrecorded` case in `test_file_length_process.py` each have bodies over 30 non-blank lines
+### fix what verify-branch rejected: UNPINNED: only a numeric `<n>` makes a record; `.tdd/issue-x-file-length` does not (widening `\d+` to `.*` stays green) ⟦branch-repair⟧ ⟦criterion 2⟧
+- Leaky Scope: Move Statements into Function — `USAGE` in `skills/tdd/scripts/veri/file_length.py` is a module-level name used only by `main`. It is left because it is not duplication removal.
+- test-only | Duplicated Code: Extract Function — the `--unrecorded` cases in `skills/tdd/scripts/tests/py/unit/test_file_length_process.py` repeat the same setup: import the module, build the repo, commit 600-line files, commit 590-line files with records, then run with `--unrecorded`.
+- test-only | Long Function: Extract Function — `test_main_given_unrecorded_leaves_out_existing_files_a_record_added_or_changed_since_the_base_names` in the same file is longer than 30 lines.
