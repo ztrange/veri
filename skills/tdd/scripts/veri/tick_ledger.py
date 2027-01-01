@@ -327,6 +327,15 @@ def after_write(ledger_path, step_line, mark):
     return 0
 
 
+def write_tick(ledger_path, new, step_line, mark):
+    """Write the marked ledger `new`, then what follows a written tick. Returns `(code, left)`: tick's exit code,
+    and what `rewrite_ledger` left behind ("" when it left nothing)."""
+    left = ledger.rewrite_ledger(ledger_path, new)
+    if left is None:
+        return after_write(ledger_path, step_line, mark), ""
+    return 2, left
+
+
 def tick(ledger_path, matcher, *, cases=(), mark=Mark()):
     """Tick the one unchecked step of the ledger at `ledger_path` that `matcher` names: what `tick-ledger.sh`
     does once its arguments are parsed.
@@ -360,12 +369,10 @@ def tick(ledger_path, matcher, *, cases=(), mark=Mark()):
         return 2
     if mark.phase == "surround":
         new = with_odd_behaviour(ledger_path, step_line, new)
-    left = ledger.rewrite_ledger(ledger_path, new)
-    if left is None:
-        return after_write(ledger_path, step_line, mark)
+    code, left = write_tick(ledger_path, new, step_line, mark)
     if left:
         complain(f"left {left} behind")
-    return 2
+    return code
 
 
 def retire(ledger_path, matcher, reason_file, reason=None):
@@ -379,9 +386,7 @@ def retire(ledger_path, matcher, reason_file, reason=None):
     code, new = mark_step(text, matcher, mark)
     if code:
         return code
-    if ledger.rewrite_ledger(ledger_path, new) is not None:
-        return 2
-    return after_write(ledger_path, changed_line(text, new), mark)
+    return write_tick(ledger_path, new, changed_line(text, new), mark)[0]
 
 
 if __name__ == "__main__":
