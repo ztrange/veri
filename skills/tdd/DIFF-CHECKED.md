@@ -31,11 +31,11 @@ exits 0 the same check, `$S/suite-reported.sh revise-diff-<k> 2> .tdd/suite-repo
 before the re-verify with the same exit 2 outcome, its adjudication included, `revise-diff-<k>` in place of `develop-diff` as the prompt's command. After the `develop-diff` leaf's wait exits 0, and after each
 `revise-diff-<k>`, before its verifier, run `$S/diff-leaf-deviation.sh <leaf> <step-base-sha> .tdd/issue-<n>.md`.
 Exit 0 means a deviation was found and recorded as a `diff-leaf-deviation` event; exit 3 means the one-commit
-flow, or no commit for an unchanged criterion. Both go on to the verifier, on a removal step by way of its proof (**The removal step** below), save on an owed-refactor step whose leaf committed nothing, or whose commits changed, added or removed an assertion or a case, which is undone with no verifier (**The owed-refactor step** below). Exit 2 **bails** the run. Never
-reset, squash or repair the leaf's commits, save the re-plan's drop below, a failed owed-refactor step's drop and, on a removal step, its drop or its restores.
+flow, or no commit for an unchanged criterion. Both go on to the verifier, on a removal step by way of its proof (**The removal step** below), save on an owed-refactor or `⟦file-length⟧` step whose leaf committed nothing, an owed-refactor step whose commits changed, added or removed an assertion or a case, and a `⟦file-length⟧` step whose commits changed a test case, each of which is undone with no verifier (**The owed-refactor step** and **The file-length step** below). No verifier launches either where `diff` is switched off, a `⟦test-quality⟧` step reports a possible bug, a `⟦branch-repair⟧` step leaves only prose to regrade, or the conductor rejects a `⟦retire-pins⟧` or extra-code step on its leaf's report. Exit 2 **bails** the run. Never
+reset, squash or repair the leaf's commits, save the re-plan's drop below, a failed owed-refactor or `⟦file-length⟧` step's drop and, on a removal step, its drop or its restores.
 
 The `develop-diff` leaf's commit, and each `revise-diff-<k>` leaf's, are the step's work: leave
-each as made, and run no `git reset --soft`, squash or re-commit on it. Only three things drop them, whole, with `git reset --hard <step-base-sha>`: a re-plan of an impossible diff step (`Read` `<base directory>/REVISE.md`), a removal step with no proven deletion or a rejected one, and a failed owed-refactor step. A removal step with some deletions proven keeps the leaf's commits and restores the unproven cases on top of them. After a PASS the
+each as made, and run no `git reset --soft`, squash or re-commit on it. Only four things drop them, whole, with `git reset --hard <step-base-sha>`: a re-plan of an impossible diff step (`Read` `<base directory>/REVISE.md`), a removal step with no proven deletion or a rejected one, a failed owed-refactor step, and a failed `⟦file-length⟧` step. A removal step with some deletions proven keeps the leaf's commits and restores the unproven cases on top of them. After a PASS the
 ledger tick is committed as its own commit on top of the leaf's commit, so a step that
 changed something leaves the leaf's commit and then the tick commit, in that order.
 
@@ -67,6 +67,14 @@ leaf's last commit) before the step is ticked. On a REJECT, a leaf that commits 
 that change, add or remove an assertion or a case, the
 step has failed: reset the tree to the step base, record the candidate `step-failed`
 (`refactor-owed.sh not-done`) and tick the step, with no revise and no bail.
+
+**The file-length step.** A step marked `⟦file-length⟧` splits one file that is too long. It runs
+`develop-diff` and the blind `diff` verifier as any `⟦diff-checked⟧` step does. Before the verifier
+is launched, `diff-step.sh` checks that the files the step changed hold the same test cases, by name
+and by body, as at the step base. At the step's tick, after the verdict, it re-records a case that
+moved unchanged. On a case lost, added or changed, a leaf that commits nothing, or the verifier's
+REJECT, the step has failed: reset the tree to the step base and tick the step, with no revise and
+no bail.
 
 **A possible bug.** A `⟦test-quality⟧` step whose strengthened case goes red stays test-only: its
 leaf reverts the case, commits nothing for it, changes no production code and reports
@@ -117,7 +125,7 @@ The verifier's verdict closes the `⟦diff-checked⟧` step:
   Green does, post `### ✅ Step done` by running `$S/comment.sh <n> step-done`, composing none of it, then tick its criterion in the issue body with `tick-issue-criterion.sh` on
   `criterion-finished.sh` exit 0, ticking nothing on exit 3, exactly as a Refactor loop's
   PASS does.
-- **REJECT (exit 1):** save on a removal step or an owed-refactor step, each of which is undone instead (**The removal step** and **The owed-refactor step** above), a revise of the `⟦diff-checked⟧` step's `develop-diff` work under
+- **REJECT (exit 1):** save on a removal step, an owed-refactor step or a `⟦file-length⟧` step, each of which is undone instead (**The removal step**, **The owed-refactor step** and **The file-length step** above), a revise of the `⟦diff-checked⟧` step's `develop-diff` work under
   `REVISE_BUDGET` — when a verifier answers `REJECT`, `Read` `<base directory>/REVISE.md`. On a recovered PASS tick as above, on
   budget-exhausted **bail** (`Read` `<base directory>/BAIL.md`).
 - **Malformed / killed-stuck (exit 2):** no verdict on the `⟦diff-checked⟧` step could be
