@@ -252,27 +252,21 @@ def test_main_ending_by_an_exit_code_or_an_exception_removes_its_own_claim_and_t
     assert claimed == ([True] if ending == "raises" else []), stderr
 
 
-def test_prompt_with_revise_budget_unset_holds_no_line_naming_a_revise_budget_value_2705(tmp_path, monkeypatch):
-    base = tmp_path / "s"
-    base.mkdir()
-    (base / "SKILL.md").write_text("# skill\n")
+def test_prompt_with_revise_budget_unset_holds_no_line_naming_a_revise_budget_value_2705(
+        tmp_path, monkeypatch, fake_processes):
     monkeypatch.delenv("REVISE_BUDGET", raising=False)
-    conductor_launch = importlib.import_module("veri.conductor_launch")
 
-    text = conductor_launch.prompt(str(base), "4242", None).decode()
+    text = prompt_claude_was_given(tmp_path, monkeypatch, fake_processes)
 
     named = [line for line in text.splitlines() if "revise" in line.lower() and not line.startswith("Base directory")]
     assert named == [], text
 
 
-def test_prompt_with_revise_budget_set_holds_one_line_naming_it_and_its_value_2705(tmp_path, monkeypatch):
-    base = tmp_path / "s"
-    base.mkdir()
-    (base / "SKILL.md").write_text("# skill\n")
+def test_prompt_with_revise_budget_set_holds_one_line_naming_it_and_its_value_2705(
+        tmp_path, monkeypatch, fake_processes):
     monkeypatch.setenv("REVISE_BUDGET", "3")
-    conductor_launch = importlib.import_module("veri.conductor_launch")
 
-    text = conductor_launch.prompt(str(base), "4242", None).decode()
+    text = prompt_claude_was_given(tmp_path, monkeypatch, fake_processes)
 
     named = [line for line in text.splitlines() if "REVISE_BUDGET" in line]
     assert len(named) == 1 and "3" in named[0], text
@@ -316,53 +310,54 @@ REAL_RUN, REAL_POPEN = subprocess.run, subprocess.Popen
 
 def test_conduct_exits_2_and_sets_no_state_label_when_a_launch_ends_with_no_verdict_and_the_needs_user_bail_event_cannot_be_written(
         tmp_path, monkeypatch, fake_processes):
-    import conductor_launch
     import github
-    (tmp_path / ".git").mkdir()
-    run_wt = tmp_path / ".tdd" / "wt" / "7"
-    (run_wt / ".tdd" / "events.jsonl").mkdir(parents=True)
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("VERI_HOME", str(tmp_path / "home"))
-    labels = []
-
-    def child(line, **kwargs):
-        kwargs["preexec_fn"]()
-        os.write(1, b'{"type": "result", "result": "no verdict"}\n')
-        return 0, "", ""
-
-    fake_processes.answers({"fake-claude": child, "git -C": (1, "", ""), "git for-each-ref": (0, "", "")})
+    conductor_launch = launching_in(tmp_path, monkeypatch, fake_processes, "title\n")
+    (tmp_path / ".tdd" / "wt" / "5409" / ".tdd" / "events.jsonl").mkdir(parents=True)
+    labelled = []
     monkeypatch.setattr(github, "gh_json_page", lambda *args: "[]")
-    monkeypatch.setattr(conductor_launch.pids, "record", lambda path, pid: "%d\nWed Dec  9 10:00:00 2026\n" % pid)
-    monkeypatch.setattr(conductor_launch.tunables, "claude_bin", lambda: "fake-claude")
-    monkeypatch.setattr(importlib.import_module("run_mirror"), "state_labels", lambda *args: labels.append(args))
+    monkeypatch.setattr(github, "gh_label_exists", lambda label: True)
+    monkeypatch.setattr(github, "gh_issue_add_label", lambda *args: labelled.append(args))
+    monkeypatch.setattr(github, "gh_issue_remove_label", lambda *args: labelled.append(args))
+    monkeypatch.setattr(github, "gh_issue_comment", lambda *args: labelled.append(args))
 
-    code = conductor_launch.conduct("", "7", {})
+    def no_verdict(kwargs):
+        labelled.clear()
+        os.write(1, b'{"type": "result", "result": "no verdict"}\n')
 
-    assert (code, [label for label in labels if label[0] != b"start"]) == (2, [])
+    claude_is(fake_processes, tmp_path, no_verdict)
+
+    code = conductor_launch.launch(str(tmp_path), "5409", None)
+
+    assert (code, labelled) == (2, [])
 
 
 def test_conduct_returning_leaves_the_signal_handlers_it_found_in_place(tmp_path, monkeypatch, fake_processes):
     import signal
 
-    import conductor_launch
     marks = {sig: (lambda *_: None) for sig in
              (signal.SIGPIPE, signal.SIGTERM, signal.SIGINT, signal.SIGHUP)}
-    (tmp_path / ".git").mkdir()
-    monkeypatch.chdir(tmp_path)
-    fake_processes.answers({"git -C": (0, str(tmp_path / ".tdd" / "wt" / "7") + "\n", ""),
-                            "git for-each-ref": (0, "tdd/7-x\n", "")})
-    monkeypatch.setattr(conductor_launch.tunables, "claude_bin", lambda: "fake-claude")
-    monkeypatch.setattr(importlib.import_module("run_mirror"), "state_labels", lambda *args: None)
-    monkeypatch.setattr(conductor_launch, "launch_and_relay", lambda *args: 0)
-    monkeypatch.setattr(conductor_launch, "record_conductor_usage", lambda *args: None)
+    conductor_launch = launching_in(tmp_path, monkeypatch, fake_processes, "title\n")
     before = {sig: signal.signal(sig, handler) for sig, handler in marks.items()}
     try:
-        assert conductor_launch.conduct("", "7", {}) == 0
+        assert conductor_launch.launch(str(tmp_path), "5409", None) == 0
         after = {sig: signal.getsignal(sig) for sig in marks}
         assert after == marks
     finally:
         for sig, handler in before.items():
             signal.signal(sig, handler)
+
+
+def claude_is(fake_processes, repository, during=lambda kwargs: None):
+    """The launch's processes: a claude that runs its in-process child setup, then `during(kwargs)`."""
+    def child(line, **kwargs):
+        kwargs["preexec_fn"]()
+        during(kwargs)
+        return 0, "", ""
+
+    fake_processes.answers({
+        "fake-claude": child,
+        "git -C": (0, str(repository / ".tdd" / "wt" / "5409") + "\n", ""),
+        "ps -o lstart= -p %d" % os.getpid(): (0, "Wed Dec  9 10:00:00 2026\n", "")})
 
 
 def launching_in(tmp_path, monkeypatch, fake_processes, title_answer):
@@ -375,6 +370,7 @@ def launching_in(tmp_path, monkeypatch, fake_processes, title_answer):
     (tmp_path / "SKILL.md").write_text("skill\n")
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("VERI_HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("CLAUDE_BIN", "fake-claude")
 
     def view(number, field):
         if field != "title":
@@ -383,15 +379,22 @@ def launching_in(tmp_path, monkeypatch, fake_processes, title_answer):
             raise title_answer
         return title_answer
 
-    def child(line, **kwargs):
-        kwargs["preexec_fn"]()
-        return 0, "", ""
-
     monkeypatch.setattr(github, "gh_issue_view", view)
-    monkeypatch.setattr(conductor_launch.pids, "record", lambda path, pid: "%d\nWed Dec  9 10:00:00 2026\n" % pid)
-    fake_processes.answers({"fake-claude": child, "git -C": (0, str(tmp_path / ".tdd" / "wt" / "5409") + "\n", "")})
-    monkeypatch.setattr(conductor_launch.tunables, "claude_bin", lambda: "fake-claude")
+    claude_is(fake_processes, tmp_path)
     return conductor_launch
+
+
+def prompt_claude_was_given(tmp_path, monkeypatch, fake_processes):
+    conductor_launch = launching_in(tmp_path, monkeypatch, fake_processes, "title\n")
+    base = tmp_path / "s"
+    base.mkdir()
+    (base / "SKILL.md").write_text("# skill\n")
+    given = []
+    claude_is(fake_processes, tmp_path, lambda kwargs: given.append(kwargs["input"].decode()))
+
+    conductor_launch.launch(str(base), "5409", None)
+
+    return given[0]
 
 
 def conductor_start_titles(tmp_path):
@@ -423,16 +426,12 @@ def test_5409_launch_with_the_issue_title_read_unanswered_writes_an_empty_title_
 
 def token_the_claude_process_started_with(tmp_path, monkeypatch, fake_processes, given):
     conductor_launch = launching_in(tmp_path, monkeypatch, fake_processes, "title\n")
+    for name, value in given.items():
+        monkeypatch.setenv(name, value)
     started = []
+    claude_is(fake_processes, tmp_path, lambda kwargs: started.append(kwargs["env"]))
 
-    def child(line, **kwargs):
-        kwargs["preexec_fn"]()
-        started.append(kwargs["env"])
-        return 0, "", ""
-
-    fake_processes.answers({"fake-claude": child, "git -C": (0, str(tmp_path / ".tdd" / "wt" / "5409") + "\n", "")})
-
-    conductor_launch.conduct("", "5409", {"PATH": os.environ["PATH"], **given})
+    conductor_launch.launch(str(tmp_path), "5409", None)
 
     return started[0].get("CLAUDE_CODE_OAUTH_TOKEN")
 
@@ -440,6 +439,7 @@ def token_the_claude_process_started_with(tmp_path, monkeypatch, fake_processes,
 def test_in_a_cloud_session_conduct_starts_claude_with_claude_code_oauth_token_from_veri_oauth_token(
         tmp_path, monkeypatch, fake_processes):
     given = {"CLAUDE_CODE_REMOTE": "true", "VERI_OAUTH_TOKEN": "tok"}
+    monkeypatch.setattr(os, "geteuid", lambda: 1000)
 
     assert token_the_claude_process_started_with(tmp_path, monkeypatch, fake_processes, given) == "tok"
 
@@ -461,8 +461,7 @@ def test_6132_conduct_starts_claude_with_the_token_in_an_owner_only_file_and_not
     home = tmp_path / "home"
     seen = {}
 
-    def child(line, **kwargs):
-        kwargs["preexec_fn"]()
+    def child(kwargs):
         env = kwargs["env"]
         seen["token names"] = (env.get("VERI_OAUTH_TOKEN"), env.get("CLAUDE_CODE_OAUTH_TOKEN"))
         named = env.get("VERI_OAUTH_TOKEN_FILE")
@@ -471,11 +470,11 @@ def test_6132_conduct_starts_claude_with_the_token_in_an_owner_only_file_and_not
             seen["file"] = (path.name, path.read_text(), path.stat().st_mode & 0o777,
                             path.parent.stat().st_mode & 0o777,
                             home.resolve() in path.resolve().parents, worktree.resolve() in path.resolve().parents)
-        return 0, "", ""
 
-    fake_processes.answers({"fake-claude": child, "git -C": (0, str(worktree) + "\n", "")})
+    claude_is(fake_processes, tmp_path, child)
+    monkeypatch.setenv("VERI_OAUTH_TOKEN", "tok")
 
-    conductor_launch.conduct("", "5409", {"PATH": os.environ["PATH"], "VERI_HOME": str(home), "VERI_OAUTH_TOKEN": "tok"})
+    conductor_launch.launch(str(tmp_path), "5409", None)
 
     assert seen == {"token names": (None, "tok"),
                     "file": ("oauth-token-5409", "tok", 0o600, 0o700, True, False)}
@@ -487,15 +486,11 @@ def test_6132_conduct_writes_no_token_file_and_names_none_without_a_non_empty_ve
     conductor_launch = launching_in(tmp_path, monkeypatch, fake_processes, "title\n")
     home = tmp_path / "home"
     named = []
+    claude_is(fake_processes, tmp_path, lambda kwargs: named.append(kwargs["env"].get("VERI_OAUTH_TOKEN_FILE")))
+    for name, value in given.items():
+        monkeypatch.setenv(name, value)
 
-    def child(line, **kwargs):
-        kwargs["preexec_fn"]()
-        named.append(kwargs["env"].get("VERI_OAUTH_TOKEN_FILE"))
-        return 0, "", ""
-
-    fake_processes.answers({"fake-claude": child, "git -C": (0, str(tmp_path / ".tdd" / "wt" / "5409") + "\n", "")})
-
-    conductor_launch.conduct("", "5409", {"PATH": os.environ["PATH"], "VERI_HOME": str(home), **given})
+    conductor_launch.launch(str(tmp_path), "5409", None)
 
     assert (named, list(home.rglob("oauth-token-*"))) == ([None], [])
 
@@ -507,20 +502,18 @@ def test_6132_conduct_starts_claude_with_a_token_file_left_by_a_killed_run_holdi
     named = []
     seen = []
 
-    def child(line, **kwargs):
-        kwargs["preexec_fn"]()
+    def child(kwargs):
         path = pathlib.Path(kwargs["env"]["VERI_OAUTH_TOKEN_FILE"])
         named.append(path)
         seen.append((path.read_text(), path.stat().st_mode & 0o777))
-        return 0, "", ""
 
     def enter(repository):
         repository.mkdir()
         conductor_launch = launching_in(repository, monkeypatch, fake_processes, "title\n")
-        fake_processes.answers({"fake-claude": child,
-                                "git -C": (0, str(repository / ".tdd" / "wt" / "5409") + "\n", "")})
-        return lambda: conductor_launch.conduct(
-            "", "5409", {"PATH": os.environ["PATH"], "VERI_HOME": str(home), "VERI_OAUTH_TOKEN": "tok"})
+        claude_is(fake_processes, repository, child)
+        return lambda: conductor_launch.launch(str(repository), "5409", None)
+
+    monkeypatch.setenv("VERI_OAUTH_TOKEN", "tok")
 
     conduct = enter(tmp_path / "one")
     monkeypatch.setenv("VERI_HOME", str(home))
@@ -542,19 +535,16 @@ def test_6132_conduct_names_a_different_token_file_for_the_same_issue_number_in_
     home = tmp_path / "home"
     named = []
 
-    def child(line, **kwargs):
-        kwargs["preexec_fn"]()
+    def child(kwargs):
         named.append(kwargs["env"].get("VERI_OAUTH_TOKEN_FILE"))
-        return 0, "", ""
 
+    monkeypatch.setenv("VERI_OAUTH_TOKEN", "tok")
     for repository in (tmp_path / "one", tmp_path / "two"):
         repository.mkdir()
         conductor_launch = launching_in(repository, monkeypatch, fake_processes, "title\n")
         monkeypatch.setenv("VERI_HOME", str(home))
-        fake_processes.answers({"fake-claude": child,
-                                "git -C": (0, str(repository / ".tdd" / "wt" / "5409") + "\n", "")})
+        claude_is(fake_processes, repository, child)
 
-        conductor_launch.conduct("", "5409", {"PATH": os.environ["PATH"], "VERI_HOME": str(home),
-                                              "VERI_OAUTH_TOKEN": "tok"})
+        conductor_launch.launch(str(repository), "5409", None)
 
     assert len(set(named)) == 2
