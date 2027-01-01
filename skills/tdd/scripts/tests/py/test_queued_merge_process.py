@@ -441,7 +441,7 @@ def test_queued_merge_run_from_the_scripts_of_the_worktree_it_removes_leaves_the
            "VERI_MERGE_LOCK_POLL": "0.05", "VERI_POLL": "0"}
     run = dict(env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
 
-    subprocess.run(["/bin/sh", str(copied / "queued-merge.sh"), "https://github.com/o/r/pull/7", str(worktree), "feature", "-"],
+    merged = subprocess.run(["/bin/sh", str(copied / "queued-merge.sh"), "https://github.com/o/r/pull/7", str(worktree), "feature", "-"],
                    cwd=worktree, timeout=30, **run)
     try:
         second = subprocess.run(["/bin/sh", str(SCRIPTS / "merge-lock.sh"), "take", "--pid", str(os.getpid())],
@@ -449,7 +449,7 @@ def test_queued_merge_run_from_the_scripts_of_the_worktree_it_removes_leaves_the
     except subprocess.TimeoutExpired:
         second = "blocked"
 
-    assert second == 0
+    assert (merged.returncode, worktree.exists(), second) == (0, False, 0), merged.stderr
 
 
 FAKE_GIT_LOCAL_PULL = FAKE_GIT.replace('rebase|push|fetch|pull) exit 0 ;;', 'rebase|push|fetch) exit 0 ;;')
