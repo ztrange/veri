@@ -33,12 +33,12 @@ def main(argv):
     declared = detect_test_command.declared_in(claude_md, marker) if os.path.isfile(claude_md) else None
     if detect_test_command.declares(claude_md, rb"^" + marker + rb"\s*(``)?\s*$"):
         return entry.refuse(refusal)
-    code_limit, test_limit = 300, 500
+    code_limit, test_limit, old_code_limit, old_test_limit = 300, 500, 400, 1000
     if declared:
-        form = re.fullmatch(rb"new (\d+)/(\d+), existing \d+/\d+", declared)
+        form = re.fullmatch(rb"new (\d+)/(\d+), existing (\d+)/(\d+)", declared)
         if not form:
             return entry.refuse(refusal + b" " + declared)
-        code_limit, test_limit = map(int, form.groups())
+        code_limit, test_limit, old_code_limit, old_test_limit = map(int, form.groups())
     for old, name in listed(argv[0]):
         if not name.endswith(codebase_health.SOURCE_SUFFIXES) or os.path.islink(name):
             continue
@@ -54,7 +54,7 @@ def main(argv):
             with open(name, "rb") as source:
                 if source.read() == before:
                     continue
-            limit, cut = (1000, 200) if test else (400, 100)
+            limit, cut = (old_test_limit, 200) if test else (old_code_limit, 100)
             reach = max(limit, len(io.BytesIO(before).readlines()) - cut)
             tail = ("reach", reach)
         if length > reach:
