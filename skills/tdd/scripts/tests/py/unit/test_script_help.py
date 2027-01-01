@@ -378,3 +378,19 @@ def test_main_without_full_says_text_and_not_exit_codes_was_left_out_when_a_sent
     assert ("text" in said, "left out" in said, "code" in said,
             "Whole entry: script-help.sh many.sh --full" in dropped,
             plain) == (True, True, False, True, "Whole entry: script-help.sh small.sh --full")
+
+
+def test_main_without_full_never_cuts_the_exit_word_sentence_whose_code_sits_only_in_a_code_span_6825(
+        run_cli, script_help, tmp_path, monkeypatch):
+    earlier, stated = "Exit `3` is an old case.", "With nothing left the exit is `3`."
+    spanned, bare = "It ends with `exit 2`.", "It is non-zero for `3` files."
+    after = [f"Exit 1 is case {number:03} of the run." for number in range(120)]
+    sentences = ["`$S/demo.sh` reads.", earlier, stated, spanned, bare, *after]
+    (tmp_path / "SCRIPTS.md").write_text("- " + "\n  ".join(sentences) + "\n")
+    monkeypatch.setattr(script_help, "__file__", str(tmp_path / "scripts" / "veri" / "script_help.py"))
+
+    code, out, _ = run_cli(script_help, ["demo.sh"])
+
+    lines = out.splitlines()
+    assert (code, [sentence for sentence in (earlier, stated, spanned, bare) if sentence in lines],
+            len(out) <= 3000) == (0, [stated, spanned], True)
