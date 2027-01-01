@@ -284,3 +284,23 @@ def test_6741_discard_passing_inserts_an_early_code_step_when_the_ledgers_only_o
     assert ran.returncode == 0, ran.stdout + ran.stderr
     inserted = "- [ ] %s ⟦added⟧ ⟦criterion 1⟧\n" % early_code.step(STEP)
     assert plan.read_text() == "# Plan for #12\n\n%s%s- [ ] %s\n" % (held, inserted, STEP)
+
+
+@pytest.mark.process("git")
+@pytest.mark.parametrize("refused", [False, True], ids=["commit-succeeds", "commit-refused"])
+def test_6741_discard_passing_removes_the_discarded_record_before_it_commits_the_inserted_step(run_tree, refused):
+    (run_tree / ".tdd" / "fails-at-base.record").write_text("%s\ntests/test_new.py::test_added\n0\n" % STEP)
+    (run_tree / "tests" / "test_new.py").write_bytes(ADDED.encode())
+    hook = run_tree / ".git" / "hooks" / "pre-commit"
+    hook.parent.mkdir(exist_ok=True)
+    hook.write_text("#!/bin/sh\n"
+                    "if [ -e .tdd/issue-12-discarded ]; then echo held; else echo gone; fi > .tdd/seen-at-commit\n"
+                    "exit %d\n" % refused)
+    hook.chmod(0o755)
+    repo_builder.git(run_tree, "config", "core.hooksPath", str(hook.parent))
+
+    ran = subprocess.run([str(SCRIPTS / "discard-passing.sh"), "12"], cwd=run_tree, capture_output=True, text=True)
+
+    assert (ran.returncode != 0) == refused, ran.stdout + ran.stderr
+    assert (run_tree / ".tdd" / "seen-at-commit").read_text() == "gone\n"
+    assert not (run_tree / ".tdd" / "issue-12-discarded").exists()
