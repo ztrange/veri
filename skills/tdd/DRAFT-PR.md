@@ -410,8 +410,19 @@ step, so both checkpoints apply to the repair step as they do in step 3.
    A non-zero lint exit after the `⟦lint-repair⟧` step's cycle appends no step, writes no bail and
    stops no later check: `pr-checks.sh` itself writes in the `### Lint` section that the command is
    not clean after one repair step, and goes on to the branch checks and the checks after them.
-   **The branch checks.** Right after the lint run (or its skip), `pr-checks.sh` runs the target repository's branch
-   checks, the command `$S/detect-test-command.sh --tier "branch checks"` prints from the `veri: branch checks:` line in
+   **The file length check.** `pr-checks.sh` runs `$S/file-length.sh <base>` right after the lint run (or its skip) and
+   before the branch checks, which come after both. When it stops at `file-length`, its last line names each new file that
+   is too long, with its length and its limit, joined by ` || `
+   (`stopped at file-length <file> <length> <limit> || <file> <length> <limit>`). Append one step per file named, as the
+   owed-refactor steps are appended (in one call, with the same anchor, `step-added` event, `plan:` commit, return to step
+   3 and exit routes; their once-per-run and refactor-kind limits do not apply). Each step's text names its file, the
+   file's length and its limit, says that the file is split by moving code or cases into other files, that no behaviour
+   and no test case changes and that each file the split makes is under the new-file limit, and ends
+   `⟦file-length⟧ ⟦diff-checked⟧`, in that order. A new file that already had such a step and is still too long **bails**
+   with cause `file-too-long`, naming the file and its length (`Read` `<base directory>/BAIL.md`). Where an exit route
+   appends no step and does not bail, go on from the branch checks by the prose below.
+   **The branch checks.** After the lint run (or its skip) and the file length check, `pr-checks.sh` runs the target
+   repository's branch checks, the command `$S/detect-test-command.sh --tier "branch checks"` prints from the `veri: branch checks:` line in
    its `CLAUDE.md`, only when `$S/branch-suite.sh` prints `ci`. With no such line, or when it prints `local`, none run.
    Its `stopped at branch-checks <line>` with exit 1 is handled as a red full run's result, `.tdd/branch-checks.out`
    being the red output. First comes the rerun-alone check above; when every file it names passes alone, the branch
