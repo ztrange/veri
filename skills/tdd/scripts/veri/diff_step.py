@@ -43,8 +43,8 @@ REGRADE = "regrade `%s` ⟦skill-edit⟧"
 
 # The $S/ scripts this call makes, in the order each is first made (git aside).
 CALLS = ("build-develop-prompt.sh", "stop-requested.sh", "detach-leaf.sh", "supervise.sh", "run-leaf.sh",
-         "wait-leaf.sh", "suite-reported.sh", "diff-leaf-deviation.sh", "mutation-parity.sh", OWED_SCRIPT,
-         "prose-owed.sh", "timed-test-run.sh", "run-verdict.sh", "step-tick.sh")
+         "wait-leaf.sh", "suite-reported.sh", "diff-leaf-deviation.sh", "extract-result.sh", "mutation-parity.sh",
+         OWED_SCRIPT, "prose-owed.sh", "timed-test-run.sh", "run-verdict.sh", "step-tick.sh")
 
 
 def main(argv):
@@ -66,8 +66,12 @@ def run(n):
         if code != 0:
             fused.save_wait(wt, n, NAME, DEVELOP_DIFF_KILLED, values)
             raise fused.Stop(DEVELOP, "wait-leaf.sh %s exit %d" % (DEVELOP_DIFF, code), code)
-        fused.checked(DEVELOP, fused.script("suite-reported.sh"), values["leaf"], cwd=wt,
-                      err=".tdd/suite-reported.err")
+        try:
+            fused.checked(DEVELOP, fused.script("suite-reported.sh"), values["leaf"], cwd=wt,
+                          err=".tdd/suite-reported.err")
+            check_deviation(n, wt, values)
+        finally:
+            stop_on_needs_value(wt, values["leaf"])
         at = verify(fused_step.StepRun(n, wt, step, values), settled)
     if at == caller_breaks.LOOK:
         at = after_caller_breaks(fused_step.StepRun(n, wt, step, values), settled)
@@ -119,6 +123,7 @@ def resume(n, wt, settled, step):
     if at != DEVELOP_DIFF_KILLED:
         return at, values
     if assertion_change.committed_since(n, wt, values["step_base"]):
+        check_deviation(n, wt, values)
         return verify(fused_step.StepRun(n, wt, step, values), settled), values
     return develop(fused_step.StepRun(n, wt, step, values), settled)
 
@@ -155,13 +160,24 @@ def develop(step_run, settled):
     return DEVELOP_DIFF, values
 
 
-def verify(step_run, settled):
-    """The leaf's check, then the verifier: diff-leaf-deviation.sh (0 a deviation recorded, 3 none, both go on), then
-    launch_judge(), or a ⟦retire-pins⟧ step's caller breaks started first; "undone": an owed-refactor step, nothing
-    committed or an assertion or a case changed."""
-    n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
+def check_deviation(n, wt, values):
+    """diff-leaf-deviation.sh: 0 a deviation recorded, 3 none, both go on."""
     fused.checked(DEVELOP, fused.script("diff-leaf-deviation.sh"), values["leaf"], values["step_base"], LEDGER % n,
                   cwd=wt, ok=(0, 3))
+
+
+def stop_on_needs_value(wt, leaf):
+    """A NEEDS_VALUE: line in <leaf>'s report stops with exit 1, whatever suite-reported.sh answered."""
+    needs_key = "NEEDS_VALUE"
+    needed = fused.report(DEVELOP, wt, ".tdd/%s.out" % leaf, needs_key)[needs_key]
+    if needed:
+        raise fused.Stop(DEVELOP, needs_key + ": " + needed, 1)
+
+
+def verify(step_run, settled):
+    """The verifier: launch_judge(), or a ⟦retire-pins⟧ step's caller breaks started first; "undone": an owed-refactor
+    step, nothing committed or an assertion or a case changed."""
+    n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
     if has_kind(step, OWED_REFACTOR_MARK) and (not assertion_change.committed_since(n, wt, values["step_base"])
                                                or assertion_change.changed_assertions(wt, values["step_base"])):
         undo_whole_leaf(wt, values)
