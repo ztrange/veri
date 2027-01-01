@@ -48,7 +48,8 @@ def first_line(function):
 
 
 def shown_entered_only_by_its_call(function):
-    return first_line(function) == 1 and function.body[0].lineno == function.lineno or function.args.defaults
+    return (first_line(function) == 1 and function.body[0].lineno == function.lineno
+            or function.args.defaults or function.args.kw_defaults)
 
 
 def entered(function, arcs, calls):
