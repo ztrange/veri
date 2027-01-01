@@ -16,6 +16,10 @@ USAGE = "usage: discard-passing.sh <n>"
 def main(argv):
     if len(argv) != 1 or not argv[0].isdigit():
         return entry.refuse(usage=USAGE)
+    with open(".tdd/verdict-pin.exit") as handle:
+        verdict = handle.read().strip()
+    if verdict not in ("0", "skipped"):
+        return 2
     tests = case_history.changed_test_files()
     stray = [name for name in case_history.changed_files() if name not in tests and not name.startswith(".tdd/")]
     if stray:
@@ -28,8 +32,7 @@ def main(argv):
             git.out("reset", name)
             git.out("clean", "-fq", name)
     step = fused_step.first_step(".", argv[0], ledger.handed_out)
-    with open(".tdd/verdict-pin.exit") as handle:
-        skipped = handle.read().strip() == "skipped"
+    skipped = verdict == "skipped"
     path = run_dir.ledger(".", argv[0])
     code = tick_ledger.retire(path, step, ".tdd/verify-pin.reason",
                               "verify-pin SKIPPED (switched off)" if skipped else None)

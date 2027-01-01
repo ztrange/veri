@@ -121,3 +121,26 @@ def test_6739_discard_passing_refuses_a_changed_path_that_is_no_test_file(run_tr
     assert (run_tree / "src" / "widget.py").read_text() == "BLUE = True\n"
     assert (run_tree / ".tdd" / "issue-12.md").read_bytes() == ledger
     assert repo_builder.git(run_tree, "rev-parse", "HEAD") == head
+
+
+@pytest.mark.process("git")
+@pytest.mark.parametrize("verdict", ["1\n", "2\n", None], ids=["rejected", "no-answer", "missing"])
+def test_6739_discard_passing_discards_nothing_before_verify_pin_has_judged_the_test(run_tree, verdict):
+    record = run_tree / ".tdd" / "verdict-pin.exit"
+    if verdict is None:
+        record.unlink()
+    else:
+        record.write_text(verdict)
+    added = run_tree / "tests" / "test_new.py"
+    added.write_bytes(ADDED.encode())
+    head = repo_builder.git(run_tree, "rev-parse", "HEAD")
+    tree = changed_outside_run_state(run_tree)
+    ledger = (run_tree / ".tdd" / "issue-12.md").read_bytes()
+
+    ran = subprocess.run([str(SCRIPTS / "discard-passing.sh"), "12"], cwd=run_tree, capture_output=True, text=True)
+
+    assert ran.returncode == 2, ran.stdout + ran.stderr
+    assert changed_outside_run_state(run_tree) == tree
+    assert added.read_bytes() == ADDED.encode()
+    assert (run_tree / ".tdd" / "issue-12.md").read_bytes() == ledger
+    assert repo_builder.git(run_tree, "rev-parse", "HEAD") == head
