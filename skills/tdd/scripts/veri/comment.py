@@ -145,6 +145,9 @@ def post_retire(issue):
         print(f"comment.sh: the ledger of #{issue} holds no retired step", file=sys.stderr)
         return 2
     body = f"### 🪦 Retired — {retired[-1].text}\n\n{verdict_reason('pin')}"
+    record = read_or_empty(run_dir.issue_file(".", issue, "-discarded")).splitlines()
+    if record:
+        body = f"{body}\n\nThe test {record[1]} passed at once and was discarded."
     return send_parts(Comment(issue, "retire", body))
 
 
