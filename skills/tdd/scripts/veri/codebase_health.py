@@ -151,7 +151,7 @@ def fast_run_figures(command, reasons, functions):
         config = os.path.join(scratch, "coveragerc")
         with open(config, "w") as rc:
             rc.write(python_coverage.COVERAGE_CONFIG.format(os.path.join(scratch, "data"))
-                     + python_coverage.LINE_1_CONFIG * needs_calls)
+                     + python_coverage.CALL_CONFIG * needs_calls)
         import_path = (python_coverage.install_call_recorder(scratch, os.environ.get("PYTHONPATH"))
                        if needs_calls else {})
         run, seconds = timed_run(command, {**writing_no_files(), **import_path, "COVERAGE_PROCESS_START": config})

@@ -15,8 +15,8 @@ for path in glob.glob("data.*"):
         arcs[name] += data.arcs(name)
 json.dump(arcs, sys.stdout)
 """
-LINE_1_PLUGIN = "veri_codebase_health_line_1"
-LINE_1_CONFIG = f"plugins = {LINE_1_PLUGIN}\n"
+CALL_PLUGIN = "veri_codebase_health_line_1"
+CALL_CONFIG = f"plugins = {CALL_PLUGIN}\n"
 CALL_RECORDER = """
 import json, os
 from coverage import CoveragePlugin
@@ -61,7 +61,7 @@ def entered(function, arcs, calls):
 
 
 def install_call_recorder(scratch, import_path):
-    with open(os.path.join(scratch, LINE_1_PLUGIN + ".py"), "w") as plugin:
+    with open(os.path.join(scratch, CALL_PLUGIN + ".py"), "w") as plugin:
         plugin.write(CALL_RECORDER)
     return {"PYTHONPATH": os.pathsep.join(filter(None, [import_path, scratch]))}
 
