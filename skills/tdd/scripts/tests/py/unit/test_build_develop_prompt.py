@@ -1996,7 +1996,6 @@ def test_every_phase_revise_md_sends_to_build_develop_prompt_revise_passes_the_s
     phases -= {"and", "the", "interface", "phases"}
     phases |= set(re.findall(r"build-develop-prompt\.sh revise ([a-z][a-z-]*) ", text))
     phases |= set(re.findall(r"`revise ([a-z][a-z-]*)`", text))
-    phases -= {"expand", "beside", "cover-new"}
     spec = tmp_path / "spec.md"
     spec.write_bytes(b"# spec\n")
     reason = tmp_path / "reason.md"

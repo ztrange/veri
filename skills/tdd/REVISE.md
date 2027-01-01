@@ -11,7 +11,7 @@ A revise of red, green or refactor is built from a prompt that asks for no `SUIT
 exits 0 straight into its verifier and nothing checks for the line. The `diff` revise does ask for one:
 its check is stated in DIFF-CHECKED.md (`Read` `<base directory>/DIFF-CHECKED.md`).
 
-The phases sent to `build-develop-prompt.sh revise <phase>` are red, green, refactor, transform, diff, rebase and the interface phases expand, beside, cover-new, dual-stub, migrate, contract-a, contract-b; a rejected transform is revised as `revise transform`, never mapped to `refactor`; a rebase rejection (the Draft PR step's rebase verifier) is revised as `revise rebase`. A `verify-branch` REJECT is never revised and spends no `REVISE_BUDGET` attempt: it appends one `⟦diff-checked⟧` `⟦branch-repair⟧` step, or bails `branch-rejected` past `VERI_BRANCH_REPAIRS` rounds (DRAFT-PR.md, *The `verify-branch` stage*); that step's own REJECT is a `diff` REJECT, revised as `revise diff`, and the REJECT of a red/green step it adds is revised as its phase's.
+The phases sent to `build-develop-prompt.sh revise <phase>` are red, green, refactor, transform, diff, rebase, break, surround and the interface phases dual-stub, migrate, contract-a, contract-b; a rejected transform is revised as `revise transform`, never mapped to `refactor`; a rebase rejection (the Draft PR step's rebase verifier) is revised as `revise rebase`. A `verify-branch` REJECT is never revised and spends no `REVISE_BUDGET` attempt: it appends one `⟦diff-checked⟧` `⟦branch-repair⟧` step, or bails `branch-rejected` past `VERI_BRANCH_REPAIRS` rounds (DRAFT-PR.md, *The `verify-branch` stage*); that step's own REJECT is a `diff` REJECT, revised as `revise diff`, and the REJECT of a red/green step it adds is revised as its phase's.
 
 A revise of green whose leaf reports `WRONG_TEST: <why>` is exempt from the `SUITE:` line (formats `revise-wrong-test` with `SUPERSEDED:`, `revise-wrong-test-contradicts` with `CONTRADICTS:`) and is routed as a
 develop-green `WRONG_TEST:` report is, as is one carrying a `SUPERSEDED:` line, with or without `WRONG_TEST:`: `$S/wrong-test-route.sh --spec .tdd/issue-<n>-spec.md .tdd/revise-green-<k>.out '<target-test-id>'` runs
@@ -78,7 +78,7 @@ For attempt `k = 1 … REVISE_BUDGET`:
    line, for a redone red that deleted its added test because an existing case already makes
    the check; `N/A` whenever the leaf touched no test. `IMPOSSIBLE` is a legitimate answer,
    not a crash: the leaf says no revision can meet the objection. Spend no further attempt and
-   launch no re-verify. A red, green, diff or interface-phase (expand, beside, cover-new, dual-stub, migrate,
+   launch no re-verify. A red, green, diff or interface-phase (dual-stub, migrate,
    contract-a, contract-b) revise's `IMPOSSIBLE` goes to *Re-planning an
    impossible step* below; a refactor revise's **bails** at once with cause `revise-impossible`, carrying the
    leaf's stated reason. An `IMPOSSIBLE` answer is never sent to `wrong-test-route.sh`.
@@ -136,8 +136,9 @@ For attempt `k = 1 … REVISE_BUDGET`:
    $S/wait-leaf.sh verdict-<phase>      # foreground; on exit 3 call it again
    ```
    — overwriting the reason file, so attempt `k+1` carries the newest objection. The
-   `--fast-cmd` rides along whatever the phase: green, refactor, transform, diff, break and the
-   interface phases (expand, cover-new, migrate, contract-a, contract-b, beside, dual-stub) refuse to
+   `--fast-cmd` rides along whatever the phase, except `surround`, which refuses to build with it
+   (exit 2): leave it off there. Green, refactor, transform, diff, break and the
+   interface phases (dual-stub, migrate, contract-a, contract-b) refuse to
    build without it (exit 2) and their prompts have the verifier run it, red's prompt has the verifier
    run it once and REJECT a red that fails it for any reason other than the target test's expected
    failure, and the pin, plan and rebase prompts name no fast command, so it changes nothing there.
@@ -342,7 +343,7 @@ If the last re-verification is still REJECT, **bail** as a **process** failure (
 
 ## Re-planning an impossible step
 
-A red, green, diff or interface-phase (expand, beside, cover-new, dual-stub, migrate, contract-a, contract-b) revise's `OUTCOME: IMPOSSIBLE` first runs `$S/replan.sh left <n>`:
+A red, green, diff or interface-phase (dual-stub, migrate, contract-a, contract-b) revise's `OUTCOME: IMPOSSIBLE` first runs `$S/replan.sh left <n>`:
 
 - **exit 0** — a re-plan is left: re-plan the step as below.
 - **exit 3** — no re-plan left: **bail** at once with cause `revise-impossible`, carrying the leaf's stated reason, as before.
@@ -373,7 +374,7 @@ The re-plan:
    - **red:** as the `prep` answer does, `git reset --hard HEAD`, then `git clean -f -- <test-path>`.
    - **green:** first `$S/restore-production.sh <test-path>`, then the same two commands, so Red's uncommitted test goes too and the step starts again from Red.
    - **diff:** write `git rev-parse HEAD` to `.tdd/rebase-lease`, then `git reset --hard <step-base-sha>`, the step base being `git log -1 --format=%H -- .tdd/issue-<n>.md`, which drops every `develop-diff` and `revise-diff-<k>` commit of the step.
-   - **interface phase** (expand, beside, cover-new, dual-stub, migrate, contract-a, contract-b): write `git rev-parse HEAD` to `.tdd/rebase-lease`, then `git reset --hard <phased-base>`, `<phased-base>` being what `$S/replan.sh phased-base <n> "<STEP>"` prints; this drops every phase commit and every phase mark of the step, so a step the re-plan keeps starts again from its first listed phase. An exit 2 from `phased-base` bails as a system failure.
+   - **interface phase** (dual-stub, migrate, contract-a, contract-b): write `git rev-parse HEAD` to `.tdd/rebase-lease`, then `git reset --hard <phased-base>`, `<phased-base>` being what `$S/replan.sh phased-base <n> "<STEP>"` prints; this drops every phase commit and every phase mark of the step, so a step the re-plan keeps starts again from its first listed phase. An exit 2 from `phased-base` bails as a system failure.
 2. Saves `git show HEAD:.tdd/issue-<n>.md > <temp file>`, then rewrites `.tdd/issue-<n>.md` from the issue spec and the revise leaf's `OUTCOME:` reason.
 3. Launches PLAN.md step 2c's verify-plan on the rewritten ledger, PLAN.md step 2c's spec refresh included (`Read` `<base directory>/PLAN.md`, step 2c).
 
