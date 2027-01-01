@@ -1812,3 +1812,21 @@ def test_6483_a_step_close_exit_other_than_1_beside_a_refactor_half_rejected_rec
 
     assert stages.names() == list(STAGES), (out, err)
     assert (code, out.splitlines()[-1]) == (closed, last)
+
+
+@pytest.mark.parametrize("stage, phase, text, before, next_", [
+    ("red-half", "red", STEP, [], RED),
+    ("green-half", "green", STEP, ["red-half.sh"], GREEN),
+    ("diff-step", "diff", DIFF_STEPS[0], [], DIFF)])
+def test_6735_a_needs_value_stop_over_an_earlier_verdict_reject_ends_on_the_stages_seam_with_no_revise_or_reroute(
+        step, stage, phase, text, before, next_):
+    (step.wt / ".tdd" / ("verdict-%s.exit" % phase)).write_text("1\n")
+    stopped = "stopped at 1 NEEDS_VALUE: the release date of v2 | the repository does not hold it\n"
+
+    code, out, err, stages = step(ledger=LEDGER % text, answers={
+        stage + ".sh": (1, stopped), "revise.sh": (1, "stopped at 3 IMPOSSIBLE\n"),
+        "reroute.sh": (1, "stopped at route later\n")})
+
+    last = out.splitlines()[-1]
+    assert (code, stages.names()) == (1, before + [stage + ".sh"]), err
+    assert last.startswith("seam=%s code=1 " % stage) and last.endswith("next=" + next_), last
