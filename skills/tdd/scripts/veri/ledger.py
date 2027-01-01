@@ -264,13 +264,12 @@ def listed_phases(step):
 def next_phase(step):
     """The first phase step lists and has not marked done, or None once a phase is marked owed.
 
-    cover-new and dual-stub run before migrate whatever order the step lists them in.
+    dual-stub runs before migrate whatever order the step lists them in.
     """
     phases = listed_phases(step)
-    for early in ("cover-new", "dual-stub"):
-        if early in phases and MIGRATE_PHASE in phases:
-            phases.remove(early)
-            phases.insert(phases.index(MIGRATE_PHASE), early)
+    if "dual-stub" in phases and MIGRATE_PHASE in phases:
+        phases.remove("dual-stub")
+        phases.insert(phases.index(MIGRATE_PHASE), "dual-stub")
     for phase in phases:
         if mark(phase, "owed") in step:
             return None

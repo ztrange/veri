@@ -87,8 +87,7 @@ def test_main_refuses_a_missing_argument_an_option_with_no_value_an_unknown_phas
                  ["green", str(spec), "t", "x"],
                  ["--step", "s", "--branch-base", "0123abc", "diff", str(spec), "0123abc"]):
         code = build_verify_prompt.main(argv)
-        out, err = capsysbinary.readouterr()
-        results[tuple(argv)] = (code, out, re.sub(rb"(expand|cover-new)\|", b"", err))
+        results[tuple(argv)] = (code, *capsysbinary.readouterr())
 
     assert results == {
         (): (2, b"", USAGE),

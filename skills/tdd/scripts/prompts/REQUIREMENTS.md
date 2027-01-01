@@ -37,17 +37,6 @@
 | CB5 | Step 3 tells the leaf never to modify a test file: a contract-b commit that touches one is rejected. (Numbered list, item 3, second sentence.) | The frozen half of the phase is enforced by rejection. |
 | CB6 | The numbered list has three items in this order: delete the old interface (1), run the suites covering the touched files (2, an included fragment), commit (3). (Numbered list.) | The deletion is proven green before it is committed. |
 
-## skills/tdd/scripts/prompts/develop-expand.md
-
-| ID | Requirement | Why |
-|---|---|---|
-| EX1 | The prompt says this is the expand phase of an interface change: production gains the new interface, and the old interface becomes a proxy that delegates to it. (Opening paragraph, first two sentences.) | The leaf must know what the phase adds and what the old interface turns into. |
-| EX2 | The prompt says behaviour does not change: every test that was green stays green, and test files stay frozen. (Opening paragraph, last sentence.) | The expand is a refactor; a changed test would hide a behaviour change. |
-| EX3 | Step 1 tells the leaf to add the new interface to production and turn the old one into a proxy over it, and to move no caller yet, because that is the migrate phase. (Numbered list, item 1.) | Moving callers is the next phase's work, so the diff stays one kind of change. |
-| EX4 | Step 3 tells the leaf to commit the change as `refactor: <what changed> (#<issue>)`. (Numbered list, item 3, first sentence.) | The commit carries the issue number. |
-| EX5 | Step 3 tells the leaf never to modify a test file: an expand commit that touches one is rejected. (Numbered list, item 3, second sentence.) | The frozen half of the phase is enforced by rejection. |
-| EX6 | The numbered list has three items in this order: add the interface and proxy the old one (1), run the suites covering the touched files (2, an included fragment), commit (3). (Numbered list.) | The change is proven green before it is committed. |
-
 ## skills/tdd/scripts/prompts/develop-migrate.md
 
 | ID | Requirement | Why |
@@ -623,16 +612,6 @@
 | BR2 | It asks for at least five breaks spread over the component's behaviours, each one a literal replacement that changes what a caller can observe, written as `MUTANT: <file> \| <old> \| <new>` with `<old>` occurring exactly once in `<file>`, and for no break of a message's wording alone. | The breaks have to show whether the component's behaviour is watched, and a script applies each literally. |
 | BR3 | It never asks for, or proposes, a case. | A break nobody notices is answered by building the code again, not by a test after it (PRD 063 D4). |
 
-## skills/tdd/scripts/prompts/develop-cover-new.md
-
-| ID | Requirement | Why |
-|---|---|---|
-| CN1 | The prompt says this is the cover-new phase of an interface change: the expand phase added the new interface, and before any caller moves onto it, it gets tests of its own; cases are added and production stays frozen. (Opening paragraph.) | The leaf must know which interface phase it is in and what it may touch. |
-| CN2 | Step 1 tells the leaf to add cases that call the new interface directly, each pinning a behaviour the step names, and to leave every existing case and every caller as they are. (Numbered list, item 1.) | The new interface gets its own tests before callers move, without disturbing existing ones. |
-| CN3 | Step 3 tells the leaf to commit the change as `test: <what changed> (#<issue>)`. (Numbered list, item 3, first sentence.) | The commit carries the issue number. |
-| CN4 | Step 3 tells the leaf never to modify a production file: a cover-new commit that touches one is rejected. (Numbered list, item 3, second sentence.) | The frozen half of the phase is enforced by rejection. |
-| CN5 | The numbered list has three items in this order: add the cases (1), run the suites covering the touched files (2, an included fragment), commit (3). (Numbered list.) | The cases are proven green before they are committed. |
-
 ## skills/tdd/scripts/prompts/develop-transform.md
 
 | ID | Requirement | Why |
@@ -1104,18 +1083,6 @@
 | VK5 | The template's own checks are numbered 2 and 3, continuing the list the included `_verify-interface-phase-lead.md` fragment opens with check 1. (Numbered list.) | Check 1 (still green) lives in the shared lead, so the template's numbering must follow it. |
 | VK6 | The closing paragraph says PASS if the suites are green, the old interface is deleted and no test file changed, and REJECT, naming the specific problem, otherwise. (Closing paragraph.) | The verdict rule restates every check, so a PASS needs all of them. |
 
-## skills/tdd/scripts/prompts/verify-expand.md
-
-| ID | Requirement | Why |
-|---|---|---|
-| VE1 | The template opens with the `{{SHARED}}` slot, then the heading `## Phase: verify-expand`. (First lines.) | The blind verifier's shared rules come first, and the phase heading names which interface phase is judged. |
-| VE2 | The opening paragraph says this is the **expand** phase: it adds the new interface to production, and the old interface becomes a proxy that delegates to it; test files stay frozen. (Opening paragraph, before the include line.) | The verifier must know what the phase adds, what the old interface turns into, and that no test may change. |
-| VE3 | Check 2, "The new interface exists", says production gains the new interface the step names. (Numbered list, item 2.) | The new interface is what the phase delivers. |
-| VE4 | Check 3, "The old interface is a proxy", says the old interface delegates to the new one, and no caller has moved yet. (Numbered list, item 3.) | Moving callers is migrate's work, so a moved caller here is a different kind of change. |
-| VE5 | Check 4 is the included `_verify-tests-frozen.md` fragment, followed by the `{{LAST_PHASE_CHECK}}` slot. (Numbered list, item 4.) | The test-frozen rule is shared with migrate and contract-b, stated once. |
-| VE6 | The template's own checks are numbered 2 to 4, continuing the list the included `_verify-interface-phase-lead.md` fragment opens with check 1. (Numbered list.) | Check 1 (still green) lives in the shared lead, so the template's numbering must follow it. |
-| VE7 | The closing paragraph says PASS if the suites are green, the new interface exists, the old one is a proxy over it and no test file changed, and REJECT, naming the specific problem, otherwise. (Closing paragraph.) | The verdict rule restates every check, so a PASS needs all of them. |
-
 ## skills/tdd/scripts/prompts/verify-migrate.md
 
 | ID | Requirement | Why |
@@ -1128,15 +1095,6 @@
 | VM6 | The template's own checks are numbered 2 to 4, continuing the list the included `_verify-interface-phase-lead.md` fragment opens with check 1. (Numbered list.) | Check 1 (still green) lives in the shared lead, so the template's numbering must follow it. |
 | VM7 | The closing paragraph says PASS if the suites are green, every product caller moved to the new interface and no test file changed, and REJECT, naming the specific problem, otherwise. (Closing paragraph.) | The verdict rule restates every check, so a PASS needs all of them. |
 
-## skills/tdd/scripts/prompts/develop-beside.md
-
-| ID | Requirement | Why |
-|---|---|---|
-| BE1 | The prompt says this is the beside phase of an interface change that supersedes frozen cases: production gains the new interface beside the old one, the old interface's behaviour stays unchanged and it is not turned into a proxy, and test files stay frozen. (Opening paragraph.) | The leaf must know what the phase adds and that, unlike expand, no proxy is written. |
-| BE2 | Step 1 tells the leaf to add the new interface beside the old one with no proxy, leave the old interface's behaviour unchanged, and move no caller, because that is the migrate phase. (Numbered list, item 1.) | Moving callers is the next phase's work, so the diff stays one kind of change. |
-| BE3 | Step 3 tells the leaf to commit the change as `refactor: <what changed> (#<issue>)`, and never to modify a test file: a beside commit that touches one is rejected. (Numbered list, item 3.) | The frozen half of the phase is enforced by rejection. |
-| BE4 | The numbered list has three items in this order: add the interface (1), run the suites covering the touched files (2, an included fragment), commit (3). (Numbered list.) | The change is proven green before it is committed. |
-
 ## skills/tdd/scripts/prompts/develop-dual-stub.md
 
 | ID | Requirement | Why |
@@ -1145,17 +1103,6 @@
 | XD2 | Step 1 tells the leaf to edit only tests, to make every edited case that pins the old transport also stub the new one and still pass against the unmoved production code, and to remove or weaken no assertion. (Numbered list, item 1.) | Both stubs in place is what lets migrate move callers without turning a frozen case red. |
 | XD3 | Step 3 tells the leaf to commit the change as `refactor: <what changed> (#<issue>)`, and never to modify a production file: a dual-stub commit that touches one is rejected. (Numbered list, item 3.) | The frozen half of the phase is enforced by rejection. |
 | XD4 | The numbered list has three items in this order: edit the tests (1), run the suites covering the touched files (2, an included fragment), commit (3). (Numbered list.) | The change is proven green before it is committed. |
-
-## skills/tdd/scripts/prompts/verify-beside.md
-
-| ID | Requirement | Why |
-|---|---|---|
-| VS1 | The template opens with the `{{SHARED}}` slot, then the heading `## Phase: verify-beside`. (First lines.) | The blind verifier's shared rules come first, and the heading names the phase judged. |
-| VS2 | The opening paragraph says this is the **beside** phase: it adds the new interface to production beside the old one, the old interface keeps its behaviour, and test files stay frozen. (Opening paragraph, before the include line.) | The verifier must know what the phase adds and that no test may change. |
-| VS3 | Check 2, "The new interface exists", says production gains the new interface the step names. (Numbered list, item 2.) | The new interface is what the phase delivers. |
-| VS4 | Check 3, "The old interface is untouched", says to REJECT a diff that changes the old interface's behaviour or turns it into a proxy over the new interface. (Numbered list, item 3.) | A proxy would change pinned behaviour, which is why this shape exists instead of expand. |
-| VS5 | Check 4 is the included `_verify-tests-frozen.md` fragment, followed by the `{{LAST_PHASE_CHECK}}` slot; the template's own checks are numbered 2 to 4, continuing the included `_verify-interface-phase-lead.md` fragment's check 1. (Numbered list.) | The test-frozen rule is shared and stated once; numbering must follow the shared lead. |
-| VS6 | The closing paragraph says PASS if the suites are green, the new interface exists, the old one behaves as before with no proxy and no test file changed, and REJECT, naming the specific problem, otherwise. (Closing paragraph.) | The verdict rule restates every check, so a PASS needs all of them. |
 
 ## skills/tdd/scripts/prompts/verify-dual-stub.md
 
@@ -1195,23 +1142,6 @@
 | TQF1 | The fragment tells the leaf to fix only the test case the step names, changing no production code, and to commit the fix as a `test:` commit. | Fowler's two hats: a test change is a `test:` commit, never inside a refactor range (PRD 032, TX3; PRD 017). |
 | TQF2 | The fragment asks for one `FLIP: <test file> '<old>→<new>'` report line, `<old>` a literal of the fixed case's expected value and `<new>` a different value, which the conductor flips to show the case goes red. It says `<old>` must occur exactly once in `<test file>`: when the expected-value literal repeats in the file, `<old>` is that literal together with enough of its own line's surrounding text to occur once, and `<new>` the same text with the value changed. | Each fix is proven live by a script (PRD 032, TX3, C6). `mutation-probe.sh` refuses (exit 2) an `<old>` occurring more than once (#4942), and `diff-step.sh` reads that exit 2 as no answer, so a repeated literal would stop the run instead of proving the fix. |
 | TQF3 | The fragment tells the leaf that when its strengthened case is red against the current code it reverts the case, commits nothing for it, and reports one line `POSSIBLE-BUG: <file>::<case> expects <X>, code yields <Y>`. | A red strengthened assertion is a possible bug, not a broken test, and the step stays test-only (D16). |
-
-## skills/tdd/scripts/prompts/verify-cover-new.md
-
-| ID | Requirement | Why |
-|---|---|---|
-| VN1 | The template opens with the `{{SHARED}}` slot, then the heading `## Phase: verify-cover-new`. (First lines.) | The blind verifier's shared rules come first, and the phase heading names which interface phase is judged. |
-| VN2 | The opening paragraph says this is **cover-new**: it adds cases that call the new interface directly, and production stays frozen. (Opening paragraph, before the include line.) | The verifier must know what the phase adds and that no production file may change. |
-| VN3 | The included `_verify-interface-phase-lead.md` fragment follows the opening paragraph. (The `{{INCLUDE:_verify-interface-phase-lead.md}}` line.) | Check 1 (still green) lives in the shared lead, stated once for every interface phase. |
-| VN4 | The template's own checks are numbered 2 to 5, continuing the list the included `_verify-interface-phase-lead.md` fragment opens with check 1. (Numbered list.) | The numbering must follow the shared lead's check 1. |
-| VN5 | Check 2, "The new interface has cases of its own", says the range adds cases that call the new interface directly, not through the old interface or its proxy. (Numbered list, item 2.) | A case that reaches the new interface through the old one does not cover it. |
-| VN6 | Check 3, "Production stays frozen", says a range that touches a production file is a REJECT. (Numbered list, item 3.) | cover-new adds tests only; a production change is a different kind of change. |
-| VN7 | Check 4, "The new cases pass at the base", tells the verifier to check out `{{BASE_SHA}}` in a throwaway worktree with `git worktree add --detach <scratch> {{BASE_SHA}}`, put the range's new test cases there and run them, each must pass against the expand commit, else REJECT. (Numbered list, item 4.) | A new case that fails against the expand commit pins behaviour the interface never had. |
-| VN8 | Check 5, "The new cases catch a broken interface", tells the verifier to mutate the new interface's behaviour through `{{MUTATION_PROBE}} <file> <old> <new> -- <command that runs the new cases>`, which restores the file; each new case must go red under a mutation of the behaviour it covers, and a case that stays green is a REJECT. (Numbered list, item 5.) | A case that cannot fail covers nothing. |
-| VN9 | Check 5 says the probe's exit 2 gives no verdict, and exit 1 means the cases stayed green and is never a PASS. (Numbered list, item 5.) | Exit codes are the API: no answer is not a verdict, and a clean negative is a REJECT. |
-| VN10 | Check 5 ends with the `{{LAST_PHASE_CHECK}}` slot. (Numbered list, item 5, last line.) | The conductor appends the last-phase check there. |
-| VN11 | The closing paragraph says PASS if the suites are green, the new interface has cases of its own, no production file changed, the cases pass at the base and go red under the verifier's mutation, and REJECT, naming the specific problem, otherwise. (Closing paragraph.) | The verdict rule restates every check, so a PASS needs all of them. |
-| VN12 | Check 5 states that probe exit 0 means the case went red under the mutation, and tells the verifier to keep the probe's stderr, never redirecting it away. (Numbered list, item 5.) | Run #4922: a prompt stating only exits 1 and 2 leaves exit 0 to be misread as a survivor. |
 
 ## skills/tdd/scripts/prompts/_timed-test-run-tier.md
 

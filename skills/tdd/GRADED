@@ -1,5 +1,4 @@
 skills/tdd/WORKER.md 75bcda203afa6aa27c9c460fc4ffc4f3065642f1cd6a6c9865e596f3d8a402f2 2026-10-26 8ea642d7e82448a4ac79b95e8641d0ad 007d97c0c7f1
-skills/tdd/scripts/prompts/develop-expand.md a2fe1c137f375ff7d1ece2a5fe5d4718d38baf3dafc240d2d35c4d9ff2595f86 2026-10-27 95df08e13f6c43a38a052330aee5a5cf 007d97c0c7f1
 skills/tdd/scripts/prompts/_develop-ledger-mark.md 0ec5fbf6573a432974eb926f254f82ace76751617ff4c8ef4c66780965d39490 2026-10-27 07281f30f70e48c893342d19de2b55d0 007d97c0c7f1
 skills/tdd/scripts/prompts/_develop-ledger-tick.md 336fa4b27009eb33c0d175cb66277ff953a4c96152db8adee86843494dde9f1a 2026-10-27 b02d59104d244ba49fddb90c0f54d35c 007d97c0c7f1
 skills/tdd/scripts/prompts/develop-red-repair.md 9067f5f07b3c1f20f3c3276b8e7675c3b22a51cb53d5289b4cdbae3df7917de1 2026-10-29 2d33b14438854f768ec46e57f4e4054f d560f939aa92
@@ -28,7 +27,6 @@ skills/tdd/scripts/prompts/_develop-red-ci-repair.md 7c38f287f2e1b5373067b811914
 skills/tdd/scripts/prompts/_develop-revise-freeze-production.md 35385424cc25c357e375a0a2fe719b52ab3c4a3946a35784db14880f987d84cf 2026-10-30 8875af4fc61a4e60bb139db0daaeec71 d560f939aa92
 skills/tdd/scripts/prompts/_develop-test-rewrite-grant.md ca51c717a97b537015a81bbdddff762329f30d256ed077787e88c2fe15d92ab4 2026-10-30 a7b0d2810c484929a093e993cb939663 d560f939aa92
 skills/tdd/scripts/prompts/_develop-test-move-contract-a.md 1c9c4ab09fd9eb333a20b77c2e928a11429750fa0f5fd107995b20370cc0d23a 2026-10-30 cc74b10fd6154c61b817a2de717a1447 d560f939aa92
-skills/tdd/scripts/prompts/develop-cover-new.md f12eeadb3796421dbae88032fd8166e57cc7a63c77bdc98a2704168ec0ca225c 2026-10-30 1f9d62baf0c9480a8655cb302b388169 d560f939aa92
 skills/tdd/scripts/prompts/develop-transform.md b7fb3aab8fd19ff9a5d16f4643703db5e7ae15e161b4e41df6e9c83ac1d576a3 2026-10-30 7731b07f6e17405ea19a6d5a24e42147 d560f939aa92
 skills/tdd/scripts/prompts/develop-structural.md 4580c61c8f22a99b34b6ece63516e7218760d84cc51bbc11d8b6162218a5bd8f 2026-12-23 c62c7d5020064b449345bd5fd4c8199e 748391c71624
 skills/tdd/scripts/prompts/develop-predicate.md cb1f63ab5243a7af35a162889ba1c61575d7d2cf4938279549889a88af08839a 2026-10-30 2eeb951168314ea0b4a314440fc4c0d0 d560f939aa92
@@ -40,7 +38,6 @@ skills/tdd/scripts/prompts/_verify-green-ci-repair.md 713e26ab081e27ece99a7bbabe
 skills/tdd/scripts/prompts/_verify-green-fixture-repair.md 427bbd0ece61d68a7a8003745781b438060079788ec0833a7058ec15e2ece966 2026-10-31 faf273438f094d03942afb48a15d56f1 d560f939aa92
 skills/tdd/scripts/prompts/_verify-comments-never-reject.md 3b6bb0c98d647a5845075c959f116cf7f3c68b5f34fb3d142105d12f8616f50f 2026-10-31 e8ff2a40b8ad46dfaa27c9e1667f5ee4 d560f939aa92
 skills/tdd/scripts/prompts/_verify-red-fast.md 217059dc4380649bea1e38a0d7b9058fcdce6978941824e4d253bf8a60e0af0f 2026-10-31 dc3f7c545389480c813b84aa40ac27d3 d560f939aa92
-skills/tdd/scripts/prompts/verify-expand.md f6500218dc91ba7251276a2689d2cbb77fc5c67438f6ca4c6f83f75242f40fde 2026-10-31 5ac98b7d9ae84c19b5dabe3023364ca4 d560f939aa92
 skills/tdd/scripts/prompts/develop-migrate.md c7e2b09e793db4632f150510b67bebcbae13af4c4ed2fcf902962dfb3fc7b740 2026-11-03 2e9c22e9e9d64e02be83f18ae020766c 748391c71624
 skills/tdd/scripts/prompts/develop-contract-b.md 5988960348b11d87cf7c87879d1aea00da57a0b642b0bd4965ab6d6319d1e98a 2026-11-03 995bb7de2e9148d8bc1b6ff4c38cf784 748391c71624
 skills/tdd/scripts/prompts/verify-contract-b.md 340c1c422bd793738052700ccf4c2a61e365bb0c2d34c6cc2765fcb4d19dc37e 2026-11-03 c2e2490230364af881b6ecd5d92d1781 748391c71624
@@ -48,9 +45,7 @@ skills/tdd/scripts/prompts/develop-contract-a.md fc216a3d6327ae6a44e7f05abd96f68
 skills/tdd/scripts/prompts/verify-contract-a.md a0261ac46671eefea84f7b65f3907d122aa5e60a1344bc5f6fc541b7856a2db2 2026-11-03 7cc8db9e66d04e2ca3f5999b417e8f3e 748391c71624
 skills/tdd/scripts/prompts/verify-migrate.md f183f6db282e80fc6be756f0d23a5a6f97244f804df8fa2b3f93863b3f1cf363 2026-11-03 32f8b487884f48a4aaef805440b23ef4 748391c71624
 skills/tdd/scripts/prompts/_develop-revise-freeze-test.md 5a98df60233ce25f7b7ca9a9afcfbe2045b974da44168bc2df08536fab6744ea 2026-11-03 358e451025464529a9e954585b683170 748391c71624
-skills/tdd/scripts/prompts/develop-beside.md f44ff4bfbb3c378e1afc49930cd1a040315f0d02a7abf27437afbf6a459329b9 2026-11-04 1d158cb2cb3848c1bd2b0674a2dedac8 748391c71624
 skills/tdd/scripts/prompts/develop-dual-stub.md 515da6d2050b16327fffce2f36a8298643f009fa75526a4e6673b370412bfded 2026-11-04 902712bbefd743c88b8cbb472e787b12 748391c71624
-skills/tdd/scripts/prompts/verify-beside.md d5314bc7ccf720040facd2248a3ddac2f6db9656d090a9b9a42640e677eb6428 2026-11-04 46ba8b08103a4595bacdcbf4b3812d3f 748391c71624
 skills/tdd/scripts/prompts/verify-dual-stub.md a93ec3e062d79d73bd2981f7e2bd76f9411ac4f078ec450fcd99553060c1a94d 2026-11-04 e22599c6de5e4c318c15157e036d8bb9 748391c71624
 skills/tdd/SCOPE-LOOP.md 53d66a4e8d1592e98d4b0e5964122bb4ee33607d3df8ff3fdcada1cb6eef9c2d 2026-11-18 0cf0abafaf9946d2a4ff8a12b3f6dddd 748391c71624
 skills/tdd/scripts/prompts/_verify-diff-supersede.md 8974ac2576083714c03312ce3897edb0fe5e3d62803b2eb215877b0d4026b61d 2026-11-05 47765adcbbd84a00adacdd13f8d9d770 748391c71624
@@ -72,7 +67,6 @@ skills/tdd/SKILL.md#Before%20the%20Red%20of%20a%20`⟦suite-repair⟧`%20step%20
 skills/tdd/SKILL.md#A%20`⟦diff-checked⟧`%20step%20—%20develop-diff,%20then%20verify-diff%20(blind) a78906ba323a6cfda5b8fd12f6f83d66e5fcc87816526fb9bd20e6ed960ed407 2026-11-17 5fa7d94f7a0f40aeb3a75647cc266f38 748391c71624
 skills/tdd/SKILL.md#A%20`⟦phases:%20…⟧`%20step%20—%20each%20listed%20phase,%20a%20developer%20leaf%20then%20a%20blind%20verifier 4194ce1339d1d8b1a12362d00b5b5376ec8fd24e3e313dff077313679d13a43d 2026-11-17 6fec84ed1e2b4dd6866992122e18f359 748391c71624
 skills/tdd/SKILL.md#0.%20Preflight%20—%20baseline%20checks%20(bail%20before%20any%20cycle) 35f10eda152a687cc1ab9457d9637b79921787872142c5d457d7158f7a6bb743 2026-11-17 7b47e81a8c244a0d89f23e234f843f41 748391c71624
-skills/tdd/scripts/prompts/verify-cover-new.md 82d995fe105efe998c79fbfe562a9d04d704d9c004424f043a2c5ad40c13e807 2026-12-01 9f00ad7ed2d04999b2f4d4f31b2e2e8a 748391c71624
 skills/tdd/scripts/prompts/_verify-coverage-probe.md 8afbe73741b96a4937d30d61e7de9e7c6d7b05db5030e36d628a04895a308851 2026-12-06 adc9e338af464706aa401c9f69dd44f0 748391c71624
 skills/tdd/scripts/prompts/develop-reconcile.md 479ca5e3f21f85ce174db4d8d4d8d597a75a9842dad0e20f686adb5f1f3bcb7a 2026-11-17 64735120a15e4d4f804b29afea6772f3 748391c71624
 skills/tdd/scripts/prompts/verify-surround.md 67a83074b98f69f5ddc143585618d85776bd4ed4db69eb50c5bafeb0833a8f5e 2026-11-17 236c9a718db04317a884b1e3f9f576ff 748391c71624

@@ -64,8 +64,7 @@ def test_main_refuses_no_argument_an_unknown_phase_a_short_count_an_unknown_revi
                  ["revise", "bogus", s, "s", "c", r], ["diff", s, "s", "c"],
                  ["revise", "diff", s, "s", "c", r]):
         code = build_develop_prompt.main(argv)
-        out, err = capsysbinary.readouterr()
-        results[tuple(argv)] = (code, out, re.sub(rb"(expand|beside|cover-new)\|", b"", err))
+        results[tuple(argv)] = (code, *capsysbinary.readouterr())
 
     def refusals(phases):
         usage = b"usage: build-develop-prompt.sh " + phases + b" <issue-spec-file> <step-text> <test-cmd> ...\n"
