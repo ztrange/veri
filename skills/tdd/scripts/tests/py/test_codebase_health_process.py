@@ -1050,3 +1050,37 @@ def test_the_measurement_ends_and_counts_a_call_made_while_a_test_makes_builtins
 
     printed = json.loads(out or "{}")
     assert (code, printed.get("functions"), printed.get("functions_tested"), printed.get("unit_tests")) == (0, 2, 1, 2)
+
+
+@pytest.mark.process("codebase-health.sh itself over a real pytest-xdist run whose test lists what builtins.open is asked for")
+def test_a_test_that_lists_what_builtins_open_is_asked_for_sees_only_the_repositorys_own_files_6804(
+        tmp_path, monkeypatch, request):
+    monkeypatch.setitem(STARTS_PYTEST_EXEMPT, f"test_codebase_health_process.py::{request.node.name}",
+                        "codebase_health.py runs the measured repository's tests with pytest")
+    listing = tmp_path / "listing"
+    repo = new_repo(tmp_path / "repo")
+    (repo / "CLAUDE.md").write_text("veri: fast tests: `python3 -m pytest -q -n 2`\n")
+    (repo / "own.txt").write_text("own\n")
+    (repo / "m.py").write_text('def called(path="own.txt"):\n    with open(path) as own:\n        return own.read()\n')
+    (repo / "test_cases.py").write_text(
+        "import builtins\n"
+        "import json\n\n"
+        "import m\n\n\n"
+        "def test_lists_the_opened_files(monkeypatch):\n"
+        "    real, opened = builtins.open, []\n\n"
+        "    def listed(file, *a, **k):\n"
+        "        opened.append(str(file))\n"
+        "        return real(file, *a, **k)\n"
+        '    monkeypatch.setattr(builtins, "open", listed)\n'
+        "    m.called()\n"
+        "    monkeypatch.undo()\n"
+        f'    with real({str(listing)!r}, "a") as out:\n'
+        '        out.write(json.dumps(opened) + "\\n")\n')
+    commit_all(repo, "cases")
+    script = Path(__file__).resolve().parents[2] / "codebase-health.sh"
+
+    code, out = ran_within(["sh", str(script)], repo, 60)
+
+    printed = json.loads(out or "{}")
+    listed = {line for line in listing.read_text().splitlines()} if listing.exists() else set()
+    assert (code, printed.get("functions_tested"), listed) == (0, 1, {'["own.txt"]'})
