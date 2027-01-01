@@ -102,3 +102,21 @@ def test_main_without_full_prints_the_first_sentence_and_the_exit_code_sentences
             "The run exits with `return 1` from its trap. "
             "A failed write exits non-zero.")
     assert (code, " ".join(body.split()).removeprefix("- "), "script-help.sh demo.sh --full" in closing) == (0, kept, True)
+
+
+def test_main_without_full_ends_a_sentence_at_a_period_followed_by_closing_markup_6809(
+        run_cli, script_help, tmp_path, monkeypatch):
+    (tmp_path / "SCRIPTS.md").write_text(
+        "- `$S/demo.sh <n>` reads the ledger. **It keeps a cache.** A 2 means the\n"
+        "  supervisor died. **On 0 the call passed.** The log is kept. *A 3 means\n"
+        "  nothing to do.* The file stays.\n")
+    monkeypatch.setattr(script_help, "__file__", str(tmp_path / "scripts" / "veri" / "script_help.py"))
+
+    code, out, err = run_cli(script_help, ["demo.sh"])
+
+    body = out.rstrip("\n").rpartition("\n")[0]
+    kept = ("`$S/demo.sh <n>` reads the ledger. "
+            "A 2 means the supervisor died. "
+            "**On 0 the call passed.** "
+            "*A 3 means nothing to do.*")
+    assert (code, " ".join(body.split()).removeprefix("- ")) == (0, kept)
