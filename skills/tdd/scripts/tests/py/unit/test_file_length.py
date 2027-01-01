@@ -42,3 +42,14 @@ def test_main_names_a_file_length_line_with_no_value_on_stderr_and_exits_2(tmp_p
 
     assert without_line == (0, "", "")
     assert (code, out, "veri: file length:" in err) == (2, "", True), err
+
+
+@pytest.mark.parametrize("rest", ["   ", "\t", " ``"], ids=["spaces", "tab", "empty-backticks"])
+def test_main_names_a_file_length_line_with_a_blank_value_on_stderr_and_exits_2(tmp_path, run_cli, fake_processes, rest):
+    file_length = importlib.import_module("veri.file_length")
+    fake_processes.answers({"git": (0, "", "")})
+    (tmp_path / "CLAUDE.md").write_text(f"# notes\n\nveri: file length:{rest}\n")
+
+    code, out, err = run_cli(file_length, ["main"], cwd=str(tmp_path))
+
+    assert (code, out, "veri: file length:" in err) == (2, "", True), err

@@ -20,7 +20,7 @@ def main(argv):
     refusal = b"file-length.sh: not a file length line: " + marker
     claude_md = detect_test_command.CLAUDE_MD
     declared = detect_test_command.declared_in(claude_md, marker) if os.path.isfile(claude_md) else None
-    if detect_test_command.declares(claude_md, rb"^" + marker + rb"$"):
+    if detect_test_command.declares(claude_md, rb"^" + marker + rb"[ \t]*(``)?$"):
         return entry.refuse(refusal)
     code_limit, test_limit = 300, 500
     if declared:
