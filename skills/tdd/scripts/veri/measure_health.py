@@ -25,6 +25,7 @@ STDERR_PREFIX = SCRIPT + ": "
 USAGE = "usage: %s <n>" % SCRIPT
 MEASUREMENT = "codebase-health.sh"
 TOTAL_SECONDS = "600"
+UNTRACKED = "untracked"
 
 
 def main(argv):
@@ -117,14 +118,14 @@ def start_measurement(n, wt, name, left):
     code, listed = untracked(wt)
     before = None if code != 0 else listed
     with contextlib.suppress(ValueError):
-        before = json.loads(left or "")["values"]["untracked"]
+        before = json.loads(left or "")["values"][UNTRACKED]
     with contextlib.redirect_stderr(io.StringIO()):
         started = fused.call(detach, "start", name, fused.script(MEASUREMENT), cwd=wt,
                              env=tunables.with_values(VERI_DETACH_LIMIT=TOTAL_SECONDS))[0]
     if started != 0:
         sys.stderr.write(STDERR_PREFIX + "the measurement could not be started\n")
         return False, None
-    fused.save_wait(wt, n, NAME, name, {"untracked": before})
+    fused.save_wait(wt, n, NAME, name, {UNTRACKED: before})
     return True, before
 
 
@@ -136,7 +137,7 @@ def start_or_resume(n, wt, name, record):
     waiting = fused.load_wait(wt, n, NAME)
     if waiting is None:
         return start_measurement(n, wt, name, left)
-    return True, waiting[1]["untracked"]
+    return True, waiting[1][UNTRACKED]
 
 
 def run(n):
