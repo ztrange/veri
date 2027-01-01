@@ -252,8 +252,9 @@ def record_left_long(branch, existing, unstepped):
         rows.append(SEPARATOR.join((name, length, reason)) + "\n")
     write(branch.wt, record, "".join(rows))
     answered(where, "git", "add", "-f", record, cwd=branch.wt)
-    answered(where, "git", "commit", "-m", "chore: files left over their length limit (#%s)" % branch.n,
-             "--", record, cwd=branch.wt)
+    if answered(where, "git", "status", "--porcelain", "--", record, cwd=branch.wt):
+        answered(where, "git", "commit", "-m", "chore: files left over their length limit (#%s)" % branch.n,
+                 "--", record, cwd=branch.wt)
 
 
 def over_limit(line):
