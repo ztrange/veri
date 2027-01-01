@@ -41,10 +41,6 @@ VERI_EXEMPT.update({
 WALKING_EXEMPT = {
     "test_tree_index_guard.py::test_every_tree_audit_case_sweeping_all_test_files_uses_the_shared_index_2168":
         "this guard: it reads decorators, fixtures and calls, which the index's definitions do not carry",
-    "test_readers_tree_index.py::test_two_readers_audits_in_one_session_walk_each_test_file_once_2170":
-        "reads each entry's tree only to key its spy on ast.walk by node, counting the audits' walks",
-    "test_readers_tree_index.py::test_phased_and_refactor_loop_audits_in_one_session_walk_each_test_file_once_2170":
-        "reads each entry's tree only to key its spy on ast.walk by node, counting the audits' walks",
 }
 
 

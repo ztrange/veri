@@ -57,7 +57,6 @@ Directly under `tests/py/`, beside `conftest.py`; import them flat (`from repo_b
 - `shim_audit.py`: `shim_problems`, `entry_bypass_problems`, `shim_source_problems` over `skills/tdd/scripts`; behind `test_shims.py`.
 - `skill_sections.py`: `section(skill, heading)`, `heading_window`, `plain`, `has` ... read a heading's slice of SKILL.md-like prose with markup stripped.
 - `stub_script.py`: `write_stub(path, body)` writes `#!/bin/sh\n` then `body`, sets mode 0755 and returns `path`: the one writer of a stub script a case puts in place of a real executable.
-- `subsection_readers.py`: `Subsection` and `readers(...)`, which test cases still read one SKILL.md subsection by content; `stray_cases` (readers off the allow-list) and `lost_cases` (allow-list entries no longer reading); the engine of the readers audits.
 - `tree_index.py`: `TestFile`, `VeriModules(directory)` (every `*.py` of one directory by stem: `names`, `path`, `text`, `tree`), `tests_py_index_of(root)`, `mentioned_names`.
 
 ## conftest fixtures
@@ -95,7 +94,7 @@ Also importable from conftest as plain names (not fixtures): `SCRIPTS`, `ROOT`, 
 | a live conductor, a pid file | `conftest.live_conductor(monkeypatch, run_tdd, issue)` |
 | the environment | `monkeypatch.setenv`, or `run_cli(..., env={...})`; `hermetic_environment` already cleared the ambient `VERI_*` |
 | a check-earlier pass marker | `pass_marker.write_pass_marker` |
-| SKILL.md prose | read through `skill_sections`; a case reading one subsection by content is counted by `subsection_readers` |
+| SKILL.md prose | read through `skill_sections` |
 
 ## Audits that check a new test file
 

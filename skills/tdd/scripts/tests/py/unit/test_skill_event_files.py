@@ -2,7 +2,7 @@
 import pathlib
 import re
 
-from skill_sections import section, without_red
+from skill_sections import section, section_of, skill_and_red, without_red  # noqa: F401 only used in skill_sections.py
 
 SKILL = pathlib.Path(__file__).resolve().parents[4] / "SKILL.md"
 DRAFT_PR = SKILL.with_name("DRAFT-PR.md")
