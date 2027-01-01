@@ -45,7 +45,8 @@ def differs(wt, base, read):
 
 def text_at(wt, rev, path):
     """The text of <path> at <rev>; "" when <rev> does not hold it."""
-    return fused.call("git", "show", "%s:%s" % (rev, path), cwd=wt)[1]
+    with fused.quiet():
+        return fused.call("git", "show", "%s:%s" % (rev, path), cwd=wt)[1]
 
 
 def cases_by_body(wt, rev, suites):
