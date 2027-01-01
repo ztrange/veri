@@ -647,16 +647,6 @@ def test_main_launches_nothing_on_any_tick_across_a_restart_of_one_of_two_slot_h
     assert (world.launched, world.waits) == ([], 3)
 
 
-def test_main_launches_nothing_on_the_tick_where_a_run_seen_live_is_restarting_beside_one_live_run_at_target_2_issue_3495(
-        dispatch):
-    restarting = {"restarting": ["7"], "worktrees": ["7"], "queue": ["12"]}
-    world = FakeWorld({"live": ["5", "7"], **restarting}, {"live": ["5"], **restarting})
-
-    dispatch.main(["--target", "2"], world=world)
-
-    assert (world.launched, world.waits) == ([], 2)
-
-
 def test_main_launches_exactly_one_at_target_3_beside_a_live_run_with_a_leftover_marker_and_a_never_seen_restarting_run_issue_3495(
         dispatch):
     restarting = {"restarting": ["7", "9"], "worktrees": ["7", "9"]}
@@ -988,15 +978,6 @@ def test_main_prints_silent_exit_and_exits_0_when_a_live_conductor_exits_and_its
     assert (code, capsys.readouterr().out) == (0, "silent-exit 7\n")
 
 
-def test_main_exits_2_naming_the_vanished_run_and_prints_no_closing_line_when_a_live_conductor_exits_leaving_no_worktree(
-        dispatch):
-    world = FakeWorld(_tick(["7"]), _tick([]), _tick([]), _tick([]))
-
-    code = dispatch.main(["--target", "1"], world=world)
-
-    assert (code, world.said, world.complained) == (2, [], ["run 7 vanished: no worktree left behind\n"])
-
-
 def test_main_does_not_exit_2_vanished_and_keeps_watching_when_the_worktree_and_conductor_are_back_after_the_grace_wait_issue_3635(
         dispatch):
     world = FakeWorld(_tick(["7"]), _tick([]), _tick([]), _tick(["7"], gone=False), _tick(["7"], gone=False),
@@ -1022,15 +1003,6 @@ def test_main_exits_2_vanished_after_the_grace_wait_only_while_the_worktree_stay
     code = dispatch.main(["--target", "1"], world=world)
 
     assert (code, world.said, world.complained) == expected
-
-
-def test_main_still_exits_2_vanished_when_the_worktree_is_still_absent_at_the_recheck_after_the_grace_wait_issue_3635(
-        dispatch):
-    world = FakeWorld(_tick(["7"]), _tick([]), _tick([]), _tick(["7"]))
-
-    code = dispatch.main(["--target", "1"], world=world)
-
-    assert (code, world.said, world.complained) == (2, [], ["run 7 vanished: no worktree left behind\n"])
 
 
 def test_main_does_not_exit_2_vanished_and_keeps_watching_across_polls_while_the_run_conductor_process_is_alive_in_preflight_with_no_worktree_issue_3693(
@@ -1089,15 +1061,6 @@ def test_main_exits_2_vanished_only_after_two_fresh_absent_polls_when_the_run_co
     polls = [read for read in world.reads if read[0] == "live"]
     assert (code, len(polls), world.said, world.complained) == (
         2, 5, [], ["run 7 vanished: no worktree left behind\n"])
-
-
-def test_main_does_not_exit_or_report_vanished_and_keeps_looping_when_a_run_with_no_worktree_is_absent_for_one_pass_then_live_again_issue_3345(
-        dispatch):
-    world = FakeWorld(_tick(["7"]), _tick([]), _tick(["7"]))
-
-    code = dispatch.main(["--target", "1"], world=world)
-
-    assert (code, world.said, world.complained) == (None, [], [])
 
 
 def test_main_does_not_exit_or_report_vanished_when_a_run_with_no_worktree_is_absent_once_live_again_then_absent_once_more_issue_3345(
@@ -1504,13 +1467,6 @@ def test_main_with_help_prints_the_usage_on_stdout_and_exits_0_launching_nothing
     code, out, err = run_cli(dispatch, ["--help"])
 
     assert (code, out, err, launches, reads) == (0, "usage: dispatch.sh [--target <N>]  (N a whole number >= 0; --target 0 holds dispatch: keeps watching and reporting exits, launches nothing; with no --target, N and the launch order come from .tdd/role-dev.state in the main working tree (.tdd/role-dev-<lane>.state under a VERI_LABEL of ready-for-agent:<lane>): its last n= line (a whole number, or auto: floor((T - W_other)/d), at least 1, at most live + the launchable queue), overridden by an unexpired timed-n line, and each override line pulls the issue it names to the front; exit 2 if that file is unreadable, has no n= line, or has a malformed n=, timed-n or override line; at its first poll, then at most once per VERI_RELEASE_PARKS_INTERVAL seconds (default 300), it releases, as release-issue.sh does, each parked issue whose Blocked by: issues have all closed; a transient queue-read failure is retried until VERI_DISPATCH_TRANSIENT_BOUND seconds (default 300) of consecutive failed reads, any other failed queue read, save a rate limit, exits 2)\n", "", [], [])
-
-
-def test_main_with_help_writes_exactly_one_usage_line_to_the_stdout_descriptor_and_nothing_to_stderr(
-        run_cli, dispatch):
-    code, out, err = run_cli(dispatch, ["--help"])
-
-    assert (code, out, err) == (0, "usage: dispatch.sh [--target <N>]  (N a whole number >= 0; --target 0 holds dispatch: keeps watching and reporting exits, launches nothing; with no --target, N and the launch order come from .tdd/role-dev.state in the main working tree (.tdd/role-dev-<lane>.state under a VERI_LABEL of ready-for-agent:<lane>): its last n= line (a whole number, or auto: floor((T - W_other)/d), at least 1, at most live + the launchable queue), overridden by an unexpired timed-n line, and each override line pulls the issue it names to the front; exit 2 if that file is unreadable, has no n= line, or has a malformed n=, timed-n or override line; at its first poll, then at most once per VERI_RELEASE_PARKS_INTERVAL seconds (default 300), it releases, as release-issue.sh does, each parked issue whose Blocked by: issues have all closed; a transient queue-read failure is retried until VERI_DISPATCH_TRANSIENT_BOUND seconds (default 300) of consecutive failed reads, any other failed queue read, save a rate limit, exits 2)\n", "")
 
 
 def test_last_comment_returns_the_body_of_the_issues_last_comment_read_through_the_github_port_without_starting_a_gh_process(
