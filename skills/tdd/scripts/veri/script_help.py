@@ -28,7 +28,7 @@ def states_exit_code(sentence):
     return bool("non-zero" in sentence or re.search(r"[Ee]xit", sentence) and re.search(NUMBER, sentence))
 
 
-def short_form(entry_text):
+def candidate_sentences(entry_text):
     masked = CODE_SPAN.sub(lambda span: "`" * len(span[0]), entry_text)
     gaps = [gap.span() for gap in re.finditer(r"(?:(?<=\.)|(?<=\.\*)|(?<=\.\*\*))\s+", masked)
             if not masked[gap.end():gap.end() + 1].islower()]
@@ -45,7 +45,7 @@ def main(argv):
     entry_text = entry_for(argv[0])
     if entry_text is None:
         return 3
-    sentences = dict(enumerate(short_form(entry_text)))
+    sentences = dict(enumerate(candidate_sentences(entry_text)))
     bare = {code: index for index, sentence in sentences.items()
             for code in re.findall(NUMBER, CODE_SPAN.sub(" ", sentence))}
     last = bare | {code: index for index, sentence in sentences.items() if re.search(r"[Ee]xit", sentence)
