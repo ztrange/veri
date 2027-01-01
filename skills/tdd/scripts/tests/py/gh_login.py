@@ -3,6 +3,10 @@ import json
 import subprocess
 
 
+def new_process():
+    return importlib.reload(importlib.import_module("veri.author_trust"))
+
+
 def answer_user(monkeypatch, login="veri-bot", returncode=0, stderr=""):
     github = importlib.import_module("veri.github")
     in_place = github.gh_api

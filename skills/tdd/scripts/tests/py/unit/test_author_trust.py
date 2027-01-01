@@ -4,14 +4,12 @@ import subprocess
 
 import pytest
 
-from gh_login import answer_user
+from gh_login import answer_user, new_process
 
 
 @pytest.fixture
-def author_trust(monkeypatch):
-    module = importlib.import_module("veri.author_trust")
-    monkeypatch.setattr(module, "_TRUSTING_LOGIN", {})
-    return module
+def author_trust():
+    return new_process()
 
 
 def run_worktree(tmp_path):

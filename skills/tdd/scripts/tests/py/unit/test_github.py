@@ -12,6 +12,7 @@ import time
 import pytest
 
 from conftest import SCRIPTS
+from gh_login import new_process
 from process_fakes import HANGS
 
 
@@ -2113,13 +2114,12 @@ def test_6334_outside_a_runs_worktree_the_gh_login_is_kept_in_the_process_only_a
     (main / ".git").mkdir(parents=True)
     (main / ".tdd").mkdir()
     monkeypatch.chdir(main)
-    monkeypatch.setattr(author_trust, "_TRUSTING_LOGIN", {})
     fake = fake_processes.answers({"gh api user": (0, '{"login": "veri-bot"}', "")})
     mine = {"author_association": "NONE", "user": {"login": "veri-bot"}}
 
     first_process = [author_trust.trusted_comment(mine), author_trust.trusted_comment(mine)]
     reads_by_first_process = fake.calls.count("gh api user")
-    author_trust._TRUSTING_LOGIN.clear()
+    new_process()
     second_process = author_trust.trusted_comment(mine)
 
     assert (first_process, reads_by_first_process, second_process, fake.calls.count("gh api user"),
@@ -2133,12 +2133,11 @@ def test_6334_in_a_runs_worktree_a_gh_login_read_gh_does_not_answer_is_not_kept_
     (run / ".tdd").mkdir(parents=True)
     (run / ".git").write_text("gitdir: %s\n" % (tmp_path / "main" / ".git" / "worktrees" / "7"))
     monkeypatch.chdir(run)
-    monkeypatch.setattr(author_trust, "_TRUSTING_LOGIN", {})
     mine = {"author_association": "NONE", "user": {"login": "veri-bot"}}
     unanswered = fake_processes.answers({"gh api user": (1, "", "HTTP 502")})
 
     first_process = author_trust.trusted_comment(mine)
-    author_trust._TRUSTING_LOGIN.clear()
+    new_process()
     answered = fake_processes.answers({"gh api user": (0, '{"login": "veri-bot"}', "")})
     second_process = author_trust.trusted_comment(mine)
 
