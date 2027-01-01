@@ -19,6 +19,27 @@ def _is_veri_link(link, veri_skills):
     return os.path.islink(link) and os.readlink(link).startswith(veri_skills + os.sep)
 
 
+def _remove_retired(target, veri_skills):
+    removed = []
+    for name in RETIRED:
+        link = os.path.join(target, name)
+        if _is_veri_link(link, veri_skills):
+            os.unlink(link)
+            removed.append("/.claude/skills/" + name)
+            print("removed " + name)
+    return removed
+
+
+def _create_links(target, veri_skills):
+    for name in LINKED:
+        link = os.path.join(target, name)
+        if os.path.islink(link) and not os.path.exists(link):
+            os.unlink(link)
+        if not os.path.islink(link):
+            os.symlink(os.path.join(veri_skills, name), link)
+            print(name)
+
+
 def _list_in_exclude(common, removed):
     exclude = os.path.join(common, "info", "exclude")
     os.makedirs(os.path.dirname(exclude), exist_ok=True)
@@ -55,20 +76,8 @@ def main(argv):
         if os.path.lexists(link) and not _is_veri_link(link, veri_skills):
             print("install-links.sh: not a veri link, left untouched: " + link, file=sys.stderr)
             return 2
-    removed = []
-    for name in RETIRED:
-        link = os.path.join(target, name)
-        if _is_veri_link(link, veri_skills):
-            os.unlink(link)
-            removed.append("/.claude/skills/" + name)
-            print("removed " + name)
-    for name in LINKED:
-        link = os.path.join(target, name)
-        if os.path.islink(link) and not os.path.exists(link):
-            os.unlink(link)
-        if not os.path.islink(link):
-            os.symlink(os.path.join(veri_skills, name), link)
-            print(name)
+    removed = _remove_retired(target, veri_skills)
+    _create_links(target, veri_skills)
     _list_in_exclude(done.stdout.strip(), removed)
     return 0
 
