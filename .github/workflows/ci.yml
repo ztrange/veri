@@ -84,6 +84,9 @@ jobs:
           cache: pip
           cache-dependency-path: requirements-dev.txt
 
+      # Pull requests only: the check judges a change against its merge base with the default branch,
+      # which a push to that branch no longer has (the base is HEAD itself). Finding that base is also
+      # why the checkout above takes the whole history (fetch-depth: 0).
       - name: file length
         if: github.event_name == 'pull_request'
         env:
