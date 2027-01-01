@@ -859,3 +859,15 @@ def test_a_rerouted_red_reporting_needs_value_stops_with_exit_1_naming_the_line_
 
     assert (code, out.splitlines()[-1]) == (1, "stopped at leaf " + needs), out + err
     assert (fake.launched(), fake.all("tests-frozen.sh")) == ([], [])
+
+
+def test_a_rerouted_reds_needs_value_line_wins_over_its_passes_untestable_or_holds_report(reroute):
+    needs = "NEEDS_VALUE: the sha256 of tool 1.4 | the release page is unreachable"
+    got = []
+    for against in ("PASSES", "UNTESTABLE", "HOLDS"):
+        reroute(answers={**ROUTE_RED, ("wait-leaf.sh", "develop-red-contradicted"): (3, "")})
+        code, out, _, fake = reroute(files={"develop-red-contradicted.out": "AGAINST_UNMODIFIED: %s\n%s\n"
+                                                                            % (against, needs)})
+        got.append((against, code, out.splitlines()[-1], fake.launched(), fake.all("tests-frozen.sh")))
+
+    assert got == [(against, 1, "stopped at leaf " + needs, [], []) for against in ("PASSES", "UNTESTABLE", "HOLDS")]
