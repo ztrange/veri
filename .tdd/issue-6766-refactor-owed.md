@@ -52,3 +52,7 @@ applied | 7b26563fd847042f110f153495a90e45b462f6b3 | Leaky Scope: Move Statement
 - test-only | Duplicated Code: Extract Function — in the same file, each case's `answer` stub repeats the git/tick-ledger pass-through, the step-tick call, the launch record and the final exit-3 list; build the stub in one helper that takes each case's `develop-diff` action
 - test-only | Long Function: Extract Function — the new rename case and its sibling cases have bodies over 30 lines; the two helpers above would shorten them
 - test-only | Large Module: Extract Class — the same test file is 425 lines, over 400; the two helpers above, or moving some cases to a second test file, would bring it under
+### fix what verify-branch rejected: UNPINNED: a `[file-length]` step that loses or adds one copy of a case identical in name and body to another is undone, because cases are compared with their multiplicity (FZ3) ⟦branch-repair⟧ ⟦criterion 3⟧
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_diff_step_file_length_process.py`, the new copy-count case repeats the repository setup (`new_repo`, git config, ignore rule, preflight, branch-base and spec files) and the `answer` stub of the earlier cases; move both into a shared helper
+- test-only | Long Function: Extract Function — the test functions in that file have bodies over 30 lines, which the same shared setup and stub helper would shorten
+- test-only | Large Module: Move Function — that file is 487 lines, over the 400-line threshold; move some of its cases into a sibling test file
