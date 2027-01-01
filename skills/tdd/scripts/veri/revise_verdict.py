@@ -53,7 +53,7 @@ def recorded(ctx, at):
     n, wt, step, values = ctx
     if values["phase"] != "red":
         return True
-    pinned = at == "verdict-pin" or at == SKIPPED and values["pin_skipped"]
+    pinned = at == red_half.VERDICT_PIN or at == SKIPPED and values["pin_skipped"]
     discarded = pinned and not red_half.green_follows(step, rerouted_red(wt, n, step))
     if wrote_no_test(values) or discarded or frozen(ctx):
         fused.checked("5", fused.script("red-setup.sh"), "record", n, cwd=wt, ok=(0, 2, 3),
