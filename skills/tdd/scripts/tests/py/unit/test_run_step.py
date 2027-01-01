@@ -1334,13 +1334,16 @@ DEAD_PID = 2 ** 22 + 1  # above macOS's and Linux's default pid_max: no process 
 
 
 def test_5044_a_call_without_from_while_another_conductors_green_half_wait_names_a_live_leaf_starts_at_red_half(
-        step):
+        step, monkeypatch):
     import json
+    run_step = importlib.import_module("veri.run_step")
     tdd = step.wt / ".tdd"
     (tdd / "conductor.pid").write_text("%d\nstarted\n" % os.getpid())
     (tdd / "issue-12-green-half-wait").write_text(json.dumps(
         {"conductor": {"pid": "1", "started": "earlier"}, "at": "verdict-green", "values": {}, "step": STEP}))
-    (tdd / "leaf.owner").write_text("%d verify-green\n" % DEAD_PID)
+    owner = tdd / "leaf.owner"
+    owner.write_text("%d verify-green\n" % os.getpid())
+    monkeypatch.setattr(run_step, "SLEEP", lambda _: owner.write_text("%d verify-green\n" % DEAD_PID))
 
     code, out, err, stages = step()
 
