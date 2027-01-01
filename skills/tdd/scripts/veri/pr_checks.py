@@ -22,6 +22,7 @@ NAME = "pr-checks"
 USAGE = "usage: pr-checks.sh <n>"
 LINT = "lint"
 SEPARATOR = " | "
+EXIT = " exit %d"
 LEDGER = run_dir.ledger("", "%s")
 DETACH = fused.script("detach-command.sh")
 DETECT = fused.script("detect-test-command.sh")
@@ -153,7 +154,7 @@ def lint(branch):
         elif os.path.exists(path(branch.wt, ".tdd/issue-%s-lint-unrepaired" % branch.n)):
             added = "No repair step could be added."
         else:
-            raise fused.Stop(LINT, fused.shown(*waited, **files) + " exit %d" % waited_code, 1)
+            raise fused.Stop(LINT, fused.shown(*waited, **files) + EXIT % waited_code, 1)
         write_lint_section(branch, said(branch.wt, ".tdd/issue-%s-lint.md" % branch.n) + added + "\n")
 
 
@@ -223,7 +224,7 @@ def file_length(branch):
     if code == 1:
         raise fused.Stop(where, " || ".join(out.splitlines()), 1)
     if code:
-        raise fused.Stop(where, fused.shown(*call) + " exit %d" % code, 2)
+        raise fused.Stop(where, fused.shown(*call) + EXIT % code, 2)
 
 
 def branch_checks(branch):
@@ -246,7 +247,7 @@ def branch_checks(branch):
     code = fused.call(*waited, cwd=branch.wt)[0]
     fused.wait_over(code, where, fused.wait_record(branch.wt, branch.n, NAME))
     if code not in (0, 1):
-        raise fused.Stop(where, fused.shown(*waited) + " exit %d" % code, 2)
+        raise fused.Stop(where, fused.shown(*waited) + EXIT % code, 2)
     mark(branch, where, "stage-end", "stage=" + where, "status=%d" % code, "secs=%d" % (time.time() - began))
     if code:
         lines = said(branch.wt, ".tdd/branch-checks.out").splitlines()
@@ -258,7 +259,7 @@ def found(wt, where, out, *args):
     """Whether the call exits 0 rather than 3; any other exit stops it at <where> with exit 2."""
     code = fused.call(*args, cwd=wt, out=out)[0]
     if code not in (0, 3):
-        raise fused.Stop(where, fused.shown(*args, out=out) + " exit %d" % code, 2)
+        raise fused.Stop(where, fused.shown(*args, out=out) + EXIT % code, 2)
     return code == 0
 
 
