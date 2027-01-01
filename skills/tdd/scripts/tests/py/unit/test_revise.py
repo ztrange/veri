@@ -453,6 +453,18 @@ def test_6739_a_plain_steps_revised_red_reporting_passes_records_no_frozen_test_
     assert [c[1] for c in fake.calls if c[0] == "tests-frozen.sh" and c[1][:1] == ("record",)] == []
 
 
+def test_6739_a_replaces_case_steps_revised_red_reporting_passes_records_its_replacement_case_past_the_pin(revise):
+    step = "port it: replaces 'case one' in tests/py/test_x.py ⟦replaces-case⟧ ⟦criterion 2⟧"
+    _red(revise)
+    (revise.wt / ".tdd" / "issue-12.md").write_text(LEDGER % step)
+    report = RED_REPORT.replace("AGAINST_UNMODIFIED: FAILS", "AGAINST_UNMODIFIED: PASSES")
+    code, out, err, fake = revise(fake=Fake(report=report), argv=("12", "red"), missing=("red-half",))
+
+    assert (code, fake.launched()) == (0, ["revise-red-1", "verdict-pin"]), (out, err)
+    assert [c[1] for c in fake.calls if c[0] == "tests-frozen.sh" and c[1][:1] == ("record",)] == [
+        ("record", "--step", step, "--red-case", "tests/test_b.py::test_two", "tests/test_b.py")]
+
+
 def test_6441_with_pin_switched_off_a_plain_steps_revised_passes_still_runs_fails_at_base_on_the_revised_case(revise):
     _red(revise)
     (revise.wt / ".tdd" / "issue-12-skip-verify").write_text("pin\n")
