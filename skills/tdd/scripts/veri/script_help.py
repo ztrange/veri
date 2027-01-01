@@ -46,8 +46,10 @@ def main(argv):
     if entry_text is None:
         return 3
     sentences = dict(enumerate(short_form(entry_text)))
-    last = {code: index for index, sentence in sentences.items() if re.search(r"[Ee]xit", sentence)
-            for code in re.findall(NUMBER, sentence)}
+    bare = {code: index for index, sentence in sentences.items()
+            for code in re.findall(NUMBER, CODE_SPAN.sub(" ", sentence))}
+    last = bare | {code: index for index, sentence in sentences.items() if re.search(r"[Ee]xit", sentence)
+                   for code in re.findall(NUMBER, sentence)}
     droppable = [index for index in sentences if index not in {0, *last.values()}]
     closing = f"Whole entry: script-help.sh {argv[0]} --full"
     short = "\n".join(sentences.values()) + "\n" + closing
