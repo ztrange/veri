@@ -1,18 +1,21 @@
 ### 📊 Metrics — issue 6809
 
-Wall time for the issue: 9569 s, summed over the run's launches, without the time between them.
+Wall time for the issue: 14008 s, summed over the run's launches, without the time between them.
 Seconds the machine was not running inside that span: 1 s, excluded from it.
-Steps done: 19 of 20 planned.
-GitHub calls: 251; largest kinds: GET repos/{owner}/{repo}/issues/{n} 49, POST repos/{owner}/{repo}/issues/{n}/comments 36, GET repos/{owner}/{repo}/issues/{n}/comments?per_page={v}&page={v} 30
-Outcome: the run bailed — revise-impossible, a process failure.
+Steps done: 23 of 24 planned.
+GitHub calls: 337; largest kinds: GET repos/{owner}/{repo}/issues/{n} 60, POST repos/{owner}/{repo}/issues/{n}/comments 48, GET repos/{owner}/{repo}/issues/{n}/comments?per_page={v}&page={v} 40
+Outcome: the run bailed — revise-exhausted, a process failure.
 Lane: ready-for-agent
 Bail: 1798802543 revise-impossible
-Rework: rejected=1.56 repairs=1.54 lost=0.00 conductor=1.95 total=13.35
+Bail: 1798807082 revise-exhausted
+Rework: rejected=1.84 repairs=4.30 lost=0.00 conductor=4.49 total=19.82
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $5.16 over 80 turns, in 2 sessions, on opus (estimate).
+Conductor own spending: $8.37 over 136 turns, in 3 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 22144 tokens, largest 230802 tokens
-Conductor context: first turn 22142 tokens, largest 166977 tokens
+Conductor context: first turn 22142 tokens, largest 169640 tokens
+Conductor context: first turn 22145 tokens, largest 224822 tokens
+The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
 
@@ -70,34 +73,68 @@ Conductor context: first turn 22142 tokens, largest 166977 tokens
 | 50 | $0.05 | 228842 |
 | 51 | $0.05 | 229907 |
 | 52 | $0.05 | 230802 |
-| 53 | $0.14 | 22142 |
-| 54 | $0.06 | 29039 |
-| 55 | $0.11 | 42600 |
-| 56 | $0.06 | 48737 |
-| 57 | $0.09 | 59277 |
-| 58 | $0.12 | 72251 |
-| 59 | $0.04 | 75087 |
-| 60 | $0.04 | 78030 |
-| 61 | $0.04 | 81091 |
-| 62 | $0.07 | 87321 |
-| 63 | $0.08 | 95252 |
-| 64 | $0.04 | 98463 |
-| 65 | $0.04 | 101010 |
-| 66 | $0.05 | 104709 |
-| 67 | $0.05 | 108617 |
-| 68 | $0.07 | 114361 |
-| 69 | $0.04 | 116622 |
-| 70 | $0.03 | 117718 |
-| 71 | $0.03 | 118852 |
-| 72 | $0.04 | 120988 |
-| 73 | $0.05 | 124026 |
-| 74 | $0.05 | 127572 |
-| 75 | $0.06 | 131729 |
-| 76 | $0.11 | 142163 |
-| 77 | $0.07 | 146923 |
-| 78 | $0.08 | 152872 |
-| 79 | $0.07 | 157719 |
-| 80 | $0.11 | 166977 |
+| 53 | $0.16 | 22142 |
+| 54 | $0.07 | 29039 |
+| 55 | $0.13 | 42600 |
+| 56 | $0.08 | 48737 |
+| 57 | $0.11 | 59277 |
+| 58 | $0.13 | 72251 |
+| 59 | $0.05 | 75087 |
+| 60 | $0.06 | 78030 |
+| 61 | $0.05 | 81091 |
+| 62 | $0.09 | 87321 |
+| 63 | $0.09 | 95252 |
+| 64 | $0.07 | 98463 |
+| 65 | $0.05 | 101010 |
+| 66 | $0.07 | 104709 |
+| 67 | $0.07 | 108617 |
+| 68 | $0.08 | 114361 |
+| 69 | $0.06 | 116622 |
+| 70 | $0.05 | 117718 |
+| 71 | $0.05 | 118852 |
+| 72 | $0.05 | 120988 |
+| 73 | $0.07 | 124026 |
+| 74 | $0.07 | 127572 |
+| 75 | $0.07 | 131729 |
+| 76 | $0.13 | 142163 |
+| 77 | $0.08 | 146923 |
+| 78 | $0.10 | 152872 |
+| 79 | $0.08 | 157719 |
+| 80 | $0.12 | 166977 |
+| 81 | $0.07 | 168603 |
+| 82 | $0.05 | 169640 |
+| 83 | $0.14 | 22145 |
+| 84 | $0.02 | 23939 |
+| 85 | $0.04 | 28098 |
+| 86 | $0.11 | 40835 |
+| 87 | $0.12 | 54827 |
+| 88 | $0.03 | 56646 |
+| 89 | $0.23 | 83765 |
+| 90 | $0.04 | 87196 |
+| 91 | $0.12 | 100215 |
+| 92 | $0.13 | 113879 |
+| 93 | $0.15 | 129901 |
+| 94 | $0.18 | 149090 |
+| 95 | $0.05 | 151244 |
+| 96 | $0.04 | 153045 |
+| 97 | $0.08 | 159401 |
+| 98 | $0.12 | 170681 |
+| 99 | $0.05 | 172571 |
+| 100 | $0.05 | 174514 |
+| 101 | $0.06 | 177595 |
+| 102 | $0.05 | 179250 |
+| 103 | $0.05 | 181564 |
+| 104 | $0.05 | 183279 |
+| 105 | $0.04 | 184194 |
+| 106 | $0.04 | 185122 |
+| 107 | $0.06 | 188003 |
+| 108 | $0.06 | 190683 |
+| 109 | $0.05 | 191801 |
+| 110 | $0.07 | 195653 |
+| 111 | $0.11 | 204091 |
+| 112 | $0.11 | 212632 |
+| 113 | $0.12 | 222131 |
+| 114 | $0.07 | 224822 |
 
 #### Conductor comments, by family
 
@@ -122,21 +159,24 @@ Conductor context: first turn 22142 tokens, largest 166977 tokens
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 62 | 3.92 |
+| between | 86 | 6.48 |
 | preflight | 1 | 0.07 |
 | plan | 4 | 0.39 |
 | refactor-loop | 3 | 0.20 |
-| structural | 1 | 0.07 |
+| structural | 8 | 0.43 |
 | develop-test-quality | 1 | 0.11 |
-| verify-branch | 6 | 0.34 |
-| revise-diff | 2 | 0.07 |
+| verify-branch | 9 | 0.60 |
+| revise-diff | 2 | 0.11 |
+| untimed | 22 | 0.00 |
 
 #### Conductor by kind of turn (estimated)
 
 | kind | turns | output tokens | $ |
 | --- | ---: | ---: | ---: |
-| other | 76 | 1275 | 4.92 |
-| read | 4 | 109 | 0.24 |
+| other | 108 | 25944 | 8.03 |
+| read | 5 | 113 | 0.32 |
+| unseen | 22 | 0 | 0.00 |
+| next | 1 | 8 | 0.02 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-6, claude-sonnet-5-5, claude-sonnet-5-6.
 
@@ -145,20 +185,22 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | legacy | 1 | 0 | 0 | 0 | 14 | 9 | 4 | 8 | 1169 | 62874 | 27257 | 0.09 |
-| plan | 5 | 2 | 3 | 0 | 293 | 261 | 44 | 66 | 38739 | 1730270 | 327336 | 1.38 |
-| diff | 21 | 8 | 1 | 0 | 2916 | 387 | 139 | 240 | 54879 | 2316100 | 474621 | 2.22 |
-| red | 17 | 7 | 0 | 0 | 971 | 314 | 95 | 174 | 45797 | 1632077 | 331384 | 1.57 |
+| plan | 6 | 3 | 3 | 0 | 329 | 289 | 50 | 76 | 42729 | 1930903 | 386576 | 1.59 |
+| diff | 26 | 9 | 1 | 0 | 3898 | 526 | 174 | 298 | 73174 | 2905037 | 614265 | 3.09 |
+| red | 24 | 10 | 0 | 0 | 1442 | 445 | 140 | 252 | 64077 | 2427421 | 482084 | 2.32 |
 | pin | 2 | 2 | 0 | 0 | 41 | 29 | 11 | 18 | 4490 | 159518 | 38589 | 0.16 |
-| green | 14 | 7 | 0 | 0 | 1092 | 209 | 73 | 138 | 31098 | 1262603 | 255011 | 1.08 |
-| refactor | 8 | 1 | 0 | 0 | 207 | 110 | 28 | 52 | 15491 | 424836 | 147941 | 0.57 |
+| green | 20 | 10 | 0 | 0 | 1502 | 272 | 102 | 196 | 39516 | 1769844 | 358600 | 1.47 |
+| refactor | 11 | 1 | 0 | 0 | 250 | 147 | 34 | 64 | 20730 | 499324 | 208076 | 0.78 |
 | prose | 4 | 0 | 0 | 0 | 25 | 18 | 4 | 8 | 3243 | 7530 | 8478 | 0.05 |
 | skill-edit | 1 | 0 | 0 | 0 | 13 | 11 | 6 | 12 | 1225 | 80055 | 10160 | 0.05 |
 | trace-rows | 1 | 0 | 0 | 0 | 16 | 15 | 8 | 14 | 1951 | 88687 | 11097 | 0.06 |
-| predicate | 1 | 0 | 0 | 0 | 8 | 6 | 3 | 6 | 770 | 38396 | 12104 | 0.04 |
-| cover | 1 | 0 | 0 | 0 | 20 | 11 | 5 | 10 | 1669 | 88052 | 22546 | 0.08 |
-| structural | 1 | 0 | 0 | 0 | 17 | 12 | 5 | 10 | 1608 | 92579 | 21684 | 0.08 |
+| predicate | 2 | 0 | 0 | 0 | 17 | 13 | 6 | 12 | 1535 | 77383 | 24299 | 0.08 |
+| cover | 2 | 0 | 0 | 0 | 43 | 23 | 10 | 20 | 3256 | 176248 | 43443 | 0.16 |
+| structural | 2 | 0 | 0 | 0 | 48 | 30 | 13 | 26 | 3894 | 258377 | 44509 | 0.18 |
 | test-quality | 1 | 0 | 0 | 0 | 28 | 26 | 3 | 6 | 3771 | 42104 | 21789 | 0.10 |
-| branch | 1 | 0 | 1 | 0 | 1409 | 83 | 14 | 22 | 12400 | 352329 | 206858 | 0.68 |
+| branch | 2 | 0 | 2 | 0 | 2502 | 134 | 21 | 32 | 20085 | 426147 | 285570 | 0.96 |
+| transform | 1 | 0 | 1 | 0 | 116 | 12 | 5 | 10 | 1465 | 77690 | 14777 | 0.06 |
+| exhausted | 1 | 0 | 0 | 0 | 120 | 24 | 7 | 8 | 2507 | 93091 | 39054 | 0.26 |
 
 #### REJECT outcomes
 
@@ -166,15 +208,16 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | plan | 3 | 2 | 0 | 1 | 0 | 0 | 0 |
 | diff | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
-| branch | 1 | 0 | 0 | 1 | 0 | 0 | 0 |
+| branch | 2 | 0 | 0 | 1 | 1 | 0 | 0 |
+| transform | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| developer | claude-sonnet-5-6 | 36 | 0 | 0 | 0 | 2188 | 616 | 201 | 380 | 89614 | 3613164 | 725464 | 3.07 |
-| verifier | claude-sonnet-5-6 | 33 | 27 | 5 | 0 | 4389 | 722 | 198 | 330 | 107102 | 4168990 | 1036669 | 4.08 |
-| developer | claude-opus-5-6 | 5 | 0 | 0 | 0 | 455 | 134 | 33 | 54 | 17116 | 508271 | 136084 | 0.94 |
+| developer | claude-sonnet-5-6 | 47 | 0 | 0 | 0 | 2699 | 757 | 251 | 480 | 108801 | 4529044 | 943550 | 3.90 |
+| verifier | claude-sonnet-5-6 | 43 | 35 | 7 | 0 | 6298 | 896 | 249 | 418 | 131775 | 4983045 | 1301519 | 5.07 |
+| developer | claude-opus-5-6 | 12 | 0 | 0 | 0 | 1369 | 341 | 88 | 142 | 43773 | 1482559 | 354916 | 2.37 |
 
 #### Rework and waste, by phase
 
@@ -195,6 +238,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | structural | 0 | 0.00 | 0 | 0.00 |
 | test-quality | 0 | 0.00 | 0 | 0.00 |
 | branch | 0 | 0.00 | 0 | 0.00 |
+| transform | 116 | 0.06 | 0 | 0.00 |
+| exhausted | 0 | 0.00 | 0 | 0.00 |
 
 #### By step
 
@@ -220,6 +265,11 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | fix the bug a strengthened test found: POSSIBLE-BUG: skills/tdd/scripts/tests/py/unit/test_script_help.py::test_main_without_full_cuts_a_short_form_over_3000_characters_at_a_sentence_and_says_exit_codes_left_out_6809 expects at most 3000 characters of output, code yields 3001 ⟦diff-checked⟧ ⟦quality-repair⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 40 | 12 | 22 | 5605 | 196453 | 43275 | 0.18 | 341 | n/a | n/a | n/a |  |  | full |
 | delete the redundant cases skills/tdd/scripts/tests/py/unit/test_script_help.py::test_main_with_a_name_prints_one_column_0_bullet_naming_that_script_and_no_other_entry, covered by kept skills/tdd/scripts/tests/py/unit/test_script_help.py::test_main_with_a_name_prints_exactly_that_scripts_entry_and_exits_0: already requires the exact `tick-ledger.sh` entry for the same call, which has only that one column-0 bullet; delete only those cases, no production code ⟦redundant-case⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧ | 3 | 2 | 0 | 0 | 0 | 0 | 39 | 17 | 28 | 5621 | 252135 | 58943 | 0.23 | 304 | n/a | n/a | n/a |  |  | full |
 | delete the extra code of what verify-branch rejected: UNPINNED: the default form is at most 3,000 characters at the exact boundary (a limit of 3,001 passes every case); UNPINNED: a standalone number above 3 does not make a sentence count as stating an exit code; UNPINNED: an entry exactly as long as its short form with the closing line is not "shorter", so it gets the short form ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 4⟧ | 4 | 0 | 1 | 0 | 0 | 0 | 97 | 28 | 44 | 12255 | 436317 | 122607 | 0.73 | unknown | 2/2 | unknown | unknown |  |  | full |
+| delete the extra code of what verify-branch rejected: UNPINNED: the default form is at most 3,000 characters at the exact boundary (the issue asks for it, so its code is taken out first, by a `SHORT_LIMIT` of 3001, and then built again test first by a step of its own); UNPINNED: a standalone number above 3 does not make a sentence count as stating an exit code (the issue asks for it, so its code is taken out first, by a number pattern of `[0-4]` in place of `[0-3]`, and then built again test first by a step of its own); UNPINNED: an entry exactly as long as its short form with the closing line is not "shorter", so it gets the short form (the issue asks for it, so its code is taken out first, by `<=` in place of `<` in that comparison, and then built again test first by a step of its own) ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧ | 3 | 1 | 0 | 0 | 0 | 0 | 51 | 18 | 30 | 6395 | 267888 | 72441 | 0.39 | 587 | 1/2 | unknown | unknown |  |  | full |
+| fix what verify-branch rejected: UNPINNED: the default form is at most 3,000 characters at the exact boundary (the issue asks for it, so its code is taken out first, by a `SHORT_LIMIT` of 3001, and then built again test first by a step of its own) ⟦branch-repair⟧ ⟦criterion 1⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 74 | 23 | 42 | 10287 | 390129 | 104988 | 0.40 | 490 | unknown | 0/5 | nothing-left |  |  | full |
+| fix what verify-branch rejected: UNPINNED: a standalone number above 3 does not make a sentence count as stating an exit code (the issue asks for it, so its code is taken out first, by a number pattern of `[0-4]` in place of `[0-3]`, and then built again test first by a step of its own) ⟦branch-repair⟧ ⟦criterion 1⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 55 | 22 | 42 | 7706 | 364316 | 89227 | 0.34 | 448 | unknown | 0/5 | nothing-left |  |  | full |
+| fix what verify-branch rejected: UNPINNED: an entry exactly as long as its short form with the closing line is not "shorter", so it gets the short form (the issue asks for it, so its code is taken out first, by `<=` in place of `<` in that comparison, and then built again test first by a step of its own) ⟦branch-repair⟧ ⟦criterion 1⟧ | 10 | 2 | 1 | 0 | 0 | 0 | 151 | 56 | 106 | 20047 | 993299 | 190903 | 0.89 | 560 | 1/2 | 0/5 | nothing-left |  |  | full |
+| delete the extra code of what verify-branch rejected: UNPINNED: a sentence whose exit word sits only inside a code span (for example "It ends with `exit 2`.") states an exit code and is kept by the default form. Searching for the exit word outside code spans only leaves every test green.; UNPINNED: `non-zero` in a sentence with no `exit` word does not count as stating an exit code. Counting it leaves every test green.; UNPINNED: the closing line says that `script-help.sh <name> --full` prints the whole entry (the words `Whole entry:`). Dropping those words leaves every test green, because the cases check only for the command.; UNPINNED: the kept sentences of the short form are joined by a single space. Joining them with newlines leaves every test green. ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧ | 3 | 0 | 0 | 0 | 0 | 0 | 112 | 24 | 36 | 14407 | 414140 | 106257 | 0.74 | unknown | 1/2 | unknown | unknown |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -234,6 +284,9 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | An entry whose short form would be longer than 3,000 characters, closing line included, ends at its last whole sentence that fits, and its closing line says that exit codes were left out as well as naming `--full`; one within 3,000 keeps the plain closing line, as the earlier case pins (one small case over a planted catalogue) ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 12 | 0.06 |
 | An entry whose first sentence alone does not fit in the 3,000 characters prints its call with its arguments (the entry's first code span), then the closing line that says exit codes were left out (one small case over a planted catalogue) ⟦criterion 1⟧ | 1 | 1/5 | structural-owed | PASS | 0 | 119 | 0.16 |
 | `script-help.sh` with no argument exits 2 with the usage line `usage: script-help.sh <name> [--full]`, and the shim's header comment states the same usage (the no-argument case's exact line in `skills/tdd/scripts/tests/py/unit/test_script_help.py`) ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 14 | 0.08 |
+| fix what verify-branch rejected: UNPINNED: the default form is at most 3,000 characters at the exact boundary (the issue asks for it, so its code is taken out first, by a `SHORT_LIMIT` of 3001, and then built again test first by a step of its own) ⟦branch-repair⟧ ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 16 | 0.07 |
+| fix what verify-branch rejected: UNPINNED: a standalone number above 3 does not make a sentence count as stating an exit code (the issue asks for it, so its code is taken out first, by a number pattern of `[0-4]` in place of `[0-3]`, and then built again test first by a step of its own) ⟦branch-repair⟧ ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 12 | 0.07 |
+| fix what verify-branch rejected: UNPINNED: an entry exactly as long as its short form with the closing line is not "shorter", so it gets the short form (the issue asks for it, so its code is taken out first, by `<=` in place of `<` in that comparison, and then built again test first by a step of its own) ⟦branch-repair⟧ ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 15 | 0.07 |
 
 #### Structural pass
 
@@ -250,35 +303,38 @@ Stopped: nothing-structural
 | An entry whose short form would be longer than 3,000 characters, closing line included, ends at its last whole sentence that fits, and its closing line says that exit codes were left out as well as naming `--full`; one within 3,000 keeps the plain closing line, as the earlier case pins (one small case over a planted catalogue) ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
 | An entry whose first sentence alone does not fit in the 3,000 characters prints its call with its arguments (the entry's first code span), then the closing line that says exit codes were left out (one small case over a planted catalogue) ⟦criterion 1⟧ | 1 | 1 | 0 | structural-owed 1 |
 | `script-help.sh` with no argument exits 2 with the usage line `usage: script-help.sh <name> [--full]`, and the shim's header comment states the same usage (the no-argument case's exact line in `skills/tdd/scripts/tests/py/unit/test_script_help.py`) ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
-| issue | 8 | ? | ? | nothing-left 6, nothing-structural 1, structural-owed 1 |
+| fix what verify-branch rejected: UNPINNED: the default form is at most 3,000 characters at the exact boundary (the issue asks for it, so its code is taken out first, by a `SHORT_LIMIT` of 3001, and then built again test first by a step of its own) ⟦branch-repair⟧ ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
+| fix what verify-branch rejected: UNPINNED: a standalone number above 3 does not make a sentence count as stating an exit code (the issue asks for it, so its code is taken out first, by a number pattern of `[0-4]` in place of `[0-3]`, and then built again test first by a step of its own) ⟦branch-repair⟧ ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
+| fix what verify-branch rejected: UNPINNED: an entry exactly as long as its short form with the closing line is not "shorter", so it gets the short form (the issue asks for it, so its code is taken out first, by `<=` in place of `<` in that comparison, and then built again test first by a step of its own) ⟦branch-repair⟧ ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
+| issue | 11 | ? | ? | nothing-left 9, nothing-structural 1, structural-owed 1 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| fast | 75 | 63 | 62 | 47 | 0 | 66 | 48 | 0 | 65 | 48 | 0 | 66 | 65 | 49 | 0 | 69 | 51 | 0 | 71 | 52 | 0 | 69 | 71 | 69 | 49 | 0 | 68 | 70 | 68 | 68 | 71 | 71 | 69 | 67 | 72 | 70 | 72 | 63 | 64 | 101 | 89 | 90 | 87 | 96 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| changed | 5 | 4 | 5 | 8 | 7 | 7 | 8 | 0 | 8 | 7 | 8 | 8 | 0 | 8 | 8 | 8 | 8 | 0 | 8 | 8 | 8 | 8 | 8 | 9 | 0 | 9 | 8 | 8 | 9 | 8 | 9 | 9 | 9 | 9 | 0 | 5 | 6 | 8 | 8 | 9 | 8 | 46 | 27 | 45 | 39 | 46 | 2 | 46 | 7 | 3 | 118 | 2 | 121 | 6 | 117 | 2 | 116 | 149 | 4 | 3 | 152 | 4 |
-| target | 1 | 2 | 2 | 2 | 2 | 2 | 2 | 3 | 3 | 2 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s | run 71 s | run 72 s | run 73 s | run 74 s | run 75 s | run 76 s | run 77 s | run 78 s | run 79 s | run 80 s | run 81 s | run 82 s | run 83 s | run 84 s | run 85 s | run 86 s | run 87 s | run 88 s | run 89 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| fast | 75 | 63 | 62 | 47 | 0 | 66 | 48 | 0 | 65 | 48 | 0 | 66 | 65 | 49 | 0 | 69 | 51 | 0 | 71 | 52 | 0 | 69 | 71 | 69 | 49 | 0 | 68 | 70 | 68 | 68 | 71 | 71 | 69 | 67 | 72 | 70 | 72 | 63 | 64 | 101 | 89 | 90 | 87 | 96 | 108 | 101 | 93 | 91 | 87 | 0 | 92 | 72 | 0 | 91 | 71 | 0 | 90 | 92 | 101 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| changed | 5 | 4 | 5 | 8 | 7 | 7 | 8 | 0 | 8 | 7 | 8 | 8 | 0 | 8 | 8 | 8 | 8 | 0 | 8 | 8 | 8 | 8 | 8 | 9 | 0 | 9 | 8 | 8 | 9 | 8 | 9 | 9 | 9 | 9 | 0 | 5 | 6 | 8 | 8 | 9 | 8 | 46 | 27 | 45 | 39 | 46 | 2 | 46 | 7 | 3 | 118 | 2 | 121 | 6 | 117 | 2 | 116 | 149 | 4 | 3 | 152 | 4 | 8 | 9 | 153 | 4 | 4 | 9 | 8 | 0 | 4 | 3 | 9 | 8 | 0 | 4 | 3 | 3 | 4 | 9 | 8 | 0 | 8 | 10 | 9 | 51 | 3 | 4 | 10 |
+| target | 1 | 2 | 2 | 2 | 2 | 2 | 2 | 3 | 3 | 2 | 3 | 3 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 2 | 2 | 0 | 0 | 0 | 0 | 167 |
-| baseline | 2 | 2 | 0 | 0 | 0 | 0 | 122 |
+| preflight | 3 | 3 | 0 | 0 | 0 | 0 | 283 |
+| baseline | 3 | 3 | 0 | 0 | 0 | 0 | 211 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 80 |
-| push | 29 | 29 | 0 | 0 | 0 | 0 | 61 |
+| push | 38 | 38 | 0 | 0 | 0 | 0 | 79 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| refactor-loop | 7 | 7 | 0 | 0 | 0 | 0 | 345 |
-| rebase | 10 | 2 | 1 | 3 | 4 | 0 | 32 |
-| structural | 1 | 1 | 0 | 0 | 0 | 0 | 63 |
-| branch-checks | 3 | 3 | 0 | 0 | 0 | 0 | 170 |
+| refactor-loop | 10 | 10 | 0 | 0 | 0 | 0 | 451 |
+| rebase | 14 | 3 | 1 | 4 | 6 | 0 | 46 |
+| structural | 2 | 2 | 0 | 0 | 0 | 0 | 325 |
+| branch-checks | 4 | 4 | 0 | 0 | 0 | 0 | 232 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 442 | 784 | 218300 | 8378010 | 1916855 | 13.35 (estimate) |
+| total | 650 | 1120 | 313434 | 14097732 | 2783455 | 19.82 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -288,9 +344,9 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| developer | claude-sonnet-5-6 | 38 | 360938 | 244681 | 76 |
-| verifier | claude-sonnet-5-6 | 33 | 420771 | 218226 | 66 |
-| developer | claude-opus-5-6 | 3 | 39199 | 6145 | 6 |
+| developer | claude-sonnet-5-6 | 52 | 499998 | 337263 | 104 |
+| verifier | claude-sonnet-5-6 | 43 | 541037 | 284356 | 86 |
+| developer | claude-opus-5-6 | 7 | 94152 | 12290 | 14 |
 | grader | claude-sonnet-5-5 | 4 | 8478 | 7530 | 8 |
 | author | claude-sonnet-5-6 | 1 | 5237 | 6610 | 2 |
 
