@@ -22,7 +22,7 @@ def test_main_with_no_argument_exits_2_printing_one_usage_line_on_stderr(run_cli
 def test_main_with_a_name_that_has_no_entry_in_scripts_md_exits_3_printing_nothing_on_stdout(run_cli, script_help):
     code, out, err = run_cli(script_help, ["no-such-script.sh"])
 
-    assert (code, out) == (3, "")
+    assert (code, out, err) == (3, "", "")
 
 
 def test_main_with_a_name_prints_exactly_that_scripts_entry_and_exits_0(run_cli, script_help):
