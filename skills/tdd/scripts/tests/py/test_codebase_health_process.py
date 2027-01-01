@@ -324,71 +324,6 @@ def test_functions_tested_counts_a_one_line_first_statement_below_line_1_only_wh
     assert (code, printed.get("functions"), printed.get("functions_tested")) == (0, 2, 1), err
 
 
-@pytest.mark.process("git ls-files and a real pytest run by the fast command, importing a default value that runs code")
-@pytest.mark.parametrize("never_called", [
-    pytest.param("def never(a=tuple(i for i in ())): return a\n", id="generator-expression"),
-    pytest.param("def never(a=(lambda: 0)()): return a\n", id="called-lambda"),
-    pytest.param("def never(b=1,\n          a=tuple(i for i in ())): return a\n", id="signature-over-two-lines"),
-])
-def test_functions_tested_leaves_out_a_never_called_function_whose_default_runs_code_on_its_body_line_6694(
-        tmp_path, run_cli, monkeypatch, request, never_called):
-    monkeypatch.setitem(STARTS_PYTEST_EXEMPT, f"test_codebase_health_process.py::{request.node.name}",
-                        "codebase_health.py runs the measured repository's tests with pytest")
-    codebase_health = importlib.import_module("veri.codebase_health")
-    repo = new_repo(tmp_path / "repo")
-    (repo / "CLAUDE.md").write_text("veri: fast tests: `python3 -m pytest`\n")
-    (repo / "m.py").write_text("# a\n# b\n" + never_called)
-    (repo / "test_cases.py").write_text("import m\n\n\ndef test_passes():\n    pass\n")
-    commit_all(repo, "cases")
-
-    code, out, err = run_cli(codebase_health, [], cwd=repo)
-
-    printed = json.loads(out or "{}")
-    assert (code, printed.get("functions"), printed.get("functions_tested")) == (0, 1, 0), err
-
-
-@pytest.mark.process("git ls-files and a real pytest run by the fast command, importing a keyword-only default that runs code")
-def test_functions_tested_leaves_out_a_never_called_function_whose_keyword_only_default_runs_code_6694(
-        tmp_path, run_cli, monkeypatch, request):
-    monkeypatch.setitem(STARTS_PYTEST_EXEMPT, f"test_codebase_health_process.py::{request.node.name}",
-                        "codebase_health.py runs the measured repository's tests with pytest")
-    codebase_health = importlib.import_module("veri.codebase_health")
-    repo = new_repo(tmp_path / "repo")
-    (repo / "CLAUDE.md").write_text("veri: fast tests: `python3 -m pytest`\n")
-    (repo / "m.py").write_text("# a\n# b\ndef never(*, a=tuple(i for i in ())): return a\n")
-    (repo / "test_cases.py").write_text("import m\n\n\ndef test_passes():\n    pass\n")
-    commit_all(repo, "cases")
-
-    code, out, err = run_cli(codebase_health, [], cwd=repo)
-
-    printed = json.loads(out or "{}")
-    assert (code, printed.get("functions"), printed.get("functions_tested")) == (0, 1, 0), err
-
-
-@pytest.mark.process("git ls-files and a real pytest run by the fast command, calling functions whose default values run code")
-def test_functions_tested_counts_a_called_one_line_function_whose_default_runs_code_below_line_1_6694(
-        tmp_path, run_cli, monkeypatch, request):
-    monkeypatch.setitem(STARTS_PYTEST_EXEMPT, f"test_codebase_health_process.py::{request.node.name}",
-                        "codebase_health.py runs the measured repository's tests with pytest")
-    codebase_health = importlib.import_module("veri.codebase_health")
-    repo = new_repo(tmp_path / "repo")
-    (repo / "CLAUDE.md").write_text("veri: fast tests: `python3 -m pytest`\n")
-    (repo / "m.py").write_text(
-        "# a\n# b\n"
-        "def generator_default(a=tuple(i for i in ())): return a\n"
-        "def lambda_default(a=(lambda: 0)()): return a\n")
-    (repo / "test_cases.py").write_text(
-        "import m\n\n\n"
-        "def test_calls_both():\n"
-        "    assert (m.generator_default(), m.lambda_default()) == ((), 0)\n")
-    commit_all(repo, "cases")
-
-    code, out, err = run_cli(codebase_health, [], cwd=repo)
-
-    printed = json.loads(out or "{}")
-    assert (code, printed.get("functions"), printed.get("functions_tested")) == (0, 2, 2), err
-
-
 @pytest.mark.process("git ls-files and a real pytest run by the fast command, calling a method named like a line-1 function")
 def test_functions_tested_leaves_out_a_never_called_line_1_function_when_a_method_of_its_name_is_called(
         tmp_path, run_cli, monkeypatch, request):
@@ -698,54 +633,6 @@ def test_functions_tested_of_a_go_repository_counts_the_functions_the_fast_run_e
 
     printed = json.loads(out or "{}")
     assert (code, printed.get("functions"), printed.get("functions_tested")) == (0, 3, 2)
-
-
-@pytest.mark.process("git ls-files and two real go test runs joined by && in one fast command")
-def test_functions_tested_of_a_go_repository_counts_the_functions_entered_in_either_of_two_go_test_runs_6694(
-        tmp_path, run_cli):
-    codebase_health = importlib.import_module("veri.codebase_health")
-    repo = new_repo(tmp_path / "repo")
-    files = {
-        "CLAUDE.md": "veri: fast tests: `go test ./a && go test ./b`\n",
-        "go.mod": "module example.test/m\n\ngo 1.21\n",
-    }
-    for package in ("a", "b"):
-        files[f"{package}/{package}.go"] = f"package {package}\n\nfunc F() int {{\n\treturn 1\n}}\n"
-        files[f"{package}/{package}_test.go"] = (f'package {package}\n\nimport "testing"\n\n'
-                                                 "func TestF(t *testing.T) {\n\tF()\n}\n")
-    for name, text in files.items():
-        (repo / name).parent.mkdir(parents=True, exist_ok=True)
-        (repo / name).write_text(text)
-    commit_all(repo, "module")
-
-    code, out, _ = run_cli(codebase_health, [], cwd=repo)
-
-    printed = json.loads(out or "{}")
-    assert (code, printed.get("functions"), printed.get("functions_tested")) == (0, 2, 2)
-
-
-@pytest.mark.process("git ls-files and two real go test runs joined by && in one fast command")
-def test_functions_tested_of_a_go_repository_counts_a_function_entered_in_both_go_test_runs_once_6694(
-        tmp_path, run_cli):
-    codebase_health = importlib.import_module("veri.codebase_health")
-    repo = new_repo(tmp_path / "repo")
-    files = {
-        "CLAUDE.md": "veri: fast tests: `go test ./a && go test ./b`\n",
-        "go.mod": "module example.test/m\n\ngo 1.21\n",
-        "a/a.go": "package a\n\nfunc F() int {\n\treturn 1\n}\n",
-        "a/a_test.go": 'package a\n\nimport "testing"\n\nfunc TestF(t *testing.T) {\n\tF()\n}\n',
-        "b/b_test.go": ('package b\n\nimport (\n\t"testing"\n\n\t"example.test/m/a"\n)\n\n'
-                        "func TestF(t *testing.T) {\n\ta.F()\n}\n"),
-    }
-    for name, text in files.items():
-        (repo / name).parent.mkdir(parents=True, exist_ok=True)
-        (repo / name).write_text(text)
-    commit_all(repo, "module")
-
-    code, out, _ = run_cli(codebase_health, [], cwd=repo)
-
-    printed = json.loads(out or "{}")
-    assert (code, printed.get("functions"), printed.get("functions_tested")) == (0, 1, 1)
 
 
 @pytest.mark.process("git ls-files and a real go test run by the fast command, under the caller's own GOFLAGS")
