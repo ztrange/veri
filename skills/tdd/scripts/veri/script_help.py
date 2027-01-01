@@ -49,8 +49,8 @@ def main(argv):
     sentences = dict(enumerate(candidate_sentences(entry_text)))
     exit_word_last = sorted(sentences.items(), key=lambda item: bool(re.search(EXIT_WORD, item[1])))
     last = {code: index for index, sentence in exit_word_last
-            for code in re.findall(
-                NUMBER, sentence if re.search(EXIT_WORD, sentence) else CODE_SPAN.sub(" ", sentence))}
+            for code in re.findall(NUMBER, CODE_SPAN.sub(" ", sentence))
+            or re.findall(NUMBER, sentence)}
     droppable = [index for index in sentences if index not in {0, *last.values()}]
     closing = f"Whole entry: script-help.sh {argv[0]} --full"
     short = "\n".join(sentences.values()) + "\n" + closing
