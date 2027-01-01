@@ -1538,3 +1538,12 @@ def test_6660_a_second_passed_extra_code_steps_not_needed_bullet_joins_the_first
     section = text.partition("\n## Extra code this run removed\n")[2]
     assert [line for line in section.split("\n") if line] == [
         first, "- a spring recoils | the goal is silent on it"], text
+
+
+def test_a_needs_value_report_stops_it_with_exit_1_naming_the_value_and_launches_no_verifier(diff):
+    line = "NEEDS_VALUE: the release date of v2 | the repository does not hold it"
+    diff(answers={("wait-leaf.sh", "develop-diff"): (3, "")})
+    code, out, err, fake = diff(report=line + "\n", answers={("suite-reported.sh", None): (2, "")})
+
+    assert (code, out.splitlines()[-1], fake.launched()) == (1, "stopped at develop " + line, [])
+    assert "step-tick.sh" not in fake.names()
