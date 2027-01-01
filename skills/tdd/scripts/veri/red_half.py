@@ -154,6 +154,8 @@ def discard(n, wt, target):
     """discard-passing.sh, stopping on the early-code line when it says it inserted that step."""
     said = fused.checked(RED_2, fused.script("discard-passing.sh"), n, cwd=wt)
     if "early-code step inserted" in said:
+        with contextlib.suppress(FileNotFoundError):
+            os.remove(fused.wait_record(wt, n, NAME))
         raise fused.Stop(RED_2, "verify-pin PASS, early-code step inserted: " + target, 1)
 
 
