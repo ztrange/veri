@@ -243,3 +243,23 @@ def test_main_without_full_takes_no_standalone_number_above_3_for_an_exit_code_6
     body = out.rstrip("\n").rpartition("\n")[0]
     kept = "`$S/demo.sh <n>` reads the ledger. A 3 means nothing to do."
     assert (code, " ".join(body.split()).removeprefix("- ")) == (0, kept)
+
+
+def test_main_without_full_prints_the_short_form_of_an_entry_exactly_as_long_and_one_shorter_whole_6809(
+        run_cli, script_help, tmp_path, monkeypatch):
+    def entry(padding):
+        return f"- `$S/demo.sh` reads.\n  Exit 1 is a failure.\n  {'X' * padding}."
+
+    catalogue = tmp_path / "SCRIPTS.md"
+    monkeypatch.setattr(script_help, "__file__", str(tmp_path / "scripts" / "veri" / "script_help.py"))
+
+    def run(text):
+        catalogue.write_text(text + "\n")
+        return run_cli(script_help, ["demo.sh"])[:2]
+
+    short = run(entry(500))[1]
+    padding = len(short.removesuffix("\n")) - len(entry(0))
+
+    assert "X" not in short
+    assert run(entry(padding)) == (0, short)
+    assert run(entry(padding - 1)) == (0, entry(padding - 1) + "\n")
