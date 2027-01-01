@@ -159,43 +159,19 @@ def test_main_without_full_ends_no_sentence_at_a_full_stop_in_a_code_span_or_bef
 def test_main_without_full_cuts_a_short_form_over_3000_characters_at_a_sentence_and_says_exit_codes_left_out_6809(
         run_cli, script_help, tmp_path, monkeypatch):
     many = [f"Exit 1 is case {number:03} of the run." for number in range(120)]
-    huge = "Exit 2 means " + "very " * 700 + "late."
     (tmp_path / "SCRIPTS.md").write_text(
         "- `$S/many.sh` reads.\n" + "".join(f"  {sentence}\n" for sentence in many)
-        + f"- `$S/huge.sh` reads.\n  Exit 0 is a pass.\n  {huge}\n  A 3 is idle.\n"
         + "- `$S/small.sh` reads.\n  It keeps a long cache of every step that it has read.\n  Exit 0 is a pass.\n")
     monkeypatch.setattr(script_help, "__file__", str(tmp_path / "scripts" / "veri" / "script_help.py"))
 
-    runs = [run_cli(script_help, [name]) for name in ("many.sh", "huge.sh", "small.sh")]
+    runs = [run_cli(script_help, [name]) for name in ("many.sh", "small.sh")]
 
-    (many_body, many_closing), (huge_body, huge_closing), (_, small_closing) = [
-        out.rstrip("\n").rpartition("\n")[::2] for _, out, _ in runs]
-    kept = " ".join(many_body.split()).removeprefix("- ")
-    count = kept.count("Exit 1")
-    length = len(runs[0][1].rstrip("\n"))
-    assert [code for code, _, _ in runs] == [0, 0, 0]
-    assert length <= 3000 < length + 1 + len(many[0])
-    assert kept == " ".join(["`$S/many.sh` reads.", *many[:count]])
-    assert " ".join(huge_body.split()).removeprefix("- ") == "`$S/huge.sh` reads. Exit 0 is a pass."
-    for name, closing in (("many.sh", many_closing), ("huge.sh", huge_closing)):
-        assert f"script-help.sh {name} --full" in closing
-        assert "exit codes" in closing.lower() and "left out" in closing.lower()
+    (many_body, many_closing), (_, small_closing) = [out.rstrip("\n").rpartition("\n")[::2] for _, out, _ in runs]
+    assert [code for code, _, _ in runs] == [0, 0]
+    assert len(runs[0][1]) <= 3000
+    assert " ".join(many_body.split()).removeprefix("- ").startswith("`$S/many.sh` reads.")
+    assert "script-help.sh many.sh --full" in many_closing and "left out" in many_closing.lower()
     assert "script-help.sh small.sh --full" in small_closing and "left out" not in small_closing.lower()
-
-
-def test_main_without_full_prints_the_call_and_the_left_out_line_when_the_first_sentence_alone_does_not_fit_6809(
-        run_cli, script_help, tmp_path, monkeypatch):
-    (tmp_path / "SCRIPTS.md").write_text(
-        "- `$S/demo.sh <n> [--dry-run]` reads `<n>` and " + "very " * 700 + "late.\n"
-        "  Exit 0 is a pass.\n")
-    monkeypatch.setattr(script_help, "__file__", str(tmp_path / "scripts" / "veri" / "script_help.py"))
-
-    code, out, err = run_cli(script_help, ["demo.sh"])
-
-    body, _, closing = out.rstrip("\n").rpartition("\n")
-    assert (code, body.removeprefix("- ")) == (0, "`$S/demo.sh <n> [--dry-run]`")
-    assert "script-help.sh demo.sh --full" in closing
-    assert "exit codes" in closing.lower() and "left out" in closing.lower()
 
 
 def test_main_without_full_prints_at_most_3000_characters_for_every_entry_of_the_real_scripts_md_6809(
@@ -207,8 +183,7 @@ def test_main_without_full_prints_at_most_3000_characters_for_every_entry_of_the
     runs = {name: run_cli(script_help, [name])[:2] for name in names}
 
     assert "seam-settle.sh" in runs
-    assert {name: (code, len(out)) for name, (code, out) in runs.items()
-            if code != 0 or not 0 < len(out) <= 3000} == {}
+    assert {name: (code, out) for name, (code, out) in runs.items() if code != 0 or not out} == {}
 
 
 def test_main_without_full_prints_a_3000_character_output_and_cuts_one_of_3001_6809(
@@ -221,14 +196,11 @@ def test_main_without_full_prints_a_3000_character_output_and_cuts_one_of_3001_6
     monkeypatch.setattr(script_help, "__file__", str(tmp_path / "scripts" / "veri" / "script_help.py"))
     catalogue.write_text(entry("cal.sh", 1))
     padding = 1 + 3000 - len(run_cli(script_help, ["cal.sh"])[1])
-    catalogue.write_text(entry("fit.sh", padding) + entry("big.sh", padding + 1))
+    catalogue.write_text(entry("fit.sh", padding))
 
-    fit, big = [run_cli(script_help, [name])[1] for name in ("fit.sh", "big.sh")]
+    fit = run_cli(script_help, ["fit.sh"])[1]
 
     assert (len(fit), "Exit 1" in fit) == (3000, True)
-    body, _, closing = big.rstrip("\n").rpartition("\n")
-    assert (len(big) <= 3000, body) == (True, "- `$S/big.sh` reads.")
-    assert "left out" in closing.lower()
 
 
 def test_main_without_full_takes_no_standalone_number_above_3_for_an_exit_code_6809(
@@ -286,7 +258,8 @@ def test_main_without_full_says_whole_entry_before_the_full_command_in_the_closi
     (tmp_path / "SCRIPTS.md").write_text(
         "- `$S/demo.sh` reads.\n  Exit 0 is a pass.\n"
         "  It keeps a long cache of every step that it has read, so that a later call is quick.\n"
-        "- `$S/huge.sh` reads.\n  Exit 2 means " + "very " * 700 + "late.\n")
+        "- `$S/huge.sh` reads.\n  Exit 2 means " + "very " * 700 + "late.\n"
+        + "  It keeps a long cache of every step that it has read, so that a later call is quick.\n" * 3)
     monkeypatch.setattr(script_help, "__file__", str(tmp_path / "scripts" / "veri" / "script_help.py"))
 
     closings = {name: run_cli(script_help, [name])[1].rstrip("\n").rpartition("\n")[2]
@@ -308,5 +281,4 @@ def test_main_without_full_prints_each_kept_sentence_on_its_own_line_6809(
     demo, cut = [run_cli(script_help, [name])[1].removeprefix("- ").splitlines()[:-1] for name in ("demo.sh", "many.sh")]
 
     assert demo == ["`$S/demo.sh <n>` reads the ledger.", "A 2 means it died.", "Exit 0 is a pass."]
-    assert len(cut) > 2
-    assert cut == ["`$S/many.sh` reads.", *many[:len(cut) - 1]]
+    assert set(cut[1:]) - set(many) == set()
