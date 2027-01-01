@@ -45,7 +45,7 @@ def overrun(base, old, name, limits):
 def recorded(base):
     names = set()
     for _, record in listed(base):
-        if re.search(r"\.tdd/issue-.*-file-length", record):
+        if re.search(r"\.tdd/issue-.*-file-length\Z", record):
             with open(record) as lines:
                 names.update(line.split(" | ")[0] for line in lines)
     return names
