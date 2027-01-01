@@ -33,6 +33,12 @@ that test.** Skip straight to the report below with `AGAINST_UNMODIFIED: UNTESTA
 criterion into something else it does not say, and do not write the costly or
 implementation-pinning test anyway to force a pass.
 
+Before writing the case, name the simplest wrong code that would pass it, not counting a
+hard-coded copy of the case's own expected value. Strengthen the case until that code fails:
+assert more, or add a contrasting example of the same criterion to the same case, never a
+second case. Skip this where doing nothing, or an empty or default value, is the whole of what
+the criterion asks.
+
 A helper the test needs, which only the test uses, is defined in Red, inside the test file:
 Green cannot write it there, because the test file is frozen once Red is verified. A failure
 caused only by an undefined name in the test file (a NameError, or an ImportError of a name
