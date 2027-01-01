@@ -7,6 +7,7 @@ import sys
 USAGE = "usage: script-help.sh <name> [--full]"
 CODE_SPAN = re.compile(r"`[^`]*`")
 NUMBER = r"(?<!\w)[0-3](?!\w|\.\d)"
+EXIT_WORD = r"[Ee]xit"
 
 
 def entry_for(name):
@@ -24,7 +25,7 @@ def entry_for(name):
 def states_exit_code(sentence):
     if re.search(NUMBER, CODE_SPAN.sub(" ", sentence)):
         return True
-    return bool("non-zero" in sentence or re.search(r"[Ee]xit", sentence) and re.search(NUMBER, sentence))
+    return bool("non-zero" in sentence or re.search(EXIT_WORD, sentence) and re.search(NUMBER, sentence))
 
 
 def candidate_sentences(entry_text):
@@ -46,10 +47,10 @@ def main(argv):
         return 3
     short_limit = 3000
     sentences = dict(enumerate(candidate_sentences(entry_text)))
-    exit_word_last = sorted(sentences.items(), key=lambda item: bool(re.search(r"[Ee]xit", item[1])))
+    exit_word_last = sorted(sentences.items(), key=lambda item: bool(re.search(EXIT_WORD, item[1])))
     last = {code: index for index, sentence in exit_word_last
             for code in re.findall(
-                NUMBER, sentence if re.search(r"[Ee]xit", sentence) else CODE_SPAN.sub(" ", sentence))}
+                NUMBER, sentence if re.search(EXIT_WORD, sentence) else CODE_SPAN.sub(" ", sentence))}
     droppable = [index for index in sentences if index not in {0, *last.values()}]
     closing = f"Whole entry: script-help.sh {argv[0]} --full"
     short = "\n".join(sentences.values()) + "\n" + closing
