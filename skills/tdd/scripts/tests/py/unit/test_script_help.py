@@ -394,3 +394,21 @@ def test_main_without_full_never_cuts_the_exit_word_sentence_whose_code_sits_onl
     lines = out.splitlines()
     assert (code, [sentence for sentence in (earlier, stated, spanned, bare) if sentence in lines],
             len(out) <= 3000) == (0, [stated, spanned], True)
+
+
+def test_main_without_full_keeps_the_closing_line_plain_when_the_uncuttable_sentences_pass_3000_6825(
+        run_cli, script_help, tmp_path, monkeypatch):
+    stated = "Exit 2 means " + "very " * 700 + "late."
+    filler = ["It keeps a long cache of every step that it has read, so that a later call is quick."] * 3
+    monkeypatch.setattr(script_help, "__file__", str(tmp_path / "scripts" / "veri" / "script_help.py"))
+
+    def run(*earlier):
+        sentences = ["`$S/huge.sh` reads.", *earlier, stated, *filler]
+        (tmp_path / "SCRIPTS.md").write_text("- " + "\n  ".join(sentences) + "\n")
+        return run_cli(script_help, ["huge.sh"])[1].splitlines()
+
+    nothing_dropped, one_dropped = run(), run("Exit 2 was an old case.")
+
+    kept = ["- `$S/huge.sh` reads.", stated]
+    closing = "Whole entry: script-help.sh huge.sh --full"
+    assert (nothing_dropped, one_dropped) == ([*kept, closing], [*kept, "Text left out. " + closing])

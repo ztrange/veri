@@ -54,8 +54,6 @@ def main(argv):
     droppable = [index for index in sentences if index not in {0, *last.values()}]
     closing = f"Whole entry: script-help.sh {argv[0]} --full"
     short = "\n".join(sentences.values()) + "\n" + closing
-    if len(short) >= short_limit:
-        short = "\n".join(sentences.values()) + "\nText left out. " + closing
     while len(short) >= short_limit and droppable:
         del sentences[droppable.pop(0)]
         short = "\n".join(sentences.values()) + "\nText left out. " + closing
