@@ -34,3 +34,4 @@
 taken | Leaky Scope: Move Statements into Function — `USAGE` in `skills/tdd/scripts/veri/file_length.py` is a module-level name only `main` uses; left because it is not duplication removal and an earlier step wrote it
 not-done | transform-rejected | Leaky Scope: Move Statements into Function — `USAGE` in `skills/tdd/scripts/veri/file_length.py` is a module-level name only `main` uses; left because it is not duplication removal and an earlier step wrote it
 taken | Magic Literal: Replace Magic Literal — name the `"undone"` marker in `diff_step.py`, now written three times (two returns in `verify` and the comparison in `run`)
+applied | 8f3cfe4c8b24deab4a6103b463c4d9d57eefafd8 | Magic Literal: Replace Magic Literal — name the `"undone"` marker in `diff_step.py`, now written three times (two returns in `verify` and the comparison in `run`)	refactor: name the "undone" marker in diff_step.py (#6766)
