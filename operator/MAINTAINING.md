@@ -12,6 +12,13 @@ no `VERSION` file, no changelog. One merged feature/fix issue is one minor bump,
 - **`git tag --sort=-v:refname`, never plain `sort`** — lexically `v0.9` outranks `v0.10`.
 - **Backfilling needs `GIT_COMMITTER_DATE`**, or retro-cut tags claim today's date.
 
+## Operator `make` targets
+
+| | |
+|---|---|
+| `make profile` | Per-case timings at or above `VERI_PROFILE_THRESHOLD`; nothing gates on it. |
+| `make ceiling` | Ramps `make test`'s workers to the highest with no timeout (`test-ceiling.sh`); hours, never in CI. |
+
 ## `make test` on the development Mac
 
 - Suite stubs are `#!/bin/sh`, and per-leaf helpers are functions sourced from `scripts/lib/`

@@ -17,10 +17,8 @@ veri: shipped folder: `skills`
 | `make test` | The full suite; must stay green, a red baseline stops the conductor. |
 | `make unit` | The fast tier: `tests/py/unit/` without `process` and `tree_audit` cases. |
 | `make install-dev` | Once per machine: the hash-checked venv at `$VERI_VENV` (default `~/.veri-tools/venv`). |
-| `make profile` | Per-case timings at or above `VERI_PROFILE_THRESHOLD`; nothing gates on it. |
 | `make unreachable` | Scripts no declared entry point reaches (`unreachable.sh`). |
 | `make report` | The `/vreport` figures (`report.sh`). |
-| `make ceiling` | Ramps `make test`'s workers to the highest with no timeout (`test-ceiling.sh`); hours, never in CI. |
 | `make watch` | Reruns `make unit` on a tracked-file change. |
 | `make run-finished ISSUE=<n>` | Whether run `<n>` is safe to merge (`run-finished.sh`). |
 | `make ready-check` | Whether veri can run in this repository (`ready-check.sh`). |
@@ -40,6 +38,9 @@ Every script speaks these four codes and the conductor branches on them:
 
 Never collapse 1 and 2: a process failure (the methodology spoke) is not a system failure
 (the plumbing broke); `classify-bail.sh` labels bails by it.
+
+What a script prints stays in the caller's context: on success a few short lines, on a failure the
+first finding and the path of the full output, and the whole text only behind a flag.
 
 
 ## Invariants worth not breaking
