@@ -142,3 +142,56 @@ def test_6766_a_case_a_file_length_step_moves_to_a_new_file_is_re_recorded_there
     assert moved in record.read_text().splitlines()
     code, out, err = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=str(wt))
     assert code == 0, out + err
+
+
+@pytest.mark.process("diff-step's and step-tick's git calls in a repository built by repo_builder, and tick-ledger.sh")
+def test_6766_a_file_length_step_whose_leaf_commits_nothing_is_undone_unverified_and_ticked(
+        tmp_path, monkeypatch, run_cli):
+    fused = importlib.import_module("veri.fused")
+    diff_step = importlib.import_module("veri.diff_step")
+    step_tick = importlib.import_module("veri.step_tick")
+    real = fused.run_script
+    wt = repo_builder.new_repo(tmp_path / ".tdd" / "wt" / "12")
+    repo_builder.git(wt, "config", "user.name", "veri")
+    repo_builder.git(wt, "config", "user.email", "veri@example.test")
+    rule = importlib.import_module("veri.ensure_run_state_ignored").RULE
+    (wt / ".tdd").mkdir()
+    split_step = STEP % ("src/calc.py", 301, 300)
+    (wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [ ] %s\n" % split_step)
+    source = "def add_up(items):\n    return sum(items)\n"
+    base = repo_builder.commit_all(wt, "plan", **{"src__calc.py": source,
+                                                  ".gitignore": "".join(line + "\n" for line in rule)})
+    (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
+    (wt / ".tdd" / "issue-12-branch-base").write_text(base + "\n")
+    (wt / ".tdd" / "issue-12-spec.md").write_text("# spec\n")
+    launched = []
+
+    def answer(name, *args, cwd=None, env=None, **kw):
+        script = os.path.basename(name)
+        if script in ("git", "tick-ledger.sh"):
+            return real(name, *args, cwd=cwd, env=env, **kw)
+        if script == "step-tick.sh":
+            return step_tick.main(list(args)), "", ""
+        if script == "detach-leaf.sh":
+            launched.append(args[1])
+        if script == "detach-leaf.sh" and args[1] == "develop-diff":
+            (wt / ".tdd" / "develop-diff.out").write_text("SUITE: make unit 1 passed\n")
+            (wt / "src" / "calc.py").write_text("")
+            (wt / "src" / "staged.py").write_text(source)
+            repo_builder.git(wt, "add", "src/staged.py")
+            (wt / "extra").mkdir()
+            (wt / "extra" / "untracked.py").write_text(source)
+        nothing = ("stop-requested.sh", "diff-leaf-deviation.sh", "criterion-finished.sh", "next-unchecked.sh")
+        return 3 if script in nothing else 0, "", ""
+
+    monkeypatch.setattr(fused, "run_script", answer)
+    code, out, err = run_cli(diff_step, ["12"], cwd=str(tmp_path))
+
+    assert launched == ["develop-diff"], out + err
+    assert code == 0, out + err
+    assert (wt / "src" / "calc.py").read_text() == source
+    assert not (wt / "src" / "staged.py").exists()
+    assert not (wt / "extra").exists()
+    assert repo_builder.git(wt, "status", "--porcelain") == ""
+    assert repo_builder.git(wt, "rev-parse", "HEAD~1") == base
+    assert "- [x] %s" % split_step in repo_builder.git(wt, "show", "HEAD:.tdd/issue-12.md")

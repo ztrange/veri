@@ -178,13 +178,15 @@ def stop_on_needs_value(wt, leaf):
 
 def verify(step_run, settled):
     """The verifier: launch_judge(), or a ⟦retire-pins⟧ step's caller breaks started first; "undone": an owed-refactor
-    step, nothing committed or an assertion or a case changed, or a ⟦file-length⟧ step that changed a test case."""
+    step, nothing committed or an assertion or a case changed, or a ⟦file-length⟧ step, nothing committed or a test case
+    changed."""
     n, wt, step, values = step_run.n, step_run.wt, step_run.step, step_run.values
     if has_kind(step, OWED_REFACTOR_MARK) and (not assertion_change.committed_since(n, wt, values["step_base"])
                                                or assertion_change.changed_assertions(wt, values["step_base"])):
         undo_whole_leaf(wt, values)
         return "undone"
-    if has_kind(step, FILE_LENGTH_MARK) and assertion_change.changed_cases(wt, values["step_base"]):
+    if has_kind(step, FILE_LENGTH_MARK) and (not assertion_change.committed_since(n, wt, values["step_base"])
+                                             or assertion_change.changed_cases(wt, values["step_base"])):
         undo_whole_leaf(wt, values)
         return "undone"
     if extra_code.recognises(step):
