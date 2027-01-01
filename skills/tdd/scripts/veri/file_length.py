@@ -18,6 +18,8 @@ def main(argv):
     found = 0
     claude_md = detect_test_command.CLAUDE_MD
     declared = detect_test_command.declared_in(claude_md, b"veri: file length:") if os.path.isfile(claude_md) else None
+    if detect_test_command.declares(claude_md, rb"^veri: file length:$"):
+        return entry.refuse("file-length.sh: not a file length line: veri: file length:")
     code_limit, test_limit = 300, 500
     if declared:
         form = re.fullmatch(rb"new (\d+)/(\d+), existing \d+/\d+", declared)
