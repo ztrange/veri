@@ -6,6 +6,7 @@ import pytest
 
 import early_code
 import repo_builder
+import stub_script
 from conftest import SCRIPTS
 
 STEP = "a widget is blue ⟦criterion 1⟧"
@@ -293,10 +294,9 @@ def test_6741_discard_passing_removes_the_discarded_record_before_it_commits_the
     (run_tree / "tests" / "test_new.py").write_bytes(ADDED.encode())
     hook = run_tree / ".git" / "hooks" / "pre-commit"
     hook.parent.mkdir(exist_ok=True)
-    hook.write_text("#!/bin/sh\n"
-                    "if [ -e .tdd/issue-12-discarded ]; then echo held; else echo gone; fi > .tdd/seen-at-commit\n"
-                    "exit %d\n" % refused)
-    hook.chmod(0o755)
+    stub_script.write_stub(hook,
+                           "if [ -e .tdd/issue-12-discarded ]; then echo held; else echo gone; fi > .tdd/seen-at-commit\n"
+                           "exit %d\n" % refused)
     repo_builder.git(run_tree, "config", "core.hooksPath", str(hook.parent))
 
     ran = subprocess.run([str(SCRIPTS / "discard-passing.sh"), "12"], cwd=run_tree, capture_output=True, text=True)
