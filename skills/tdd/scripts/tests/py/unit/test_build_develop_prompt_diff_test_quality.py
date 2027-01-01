@@ -313,3 +313,20 @@ def test_6715_the_extra_code_prompts_list_no_behaviour_a_line_outside_the_remove
     listed = [[behaviour.encode() in prompt for behaviour in (inside, above, below)] for prompt in prompts]
 
     assert listed == [[True, False, False]] * 3
+
+
+def test_6741_the_diff_prompt_carries_the_early_code_fragment_for_an_early_code_step_only(bdp, tmp_path, monkeypatch):
+    path = SCRIPTS / "prompts" / "_develop-diff-early-code.md"
+    fragment = path.read_bytes().rstrip(b"\n") if path.exists() else None
+    reason = tmp_path / "reason.md"
+    reason.write_bytes(b"the cam still lifts\n")
+    monkeypatch.setenv("VERI_ISSUE", "7")
+    early = importlib.import_module("veri.early_code").step("a cam lifts ⟦criterion 2⟧") + " ⟦added⟧ ⟦criterion 2⟧"
+    quoting = "drop the ⟦early-code⟧ sentence from the notes ⟦diff-checked⟧ ⟦criterion 2⟧"
+
+    carried = [fragment is not None and fragment in render(bdp, tmp_path, argv)
+               for step in (early, quoting, MARKED, PLAIN)
+               for argv in (["diff", "<spec>", step, "make test", "make unit"],
+                            ["revise", "diff", "<spec>", step, "make test", str(reason), "make unit"])]
+
+    assert carried == [True, True, False, False, False, False, False, False]
