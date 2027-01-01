@@ -241,6 +241,7 @@ def file_length(branch):
 
 
 def record_left_long(branch, existing, unstepped):
+    where = "file-length"
     record = ".tdd/issue-%s-file-length" % branch.n
     rows = []
     for line in existing:
@@ -249,8 +250,8 @@ def record_left_long(branch, existing, unstepped):
                   else "its ⟦file-length⟧ step failed or cut too little")
         rows.append(SEPARATOR.join((name, length, reason)) + "\n")
     write(branch.wt, record, "".join(rows))
-    answered("file-length", "git", "add", "-f", record, cwd=branch.wt)
-    answered("file-length", "git", "commit", "-m", "chore: files left over their length limit (#%s)" % branch.n,
+    answered(where, "git", "add", "-f", record, cwd=branch.wt)
+    answered(where, "git", "commit", "-m", "chore: files left over their length limit (#%s)" % branch.n,
              "--", record, cwd=branch.wt)
 
 
