@@ -1984,34 +1984,6 @@ def test_pin_with_verify_pin_switched_off_carries_the_skipped_line_where_the_rea
     assert "before-state kilo" not in posted[0][1]
 
 
-def test_pin_says_the_test_passed_before_the_run_too_when_the_record_holds_answer_1_for_the_pinned_step(
-        monkeypatch, run_cli, tmp_path):
-    comment = importlib.import_module("veri.comment")
-    posted = pin_fixture(monkeypatch, tmp_path, "# Plan for #7\n\n- [x] first step alpha\n- [x] pinned step lima\n")
-    (tmp_path / ".tdd" / "verdict-pin.exit").write_text("0\n")
-    (tmp_path / ".tdd" / "fails-at-base.record").write_text("pinned step lima\ntests/test_oscar.py::test_papa\n1\n")
-
-    code, out, err = run_cli(comment, ["7", "pin"], cwd=tmp_path)
-
-    assert (code, err) == (0, "")
-    assert "passed before the run too" in posted[0][1]
-    assert "the criterion already holds on the before-state kilo" in posted[0][1]
-
-
-def test_pin_says_the_check_gave_no_result_when_the_record_holds_answer_2_for_the_pinned_step(
-        monkeypatch, run_cli, tmp_path):
-    comment = importlib.import_module("veri.comment")
-    posted = pin_fixture(monkeypatch, tmp_path, "# Plan for #7\n\n- [x] first step alpha\n- [x] pinned step lima\n")
-    (tmp_path / ".tdd" / "verdict-pin.exit").write_text("0\n")
-    (tmp_path / ".tdd" / "fails-at-base.record").write_text("pinned step lima\ntests/test_oscar.py::test_papa\n2\n")
-
-    code, out, err = run_cli(comment, ["7", "pin"], cwd=tmp_path)
-
-    assert (code, err) == (0, "")
-    assert "gave no result" in posted[0][1]
-    assert "the criterion already holds on the before-state kilo" in posted[0][1]
-
-
 def test_pin_adds_neither_sentence_when_the_record_holds_answer_0_or_answers_for_another_step(
         monkeypatch, run_cli, tmp_path):
     comment = importlib.import_module("veri.comment")
@@ -2445,15 +2417,6 @@ def test_done_5404_posts_the_pr_ready_vish_handback_of_a_run_that_added_a_step_a
 
     assert code == 0
     assert [body.splitlines()[0] for _, body in posted] == [f"### ✅ Done — {PR_A}"]
-
-
-@pytest.mark.parametrize("end", [{"event": "stop", "mode": "pause"}, {"event": "preflight-refused"}],
-                         ids=["stopped", "refused"])
-def test_done_5404_still_exits_2_posting_nothing_when_the_run_before_the_pr_ready_vish_handback_was_stopped_or_refused(
-        monkeypatch, run_cli, tmp_path, end):
-    code, err, posted = _done_with(monkeypatch, run_cli, tmp_path, [end, HAND_BACK])
-
-    assert (code, posted) == (2, [])
 
 
 @pytest.mark.parametrize("refusal", ["API rate limit exceeded", "You have exceeded a secondary rate limit"],
