@@ -377,12 +377,16 @@ def test_with_no_stack_named_or_a_pull_request_based_elsewhere_queued_merge_wait
         tmp_path, fake_processes, monkeypatch, run_cli, stack_line, base):
     unmerged = {"state": "open", "merged": False, "head": {"sha": "9999999"}}
     world = World(tmp_path, stack_line=stack_line, base=base, reads=(unmerged,) * 20,
-                  extra={"git -C <wt> merge-base --is-ancestor 9999999 origin/main": (1, "", "")}).install(fake_processes, monkeypatch)
+                  extra={"git -C <wt> merge-base --is-ancestor 9999999 origin/main": (1, "", ""),
+                         "gh api repos/o/r/pulls/7": (0, '{"body": "Closes #7"}', "")}).install(fake_processes, monkeypatch)
 
-    join(run_cli, world)
+    code, _, err = join(run_cli, world)
 
-    asked = [c for c in world.calls if "wait-ci.sh" in c or "pulls/7/merge" in c or "pr merge" in c]
-    assert (bool(asked), world.stack_pushed()) == (True, [])
+    asked = [c.split(" -- ", 1)[1].split("/scripts/")[-1] for c in world.calls
+             if "wait-ci.sh" in c or "pulls/7/merge" in c or "pr merge" in c]
+    assert (code, asked, world.stack_pushed()) == (1, [
+        "wait-ci.sh %s 540  %s" % (PR, ORIGIN_SHA),
+        "gh api -X PUT repos/o/r/pulls/7/merge -f merge_method=rebase -f sha=%s" % ORIGIN_SHA], []), err
 
 
 def test_a_commit_pushed_to_origins_run_branch_before_the_join_is_never_force_pushed_away_exit_2_nothing_pushed(
