@@ -381,6 +381,13 @@ def test_6739_a_discard_cut_off_before_the_tick_is_finished_with_no_develop_red_
     assert code == 1 and out.splitlines()[-1].startswith("stopped at 2 verify-pin PASS: "), out
 
 
+def test_6739_a_discarded_record_naming_another_step_launches_develop_red_with_no_discard(red):
+    (red.wt / ".tdd" / "issue-12-discarded").write_text("zero ⟦criterion 1⟧\ntests/test_a.py::test_one\n1\n")
+    code, out, err, fake = red(fake=Fake(DEVELOP_ONLY))
+
+    assert ("discard-passing.sh" in fake.names(), fake.launched()[:1]) == (False, ["develop-red"]), (out, err)
+
+
 def test_6441_with_pin_switched_off_a_plain_steps_passes_still_runs_fails_at_base_on_the_target_test(red):
     (red.wt / ".tdd" / "issue-12-skip-verify").write_text("pin\n")
     code, out, err, fake = red(fake=Fake(report=REPORT.replace("FAILS", "PASSES")))
