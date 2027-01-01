@@ -23,7 +23,7 @@ def comment(association="NONE", login="veri-bot"):
     return {"author_association": association, "user": {"login": login}}
 
 
-def test_authenticated_login_reads_gh_api_through_the_github_module(author_trust, monkeypatch, tmp_path):
+def test_the_gh_login_is_read_from_gh_api_through_the_github_module(author_trust, monkeypatch, tmp_path):
     (tmp_path / ".git").mkdir()
     monkeypatch.chdir(tmp_path)
     asked = []
@@ -43,7 +43,7 @@ def test_authenticated_login_reads_gh_api_through_the_github_module(author_trust
     ((0, "not json", ""), "gh api user named no login"),
     ((0, "[]", ""), "gh api user named no login"),
 ])
-def test_authenticated_login_without_a_login_raises_no_answer_with_ghs_stderr(
+def test_a_gh_answer_without_a_login_raises_no_answer_with_ghs_stderr(
         author_trust, fake_processes, monkeypatch, tmp_path, answer, detail):
     (tmp_path / ".git").mkdir()
     monkeypatch.chdir(tmp_path)
@@ -117,7 +117,7 @@ def test_login_once_per_run_keeps_nothing_when_gh_gives_no_login(author_trust, f
     assert not (run / ".tdd" / "issue-7-gh-login").exists()
 
 
-def test_trusting_login_keeps_an_answer_but_not_a_failed_read(author_trust, fake_processes, monkeypatch, tmp_path):
+def test_trusted_comment_keeps_a_login_answer_but_not_a_failed_read(author_trust, fake_processes, monkeypatch, tmp_path):
     (tmp_path / ".git").mkdir()
     monkeypatch.chdir(tmp_path)
     unanswered = fake_processes.answers({"gh api user": (1, "", "HTTP 502")})
@@ -141,7 +141,7 @@ def test_trusting_login_keeps_an_answer_but_not_a_failed_read(author_trust, fake
     (comment("OWNER", ""), False),
     (None, False),
 ])
-def test_trusted_comment_trusts_by_association_or_the_authenticated_login(author_trust, monkeypatch, tmp_path, record, trusted):
+def test_trusted_comment_trusts_by_association_or_the_gh_users_login(author_trust, monkeypatch, tmp_path, record, trusted):
     (tmp_path / ".git").mkdir()
     monkeypatch.chdir(tmp_path)
     answer_user(monkeypatch, "veri-bot")

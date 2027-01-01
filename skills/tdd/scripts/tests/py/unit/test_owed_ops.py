@@ -147,7 +147,7 @@ def test_drain_does_not_replay_a_trusted_owed_line_whose_run_is_not_all_digits(
         0, [], [("unlabel", 77, "veri-owed")])
 
 
-def test_drain_replays_an_owners_owed_delete_when_gh_refuses_the_authenticated_login_read(
+def test_drain_replays_an_owners_owed_delete_when_gh_refuses_the_gh_users_login_read(
         run_cli, monkeypatch, fake_processes, tmp_path):
     module, seen = _owed(monkeypatch, fake_processes, tmp_path, ["veri-owed: delete refs/veri/runs/77\n"])
     answer_user(monkeypatch, returncode=1, stderr="HTTP 403: Resource not accessible by integration")

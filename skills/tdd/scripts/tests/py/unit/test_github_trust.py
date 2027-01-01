@@ -60,14 +60,14 @@ def test_a_member_whose_login_is_the_authenticated_gh_users_is_trusted(author_tr
     assert author_trust.trusted_comment(comment("MEMBER", login="veri-operator", body=DONE)) is True
 
 
-def test_the_authenticated_login_is_read_at_most_once_per_process(author_trust, monkeypatch):
+def test_the_gh_users_login_is_read_at_most_once_per_process(author_trust, monkeypatch):
     reads = answer_user(monkeypatch, "veri-operator")
     answers = [author_trust.trusted_comment(comment(association, login=login))
                for association, login in (("NONE", "a"), ("MEMBER", "veri-operator"), ("CONTRIBUTOR", "b"))]
     assert (answers, reads) == ([False, True, False], ["user"])
 
 
-def test_with_the_authenticated_login_unreadable_the_association_alone_answers_and_nothing_raises(author_trust, monkeypatch):
+def test_with_the_gh_users_login_unreadable_the_association_alone_answers_and_nothing_raises(author_trust, monkeypatch):
     reads = answer_user(monkeypatch, returncode=1, stderr="HTTP 502")
     answers = [author_trust.trusted_comment(comment(association, login="veri-operator"))
                for association in ("NONE", "MEMBER", "OWNER", "COLLABORATOR")]
