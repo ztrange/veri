@@ -90,8 +90,8 @@ def test_6739_discard_passing_gives_the_switched_off_reason_when_verify_pin_was_
 def test_6739_discard_passing_commits_the_ticked_ledger_alone_and_not_as_a_pin(run_tree):
     base = repo_builder.git(run_tree, "rev-parse", "HEAD")
     (run_tree / "tests" / "test_new.py").write_bytes(ADDED.encode())
-    (run_tree / "staged.txt").write_text("not part of the tick\n")
-    repo_builder.git(run_tree, "add", "staged.txt")
+    (run_tree / ".tdd" / "staged.txt").write_text("not part of the tick\n")
+    repo_builder.git(run_tree, "add", "-f", ".tdd/staged.txt")
 
     ran = subprocess.run([str(SCRIPTS / "discard-passing.sh"), "12"], cwd=run_tree, capture_output=True, text=True)
 
