@@ -1084,3 +1084,30 @@ def test_a_test_that_lists_what_builtins_open_is_asked_for_sees_only_the_reposit
     printed = json.loads(out or "{}")
     listed = {line for line in listing.read_text().splitlines()} if listing.exists() else set()
     assert (code, printed.get("functions_tested"), listed) == (0, 1, {'["own.txt"]'})
+
+
+@pytest.mark.process("codebase-health.sh itself over a real pytest run whose test makes json.dumps and os.path.realpath raise")
+def test_the_measurement_counts_a_call_made_while_a_test_makes_json_dumps_and_os_path_realpath_raise_6804(
+        tmp_path, monkeypatch, request):
+    monkeypatch.setitem(STARTS_PYTEST_EXEMPT, f"test_codebase_health_process.py::{request.node.name}",
+                        "codebase_health.py runs the measured repository's tests with pytest")
+    repo = new_repo(tmp_path / "repo")
+    (repo / "CLAUDE.md").write_text("veri: fast tests: `python3 -m pytest -q`\n")
+    (repo / "m.py").write_text("def called(a=1):\n    return a\n\n\ndef never_called(b=2):\n    return b\n")
+    (repo / "test_cases.py").write_text(
+        "import json\n"
+        "import os\n\n"
+        "import m\n\n\n"
+        "def test_dumps_and_realpath_fail(monkeypatch):\n"
+        "    def refuse(*a, **k):\n"
+        '        raise PermissionError("no")\n'
+        '    monkeypatch.setattr(json, "dumps", refuse)\n'
+        '    monkeypatch.setattr(os.path, "realpath", refuse)\n'
+        "    m.called()\n")
+    commit_all(repo, "cases")
+    script = Path(__file__).resolve().parents[2] / "codebase-health.sh"
+
+    code, out = ran_within(["sh", str(script)], repo, 60)
+
+    printed = json.loads(out or "{}")
+    assert (code, printed.get("functions"), printed.get("functions_tested"), printed.get("unit_tests")) == (0, 2, 1, 1)

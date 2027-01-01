@@ -23,6 +23,8 @@ from coverage import CoveragePlugin
 
 CALLS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "calls")
 OPEN = open
+DUMPS = json.dumps
+REALPATH = os.path.realpath
 
 
 class Recorder(CoveragePlugin):
@@ -35,7 +37,7 @@ class Recorder(CoveragePlugin):
         if call not in self.seen:
             self.seen.add(call)
             with OPEN(CALLS, "a") as calls:
-                calls.write(json.dumps([os.path.realpath(call[0]), *call[1:]]) + "\\n")
+                calls.write(DUMPS([REALPATH(call[0]), *call[1:]]) + "\\n")
 
 
 def coverage_init(registry, options):
