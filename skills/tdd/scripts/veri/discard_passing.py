@@ -11,6 +11,7 @@ import run_dir
 import tick_ledger
 
 USAGE = "usage: discard-passing.sh <n>"
+DISCARDED = ".tdd/issue-%s-discarded"
 
 
 def put_back(names):
@@ -39,7 +40,7 @@ def main(argv):
     if stray:
         entry.refuse(*stray, prefix="discard-passing.sh: changed and no test file: ")
         return 1
-    with open(".tdd/issue-%s-discarded" % argv[0], "w") as handle:
+    with open(DISCARDED % argv[0], "w") as handle:
         handle.write(record)
     put_back(tests)
     skipped = verdict == "skipped"

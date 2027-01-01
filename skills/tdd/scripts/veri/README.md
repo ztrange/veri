@@ -1597,6 +1597,9 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
   Before the launch it calls `run_ahead` with the step's `StepRun`, the settled values and the branch base, which makes verify-green's fast run and, when `affected-suites.sh HEAD` prints test files, its changed run through `timed-test-run.sh` outside any leaf (#4860), their output in `.tdd/green-pre-run-fast.out`, `.tdd/green-pre-run-affected.out` and `.tdd/green-pre-run-changed.out`, so a green run is on record for the verifier's matching runs to reuse; no exit of theirs stops it. `changed_command` builds the changed run's argv from the line `run_line.run_lines` gives for the branch base, `<those paths>` replaced by the paths (space-joined in veri's own tree, shell-quoted elsewhere), and gives `None`, no changed run, when the base does not resolve or the repository declares no one-file command.
 - `rerouted_cases(wt, step)`: the cases the step's reroute events name, once each, in journal order, each event's `case` split into its cases, for `revise.sh`'s tests-frozen exemptions.
 
+## discard_passing
+- `DISCARDED`: `.tdd/issue-%s-discarded`, the record of the test last discarded, its step's text first; `red-half.sh` reads it to finish the step after a resume, and `comment.sh retire` to name the test.
+
 ## red_half
 - `refused(step)`: the step kinds of `REFUSED` a step is, whose Red is not red-half's (RH1), ⟦go-red⟧ by `ledger.is_go_red`, each stopping `run-step.sh` before any stage on `seam=none`.
 - `launch_verdict(where, ctx, settled)`: verdict-red's launch, the one set of `run-verdict.sh` arguments red-half.sh, `revise.sh`'s re-verify and `reroute.sh`'s verify-red share (PRD 038.9 RVS13, PRD 038.10 RRT10).

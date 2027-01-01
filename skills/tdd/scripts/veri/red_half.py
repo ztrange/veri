@@ -16,6 +16,7 @@ import ledger
 import replaces_case
 import report as leaf_report
 import run_dir
+from discard_passing import DISCARDED
 from ledger import handed_out
 
 NAME = "red-half"
@@ -24,7 +25,6 @@ USAGE = "usage: red-half.sh <n>"
 SPEC = run_dir.spec("", "%s")
 # The step's start: the HEAD its Red leaf launched on, holds-step.sh's <step-start-sha> on a HOLDS (PRD 044 D9).
 STEP_START = ".tdd/issue-%s-step-start"
-DISCARDED = ".tdd/issue-%s-discarded"
 LEDGER = run_dir.ledger("", "%s")
 RED_REASON = ".tdd/verify-red.reason"
 LEAF = "develop-red"
