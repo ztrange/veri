@@ -23,6 +23,7 @@ USAGE = "usage: reroute.sh <n> <report>"
 SPEC = run_dir.spec("", "%s")
 LEDGER = run_dir.ledger("", "%s")
 REASON = ".tdd/verify-%s.reason"
+AT_LEAF = "leaf"
 
 # The $S/ scripts this call makes, in the order each is first made.
 CALLS = ("wrong-test-route.sh", "event.sh", "build-develop-prompt.sh", "restore-production.sh", "stop-requested.sh",
@@ -83,7 +84,7 @@ def run(n, report):
     else:
         at, values = resumed
     if at == values["leaf"]:
-        waited(wt, n, "leaf", at)
+        waited(wt, n, AT_LEAF, at)
         fused_step.cost_check(wt, step)
         values.update(edited(wt, values))
         at = verify(step_at, settled, values)
@@ -143,18 +144,18 @@ def edited(wt, values):
     """The rerouted red's report: the case it edited, to verify, and every test path the re-record covers."""
     needs_key = fused.NEEDS_VALUE
     path_key, target_key, against_key = "TEST_PATH", "TARGET_TEST", "AGAINST_UNMODIFIED"
-    got = fused.report("leaf", wt, ".tdd/%s.out" % values["leaf"], path_key, target_key, against_key,
-                       needs_key)
+    got = fused.report(AT_LEAF, wt, ".tdd/%s.out" % values["leaf"], path_key, target_key, against_key,
+                        needs_key)
     if got[needs_key]:
-        raise fused.Stop("leaf", needs_key + ": " + got[needs_key], 1)
+        raise fused.Stop(AT_LEAF, needs_key + ": " + got[needs_key], 1)
     against = got[against_key]
     if (against or "").split(" — ")[0] == red_half.PASSES and values["kind"] != "repair":
         raise fused.Stop("route", "prep " + " ".join(values["cases"]), 1)
     if against in (red_half.PASSES, "UNTESTABLE", red_half.HOLDS):  # no failing test to verify: an answer
-        raise fused.Stop("leaf", against_key + ": " + against, 1)
+        raise fused.Stop(AT_LEAF, against_key + ": " + against, 1)
     for key in (path_key, target_key, against_key):
         if not got[key] or key == against_key and got[key] != "FAILS":
-            raise fused.Stop("leaf", "no %s: line" % key, 2)
+            raise fused.Stop(AT_LEAF, "no %s: line" % key, 2)
     if values["kind"] == "supersede":  # one report for every named case: no single case is its target
         cases = [[case.partition("::")[0], case] for case in values["cases"]]
     else:
