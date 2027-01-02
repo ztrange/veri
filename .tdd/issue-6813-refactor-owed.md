@@ -62,3 +62,4 @@ not-done | uncovered | Leaky Scope: Move Statements into Function — the module
 - test-only | Long Function: Extract Function — `test_check_earlier_refuses_a_case_as_unheld_only_when_every_candidate_caller_body_finds_the_helper_unheld_6813` is longer than 30 lines; its per-shape repository and record setup could move into a helper
 - test-only | Large Module: Move Function — `test_tests_frozen_rerecord_earlier.py` is 1131 lines; the helper-moved `check-earlier` cases (`_6813`) could move to their own test file
 taken | Leaky Scope: Move Statements into Function — `_JS_SUFFIX` in `skills/tdd/scripts/veri/moved_helper.py` is used only by `_language`; move it into that function
+applied | d9cb11ca3ec03f3e2e30ce5edd6ab3917f5663e5 | Leaky Scope: Move Statements into Function — `_JS_SUFFIX` in `skills/tdd/scripts/veri/moved_helper.py` is used only by `_language`; move it into that function	refactor: Move Statements into Function: _JS_SUFFIX into _language (#6813)
