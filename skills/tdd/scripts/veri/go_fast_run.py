@@ -8,6 +8,8 @@ import tempfile
 
 from health_figures import FUNCTIONS_TESTED, GO_MOD, UNIT_SECONDS, UNIT_TESTS, failed_run, reading
 
+GoSources = collections.namedtuple("GoSources", "unit_tests code_files")
+
 
 def keep_each_profile(scratch, profile):
     KEEP_PROFILE = """#!/bin/sh
@@ -53,7 +55,7 @@ def go_entered(profile, reasons, names):
     return {}
 
 
-def go_fast_run_figures(command, reasons, unit_tests, names, timed_run):
+def go_fast_run_figures(command, reasons, sources, timed_run):
     with tempfile.TemporaryDirectory() as scratch:
         profile = os.path.join(scratch, "profile")
         flags = (f"{os.environ.get('GOFLAGS', '')} -coverpkg=./... -coverprofile={profile} -count=1"
@@ -62,5 +64,5 @@ def go_fast_run_figures(command, reasons, unit_tests, names, timed_run):
         if run.returncode:
             return failed_run(run.returncode, reasons)
         merge_kept_profiles(profile)
-        tested = go_entered(profile, reasons, names)
-        return {UNIT_SECONDS: seconds, UNIT_TESTS: unit_tests, **tested}
+        tested = go_entered(profile, reasons, sources.code_files)
+        return {UNIT_SECONDS: seconds, UNIT_TESTS: sources.unit_tests, **tested}
