@@ -75,7 +75,7 @@ def declares(path, pattern):
 
 
 def selects_subset(command, root):
-    declared = setting.value_of(root, "commands", "all")
+    declared = toml_command(root, "all")
     if declared is not None:
         declared = os.fsencode(declared)
     else:
@@ -140,8 +140,8 @@ def held_at(root, commit, path):
     return body
 
 
-def claude_md_at_base(root):
-    """CLAUDE.md's bytes at the recorded branch base when <root> is a run's worktree holding a record, else None."""
+def held_at_base(root, path):
+    """<path>'s bytes at the recorded branch base when <root> is a run's worktree holding a record, else None."""
     run = re.fullmatch(r"(.*)/\.tdd/wt/(\d+)", os.path.abspath(root))
     if not run or not os.path.exists(at(root, ".git")):
         return None
@@ -151,12 +151,19 @@ def claude_md_at_base(root):
         base = run_pins.branch_base(run[2], run[1])
     except FileNotFoundError:
         return None
-    return held_at(root, base, CLAUDE_MD) or b""
+    return held_at(root, base, path) or b""
+
+
+def toml_command(root, key):
+    text = held_at_base(root, setting.FILE)
+    if text is None:
+        return setting.value_of(root, "commands", key)
+    return setting.value_in(text, "commands", key)
 
 
 def claude_md_of(root):
-    """The CLAUDE.md bytes <root>'s lines are read from: claude_md_at_base's, else its working tree's, else None."""
-    text = claude_md_at_base(root)
+    """The CLAUDE.md bytes <root>'s lines are read from: held_at_base's, else its working tree's, else None."""
+    text = held_at_base(root, CLAUDE_MD)
     return read(at(root, CLAUDE_MD)) if text is None and has(root, CLAUDE_MD) else text
 
 
@@ -168,7 +175,7 @@ def decide(tier, issue, root, claude_md=None):
             if found.command != resolved("fast", issue, root) and not selects_subset(found.command, root):
                 raise
     declared_only = tier in DECLARED_ONLY or claude_md is not None
-    declared = setting.value_of(root, "commands", TOML_KEYS.get(tier, tier))
+    declared = toml_command(root, TOML_KEYS.get(tier, tier))
     if declared is not None:
         raise Answer(os.fsencode(declared))
     if tier and claude_md is None:

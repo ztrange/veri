@@ -14,9 +14,14 @@ USAGE = "usage: setting.sh <table>.<key> [repo-root]"
 def value_of(root, table, key):
     try:
         with open(os.path.join(root, FILE), "rb") as source:
-            section = tomllib.load(source).get(table)
+            text = source.read()
     except FileNotFoundError:
         return None
+    return value_in(text, table, key)
+
+
+def value_in(text, table, key):
+    section = tomllib.loads(text.decode()).get(table)
     return section.get(key) if isinstance(section, dict) else None
 
 

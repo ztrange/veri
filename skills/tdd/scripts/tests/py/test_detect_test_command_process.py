@@ -236,3 +236,32 @@ def test_a_symlink_leading_outside_the_tree_at_a_commit_or_branch_base_is_read_f
             detect(repo, "--at", claude_nowhere), detect(runs[0]), detect(runs[1])] == [
         (0, "bin/shared-toml\n"), (0, "bin/shared-claude\n"), (0, "bin/own-claude\n"), (0, "make test\n"),
         (0, "bin/shared-claude\n"), (0, "make test\n")]
+
+
+@pytest.mark.process("git init, commit and worktree add run for real in a scratch repository, then detect-test-command.sh in its linked worktrees")
+def test_in_a_runs_worktree_veri_toml_is_read_at_the_recorded_branch_base_6840(tmp_path):
+    def toml(prefix, *keys):
+        return "[commands]\n" + "".join("%s = '%s-%s'\n" % (key, prefix, key) for key in keys)
+
+    main = new_repo(tmp_path / "main")
+    without_toml = commit_all(main, "no veri.toml", **{"CLAUDE.md": "veri: fast tests: claude-fast\n"
+                                                                    "veri: all tests: claude-all\n"})
+    with_toml = commit_all(main, "a veri.toml", **{"veri.toml": toml("base", "fast")})
+    wts = {number: main / ".tdd" / "wt" / number for number in ("7", "8", "9")}
+    for number, base in (("7", with_toml), ("8", without_toml), ("9", with_toml)):
+        git(main, "worktree", "add", "-q", "-b", "tdd/%s-x" % number, str(wts[number]), base)
+        commit_all(wts[number], "the branch's own veri.toml", **{"veri.toml": toml("branch", "fast", "all", "lint")})
+        (wts[number] / "veri.toml").write_text(toml("uncommitted", "fast", "all", "lint"))
+    git(main, "reset", "-q", "--hard", without_toml)
+    (main / "veri.toml").write_text(toml("main", "fast", "all", "lint"))
+    for number, base in (("7", with_toml), ("8", without_toml)):
+        (main / ".tdd" / ("issue-%s-branch-base" % number)).write_text(base + "\n")
+
+    def detect(number, tier):
+        done = subprocess.run([SHIM, "--tier", tier], capture_output=True, text=True, cwd=wts[number])
+        return done.returncode, done.stdout, done.stderr
+
+    assert [detect("7", "fast"), detect("7", "all"), detect("7", "lint"),
+            detect("8", "fast"), detect("8", "lint"), detect("9", "fast")] == [
+        (0, "base-fast\n", ""), (0, "claude-all\n", ""), (3, "", ""),
+        (0, "claude-fast\n", ""), (3, "", ""), (0, "uncommitted-fast\n", "")]
