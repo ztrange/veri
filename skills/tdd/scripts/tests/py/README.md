@@ -69,6 +69,7 @@ Directly under `tests/py/`, beside `conftest.py`; import them flat (`from repo_b
 - `stub_script.py`: `write_stub(path, body)` writes `#!/bin/sh\n` then `body`, sets mode 0755 and returns `path`: the one writer of a stub script a case puts in place of a real executable.
 - `supervise_process_support.py`: Helpers the supervise.sh process cases share: the clean environment, the fakes and the stub leaves.
 - `tree_index.py`: `TestFile`, `VeriModules(directory)` (every `*.py` of one directory by stem: `names`, `path`, `text`, `tree`), `tests_py_index_of(root)`.
+- `verify_process_support.py`: The helpers, constants and autouse fixture the files split from test_verify_process.py share.
 
 ## conftest fixtures
 
