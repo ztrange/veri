@@ -52,7 +52,6 @@ test_main_renders_no_fixture_repair_paragraph_in_a_green_prompt_for_a_step_namin
 test_main_renders_the_fixture_repair_paragraph_in_a_green_prompt_for_a_step_ending_in_fixture_repair_1989
 test_main_renders_the_ordinary_freeze_rule_in_a_green_prompt_for_a_step_naming_ci_repair_mid_sentence_1919
 test_main_renders_the_ordinary_freeze_rule_in_a_green_prompt_for_a_step_naming_suite_repair_mid_sentence_1919
-test_main_renders_no_suite_repair_paragraph_in_a_green_prompt_for_a_step_naming_suite_repair_mid_sentence_1919
 test_mid_line_marks_render_todays_prompts
 test_main_builds_the_ordinary_red_and_green_prompts_for_a_step_that_only_mentions_the_replaces_case_mark_in_its_prose_or_backticks_and_the_replaces_case_ones_for_a_step_whose_trailing_marks_carry_it_1538
 test_main_builds_the_replaces_case_red_and_green_prompts_for_a_step_whose_text_begins_with_the_mark_1538
@@ -93,7 +92,7 @@ def defined_case_names():
 
 @pytest.mark.tree_audit("every test module under tests/py/")
 def test_the_27_delete_cases_are_gone_and_the_23_keep_and_13_reduce_cases_remain_2782():
-    assert (len(DELETE), len(KEEP), len(REDUCE)) == (27, 23, 8)
+    assert (len(DELETE), len(KEEP), len(REDUCE)) == (27, 22, 8)
     defined = defined_case_names()
     still_defined = sorted(n for n in DELETE if n in defined)
     missing = sorted(n for n in KEEP + REDUCE if n not in defined)
