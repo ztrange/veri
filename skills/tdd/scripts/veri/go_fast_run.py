@@ -28,9 +28,8 @@ def merge_kept_profiles(profile):
     for kept in glob.glob(f"{profile}.*"):
         with open(kept) as run_profile:
             lines.update(dict.fromkeys(run_profile))
-    if lines:
-        with open(profile, "w") as merged:
-            merged.writelines(lines)
+    with open(profile, "w") as merged:
+        merged.writelines(lines)
 
 
 def go_entered(profile, reasons, names):
