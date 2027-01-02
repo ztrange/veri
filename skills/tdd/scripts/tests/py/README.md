@@ -54,6 +54,7 @@ Directly under `tests/py/`, beside `conftest.py`; import them flat (`from repo_b
 - `grade_prose_process_support.py`: What the grade-prose.sh process cases share: the stub claude, a requirements list and a unit's prose.
 - `issue_worktree_process_support.py`: Scratch git repositories and the scratch-tree fixture the `test_issue_worktree_*_process.py` files share.
 - `leaf_waits.py`: `leaf_started(read_pid, sleep, clock)` and `leaf_left(pid, alive, sleep, clock)`, waits on a real leaf bounded far above load delay; `sleep` and `clock` are injected so a small case drives them.
+- `mutation_parity_process_support.py`: The veri module path the mutation_parity process cases mutate.
 - `parallel_conductors_support.py`: The fake supervise.sh, the faked git, clock and kill, and the fixture builders that the `test_parallel_conductors*.py` files share.
 - `pass_marker.py`: `write_pass_marker(root, step, head, tree="tree")` writes a check-earlier pass marker.
 - `preflight_main_tree.py`: the autouse fixture `main_tree_from_the_listing`, which makes `run_dir.main_tree` answer the first worktree of a preflight case's `run_script` fake; a case file gets it by importing the name.
