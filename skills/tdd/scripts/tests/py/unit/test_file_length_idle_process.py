@@ -168,3 +168,35 @@ def test_main_given_idle_does_not_print_an_idle_long_file_gitattributes_marks_li
 
     assert (code, sorted(out.splitlines())) == (
         1, ["false.py 401 400", "unmarked.py 401 400", "unset.py 401 400"]), err
+
+
+@pytest.mark.process("file-length --idle's git calls in a repository built by repo_builder, its commits and merges dated")
+def test_main_given_idle_prints_a_file_a_branch_merged_within_those_days_only_took_from_the_default_branch_by_merging_it(
+        tmp_path, run_cli, monkeypatch):
+    file_length = importlib.import_module("veri.file_length")
+    repo = repo_builder.new_repo(tmp_path / "repo")
+
+    def dated(days_ago):
+        for variable in ("GIT_AUTHOR_DATE", "GIT_COMMITTER_DATE"):
+            monkeypatch.setenv(variable, f"@{int(time.time()) - days_ago * 86400} +0000")
+
+    long = "x\n" * 401
+    dated(30)
+    repo_builder.commit_all(repo, "base", **{"idle.py": long, "branch.py": long})
+    repo_builder.git(repo, "checkout", "-q", "-b", "work")
+    dated(25)
+    repo_builder.commit_all(repo, "on the branch", **{"branch.py": long + "y\n"})
+    repo_builder.git(repo, "checkout", "-q", "main")
+    dated(20)
+    repo_builder.commit_all(repo, "on the default branch", **{"idle.py": long + "y\n"})
+    repo_builder.git(repo, "checkout", "-q", "work")
+    dated(3)
+    repo_builder.git(repo, "merge", "-q", "--no-ff", "-m", "merge main", "main")
+    repo_builder.git(repo, "checkout", "-q", "main")
+    dated(2)
+    repo_builder.git(repo, "merge", "-q", "--no-ff", "-m", "merge work", "work")
+    repo_builder.origin_head_at(repo)
+
+    code, out, err = run_cli(file_length, ["--idle", "7"], cwd=str(repo))
+
+    assert (code, out) == (1, "idle.py 402 400\n"), err

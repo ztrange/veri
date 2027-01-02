@@ -76,7 +76,7 @@ def idle(days, head, code_limit, test_limit):
     shallow = git.out("rev-parse", "--is-shallow-repository") == "true"
     if shallow and git.out("rev-list", "--max-parents=0", since, head):
         return entry.refuse(f"file-length.sh: shallow clone: its history does not reach back {days} days")
-    log = ("log", "-z", "--name-only", "--format=", "--diff-merges=first-parent")
+    log = ("log", "-z", "--name-only", "--format=", "--first-parent")
     changed = set(git.out(*log, since, head).split(NUL))
     over = []
     for name in git.out("ls-tree", "-r", "-z", "--name-only", head).split(NUL):
