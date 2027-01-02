@@ -31,8 +31,13 @@ def put(path, content):
 
 
 def run_in_own_group(command, timeout, **kwargs):
+    held = []
+    handler = signal.signal(signal.SIGTERM, lambda signum, frame: held.append(signum))
     with subprocess.Popen(command, start_new_session=True, **kwargs) as process:
         try:
+            signal.signal(signal.SIGTERM, handler)
+            if held:
+                signal.raise_signal(signal.SIGTERM)
             out, err = process.communicate(timeout=timeout)
         except BaseException:
             os.killpg(process.pid, signal.SIGKILL)
