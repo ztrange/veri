@@ -429,3 +429,20 @@ def test_main_without_full_keeps_a_codes_own_sentence_over_a_later_regex_digit_o
 
     lines = out.splitlines()
     assert (code, [sentence for sentence in own if sentence in lines], len(out) <= 3000) == (0, own, True)
+
+
+def test_main_without_full_takes_own_exit_codes_only_from_the_entrys_last_exit_codes_line_6825(
+        run_cli, script_help, tmp_path, monkeypatch):
+    aside = "`lsof` exits 1 when " + "very " * 700 + "idle."
+    unlisted = "Exit 2 means " + "very " * 700 + "late."
+    (tmp_path / "SCRIPTS.md").write_text(
+        f"- `$S/lined.sh` reads.\n  {aside}\n  Exit codes: 0 done; 3 nothing to do\n"
+        f"- `$S/bare.sh` reads.\n  {unlisted}\n")
+    monkeypatch.setattr(script_help, "__file__", str(tmp_path / "scripts" / "veri" / "script_help.py"))
+
+    runs = [run_cli(script_help, [name])[:2] for name in ("lined.sh", "bare.sh")]
+
+    assert runs == [
+        (0, "- `$S/lined.sh` reads.\nExit codes: 0 done; 3 nothing to do\n"
+            "Text left out. Whole entry: script-help.sh lined.sh --full\n"),
+        (0, "- `$S/bare.sh` reads.\nText left out. Whole entry: script-help.sh bare.sh --full\n")]
