@@ -42,6 +42,7 @@ TOOL = 3
 
 def record(code, offset):
     os.write(ENTRIES, (json.dumps([code.co_filename, code.co_firstlineno, code.co_name]) + "\\n").encode())
+    return sys.monitoring.DISABLE
 
 
 if hasattr(sys, "monitoring"):
