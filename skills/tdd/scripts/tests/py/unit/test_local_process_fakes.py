@@ -23,13 +23,20 @@ from process_fake_detection import installs_a_subprocess_fake
 # installs one: a new case answers its processes with fake_processes.answers(...), which matches a command line, records
 # the call and fails an unexpected one loudly. One line per file keeps parallel migrations from conflicting. The reason says what the fake does, from the migration
 # inventory; "not inventoried" marks a file found only once the audit counted installs rather than names.
+# A file made by splitting a listed file (PRD 072) may be listed when the cases moved into it already did this.
 FILES_WITH_A_LOCAL_PROCESS_FAKE = {
     "test_detach_leaf.py": "not inventoried",
     "test_event.py": "not inventoried",
     "test_issue_worktree_process.py": "8 cases put a fake in front of a real git (routed = subprocess.run / real_run passthrough)",
     "test_parallel_conductors.py": "git faked, the rest runs real; fake_processes has no passthrough and refuses Popen",
     "test_run_conductor_process.py": "os and subprocess boundary, sleep recorded",
+    "test_run_leaf_cli_env_process.py": "not inventoried",
+    "test_run_leaf_exit_status_process.py": "not inventoried",
+    "test_run_leaf_launch_env_process.py": "not inventoried",
     "test_run_leaf_process.py": "not inventoried",
+    "test_run_leaf_prompt_process.py": "not inventoried",
+    "test_run_leaf_stream_process.py": "not inventoried",
+    "test_run_leaf_temp_files_process.py": "not inventoried",
     "test_skill_edit_step_process.py": "not inventoried",
     "test_solvable_issues_process.py": "one case (in_flight_2390) puts a recording fake in front of the real subprocess.run that starts a fake claude",
     "test_status_process.py": "worktree list faked, the rest real",
