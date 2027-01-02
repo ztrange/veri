@@ -278,3 +278,12 @@ def test_6929_a_preflight_that_ends_with_exit_0_has_removed_restart_pending_only
 
     assert (code, "rebase-onto-default.sh" in fake.names(), held_at_start, marker.exists()) == (
         0, False, [True, True], False)
+
+
+def test_6929_a_preflight_that_exits_3_on_a_wait_slice_running_out_leaves_restart_pending_in_place(drive):
+    marker = drive.wt / ".tdd" / "restart-pending"
+    marker.write_text("%d\n" % os.getpid())
+
+    code, out, _ = drive(ledger=True, handed_back=True, answers={("detach-command.sh", "wait"): (3, "")})
+
+    assert (code, "waiting on preflight-fast-12" in out.splitlines(), marker.exists()) == (3, True, True)

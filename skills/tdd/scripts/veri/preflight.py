@@ -209,8 +209,9 @@ def main(argv):
         return stopping(run, argv, wt)
     code = event.stage("preflight", lambda: stopping(run, argv, wt),
                        event.RunPlace(wt, event.context(tunables.with_values(VERI_ISSUE=n))))
-    with contextlib.suppress(FileNotFoundError):
-        restart_marker.clear(wt)
+    if code == 0:
+        with contextlib.suppress(FileNotFoundError):
+            restart_marker.clear(wt)
     return code
 
 
