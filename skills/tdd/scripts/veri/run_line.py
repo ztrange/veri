@@ -128,7 +128,7 @@ def run_lines(root=".", branch_base=""):
     claude_md, own, veri_toml = _at_base(branch_base, root)
     if own:
         return OWN
-    one = detect_test_command.resolved("one test file", None, root, claude_md, veri_toml)
+    one = detect_test_command.declared_command(detect_test_command.ONE_FILE_TIER, root, claude_md, veri_toml)
     if one is None:
         changed = single = (detect_test_command.resolved("fast", None, root, claude_md)
                             or detect_test_command.resolved("all", None, root, claude_md) or UNDECLARED)

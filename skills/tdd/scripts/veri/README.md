@@ -958,7 +958,8 @@ Choosing and running the suites of the project veri works on: finding its test c
 - `WORKFLOW_LOOKUP_REFUSAL`: the text (`cannot find the pull_request workflow`) `ci_wait_bound` opens its workflow-lookup refusal with; `queued_merge` keeps the merge lock on a `wait-ci.sh` exit 2 whose stderr holds it.
 
 ## detect_test_command
-- `resolved(tier, issue, root, claude_md=None, veri_toml=None)`: the test command for a tier, `None` when none is found; `claude_md`, when given, is the CLAUDE.md text read instead of `root`'s file, and only a line it declares answers (no tier is inferred from `root`'s other files); `veri_toml`, when given, is the `veri.toml` bytes read instead of `root`'s.
+- `resolved(tier, issue, root, claude_md=None)`: the test command for a tier, `None` when none is found; `claude_md`, when given, is the CLAUDE.md text read instead of `root`'s file, and only a line it declares answers (no tier is inferred from `root`'s other files).
+- `declared_command(tier, root, claude_md=None, veri_toml=None)`: the command `veri.toml` gives a tier, else the one its CLAUDE.md line declares, `None` when neither does (never inferred); `claude_md` and `veri_toml`, when given, are the bytes read instead of `root`'s files. `run_line.run_lines` reads the one-test-file command through it.
 - `issue_line(root)`: an issue body's `Test command:` line, with its blank line before it, for `root`'s all-tests command; empty when none is found.
 - `Answer(command)`: the exception that carries a found command out of the search; `answer_from_file(path, marker)` raises it from a file's lines.
 - `declared_in(path, marker)`: the command the first line of `path` declares after `marker`, `None` when none does.
@@ -968,6 +969,7 @@ Choosing and running the suites of the project veri works on: finding its test c
 - `held_at_base(root, path)`, `toml_command(root, key, text=None)`: `path`'s bytes at the recorded branch base in a run's worktree, else `None`, and the command `veri.toml` gives `key` under `[commands]`, read so, or from `text` when given; `read(path)`: a file's bytes; `declared_in_text(text, marker)`: `declared_in` over bytes already read. `worktree_setup` reads the setup command through them.
 - `claude_md_of(root)`: the CLAUDE.md bytes `root`'s lines are read from (`held_at_base`'s, else the working tree's), `None` when there are none; `run_line.quiet_prefix` reads the quiet line through it.
 - `QUIET_TIER`: the name of the quiet test files tier; `run_line.quiet_prefix` passes it to `resolved`.
+- `ONE_FILE_TIER`: the name of the one test file tier; `run_line.run_lines` passes it to `declared_command`.
 
 ## green_record
 - `lock(top)`: the sha256 of the main checkout's `requirements-dev.txt`, `None` when it has none.

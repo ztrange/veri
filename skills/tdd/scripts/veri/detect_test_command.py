@@ -178,24 +178,31 @@ def claude_md_of(root):
     return read(at(root, CLAUDE_MD)) if text is None and has(root, CLAUDE_MD) else text
 
 
-def decide(tier, issue, root, claude_md=None, veri_toml=None):
+def declared_command(tier, root, claude_md=None, veri_toml=None):
+    declared = toml_command(root, TOML_KEYS.get(tier, tier), veri_toml)
+    if declared is not None:
+        return os.fsencode(declared)
+    if not tier:
+        return None
+    if claude_md is None:
+        claude_md = claude_md_of(root)
+    if claude_md is None:
+        return None
+    suffix = b":" if tier in COLON_MARKED else b" tests:"
+    return declared_in_text(claude_md, b"veri: " + os.fsencode(tier) + suffix)
+
+
+def decide(tier, issue, root, claude_md=None):
     if tier not in NEVER_FROM_ISSUE and issue and os.path.isfile(issue):
         try:
             answer_from_file(issue, b"Test command:")
         except Answer as found:
             if found.command != resolved("fast", issue, root) and not selects_subset(found.command, root):
                 raise
-    declared_only = tier in DECLARED_ONLY or claude_md is not None
-    declared = toml_command(root, TOML_KEYS.get(tier, tier), veri_toml)
+    declared = declared_command(tier, root, claude_md)
     if declared is not None:
-        raise Answer(os.fsencode(declared))
-    if tier and claude_md is None:
-        claude_md = claude_md_of(root)
-    if tier and claude_md is not None:
-        suffix = b":" if tier in COLON_MARKED else b" tests:"
-        for line in claude_md.split(b"\n"):
-            answer_from(line, b"veri: " + os.fsencode(tier) + suffix)
-    if declared_only:
+        raise Answer(declared)
+    if tier in DECLARED_ONLY or claude_md is not None:
         return
     if tier == QUIET_TIER:
         if pytest_configured(root):
@@ -206,9 +213,9 @@ def decide(tier, issue, root, claude_md=None, veri_toml=None):
     infer(root)
 
 
-def resolved(tier, issue, root, claude_md=None, veri_toml=None):
+def resolved(tier, issue, root, claude_md=None):
     try:
-        decide(tier, issue, root, claude_md, veri_toml)
+        decide(tier, issue, root, claude_md)
     except Answer as found:
         return found.command
     return None
