@@ -81,6 +81,12 @@ Invoked as `/vdev [<lane>] [N] [--auto] [--resume <file>]`.
   role state file); the rules are this skill's. Re-read that state live before the first slot
   decision.
 
+**Cloud session.** In a session with `CLAUDE_CODE_REMOTE=true`, run `$S/cloud-setup.sh` from the
+target repository's main working tree before your first slot decision, whether the session starts
+fresh, recovers or resumes, then put `$VERI_VENV/bin` (default `~/.veri-tools/venv/bin`) first on
+PATH in every command you run. On its exit 2, send it once as a notice (*Speaking*) with its
+stderr, and launch nothing.
+
 **Recovery.** When a state file for this role and lane exists, recover: read it through
 `$S/status.sh --recover dev [--lane <lane>]` and read nothing else before your first slot
 decision but `$S/github-outage.sh status` (*Local mode*, below). An `N` on the invocation wins over the file's and is written to it (see *Role state*).
@@ -113,12 +119,12 @@ ticks, bails, merges), and a question the human must answer is in its own sessio
 and ask*), so the transcript carries neither.
 
 A **notice** — the MCP
-launch line of *Starting*, a missing `delegate` skill, `github-outage.sh hold`'s exit 2, a red
-stack that stays frozen after its failed jobs' re-run, `record-answer.sh`'s exit 2 (*Answers*), a
-question session's failed start (*When to stop and ask*, step 3), a failed join or a landing
-reported under *Routing an exit*, `dispatch.sh`'s `queue-blocked` line, each line `voutage` tells
-the human — is sent once: as one `PushNotification` where the session has that tool, else as one
-line in its transcript.
+launch line of *Starting*, `cloud-setup.sh`'s exit 2 (*Starting*), a missing `delegate` skill,
+`github-outage.sh hold`'s exit 2, a red stack that stays frozen after its failed jobs' re-run,
+`record-answer.sh`'s exit 2 (*Answers*), a question session's failed start (*When to stop and
+ask*, step 3), a failed join or a landing reported under *Routing an exit*, `dispatch.sh`'s
+`queue-blocked` line, each line `voutage` tells the human — is sent once: as one
+`PushNotification` where the session has that tool, else as one line in its transcript.
 
 `dispatch.sh`'s `queueing`, `stretched`, `t-lowered` and `n-lowered` lines are advice, not
 notices. Each one the ended watch printed is sent once, when a closing line ends the watch, as one
