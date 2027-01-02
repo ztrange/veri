@@ -67,7 +67,7 @@ def declared_limits():
     return limits, None
 
 
-def idle(days, head, limit):
+def idle(days, head, code_limit, test_limit):
     changed = set(git.out("log", "-z", "--name-only", "--format=", f"--since={days}.days.ago", head).split(NUL))
     found = 0
     for name in git.out("ls-tree", "-r", "-z", "--name-only", head).split(NUL):
@@ -75,6 +75,7 @@ def idle(days, head, limit):
             continue
         blob = git.git("cat-file", "blob", f"{head}:{name}", capture_output=True, check=True).stdout
         length = len(io.BytesIO(blob).readlines())
+        limit = test_limit if codebase_health.is_test_file(name) else code_limit
         if length > limit:
             print(name, length, limit)
             found = 1
@@ -93,7 +94,7 @@ def main(argv):
     if refusal:
         return entry.refuse(refusal)
     if idle_form:
-        return idle(argv[0], f"origin/{default}", limits[2])
+        return idle(argv[0], f"origin/{default}", *limits[2:])
     found = 0
     left_out = recorded(argv[0]) if unrecorded else set()
     for old, name in listed(argv[0]):
