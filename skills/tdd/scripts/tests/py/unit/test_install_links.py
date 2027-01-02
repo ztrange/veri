@@ -25,7 +25,7 @@ def test_tdd_on_demand_marker_names_tdd_and_no_vfile_path():
         line.split()[2] for line in text.splitlines() if line.strip().startswith("ln -s")
     ]
     assert "vfile" not in text
-    assert all(path.endswith("skills/tdd") for path in link_paths)
+    assert link_paths and all(path.endswith("skills/tdd") for path in link_paths)
 
 
 def test_common_dir_of_an_exit_0_answer_is_the_path_git_printed_without_its_newline():
