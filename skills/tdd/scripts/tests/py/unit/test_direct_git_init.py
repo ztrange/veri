@@ -22,6 +22,8 @@ FILES_RUNNING_GIT_INIT = (
     "test_mutation_parity_process.py",
     "test_parallel_conductors_real_launch.py",
     "test_preflight_process.py",
+    "test_parallel_conductors.py",
+    "test_preflight_branch_base_process.py",
     "test_queued_merge_process.py",
     "test_run_conductor_claude_env_process.py",
     "test_run_conductor_clone_untouched_process.py",
