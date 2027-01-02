@@ -625,6 +625,35 @@ def test_functions_tested_counts_only_the_called_function_when_a_default_begun_a
     assert (code, printed.get("functions"), printed.get("functions_tested")) == (0, 2, 1), err
 
 
+@pytest.mark.process("git ls-files and a real pytest run by the fast command, calling some of the methods that share one name")
+def test_functions_tested_counts_only_the_called_ones_of_the_functions_of_one_name_in_one_file_6694(
+        tmp_path, run_cli, monkeypatch, request):
+    monkeypatch.setitem(STARTS_PYTEST_EXEMPT, f"test_codebase_health_process.py::{request.node.name}",
+                        "codebase_health.py runs the measured repository's tests with pytest")
+    codebase_health = importlib.import_module("veri.codebase_health")
+    repo = new_repo(tmp_path / "repo")
+    (repo / "CLAUDE.md").write_text("veri: fast tests: `python3 -m pytest`\n")
+    (repo / "shapes.py").write_text(
+        "# below line 1\n"
+        "class Called:\n"
+        "    def run(a=(lambda: 0)()): return a\n"
+        "class Never:\n"
+        "    def run(a=(lambda: 0)()): return a\n"
+        "class Decorated:\n"
+        "    @staticmethod\n"
+        "    def run(a=(lambda: 0)()): return a\n")
+    (repo / "test_cases.py").write_text(
+        "import shapes\n\n\n"
+        "def test_calls_two():\n"
+        "    assert (shapes.Called.run(), shapes.Decorated.run()) == (0, 0)\n")
+    commit_all(repo, "cases")
+
+    code, out, err = run_cli(codebase_health, [], cwd=repo)
+
+    printed = json.loads(out or "{}")
+    assert (code, printed.get("functions"), printed.get("functions_tested")) == (0, 3, 2), err
+
+
 def environment_without_sys_monitoring(path):
     venv.EnvBuilder(with_pip=False, symlinks=True).create(path)
     site = next(path.glob("lib/python*/site-packages"))

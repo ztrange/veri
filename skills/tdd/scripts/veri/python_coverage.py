@@ -41,7 +41,7 @@ TOOL = 3
 
 
 def record(code, offset):
-    os.write(ENTRIES, (json.dumps([code.co_filename, code.co_name]) + "\\n").encode())
+    os.write(ENTRIES, (json.dumps([code.co_filename, code.co_firstlineno, code.co_name]) + "\\n").encode())
     return sys.monitoring.DISABLE
 
 
@@ -58,9 +58,12 @@ def coverage_init(registry, options):
 """
 
 
+def first_line_of(function):
+    return (function.decorator_list or [function])[0].lineno
+
+
 def is_one_line_function_on_line_1(function):
-    first_line = (function.decorator_list or [function])[0].lineno
-    return first_line == 1 and function.body[0].lineno == function.lineno
+    return first_line_of(function) == 1 and function.body[0].lineno == function.lineno
 
 
 def has_default_code_on_its_body_line(function):
@@ -72,7 +75,7 @@ def entered(function, arcs, line_1_calls, entries):
     if is_one_line_function_on_line_1(function):
         return (function.name,) in line_1_calls
     if has_default_code_on_its_body_line(function):
-        return (function.name,) in entries
+        return (first_line_of(function), function.name) in entries
     first = function.body[0]
     body = range((getattr(first, "decorator_list", None) or [first])[0].lineno, function.end_lineno + 1)
     return any(start < 0 and end in body and (start, end) != (-1, function.lineno) for start, end in arcs)
