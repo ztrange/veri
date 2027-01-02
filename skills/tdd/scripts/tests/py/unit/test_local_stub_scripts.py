@@ -16,6 +16,7 @@ FILES_WITH_AN_INLINE_STUB = {
     "test_grade_prose_process.py": "inline stubs, not yet on write_stub",
     "test_install_links_process.py": "inline stubs, not yet on write_stub",
     "test_issue_worktree_process.py": "inline stubs, not yet on write_stub",
+    "test_issue_worktree_routed_git_process.py": "inline stubs, not yet on write_stub",
     "test_mutation_parity_process.py": "inline stubs, not yet on write_stub",
     "test_no_product_caller_process.py": "inline stubs, not yet on write_stub",
     "test_parallel_conductors_real_launch.py": "inline stubs, not yet on write_stub",

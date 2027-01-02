@@ -27,7 +27,9 @@ from process_fake_detection import installs_a_subprocess_fake
 FILES_WITH_A_LOCAL_PROCESS_FAKE = {
     "test_detach_leaf.py": "not inventoried",
     "test_event.py": "not inventoried",
-    "test_issue_worktree_process.py": "8 cases put a fake in front of a real git (routed = subprocess.run / real_run passthrough)",
+    "test_issue_worktree_claimed_process.py": "8 cases put a fake in front of a real git (routed = subprocess.run / real_run passthrough)",
+    "test_issue_worktree_origin_process.py": "8 cases put a fake in front of a real git (routed = subprocess.run / real_run passthrough)",
+    "test_issue_worktree_routed_git_process.py": "8 cases put a fake in front of a real git (routed = subprocess.run / real_run passthrough)",
     "test_parallel_conductors.py": "git faked, the rest runs real; fake_processes has no passthrough and refuses Popen",
     "test_parallel_conductors_real_launch.py": "git faked, the rest runs real; fake_processes has no passthrough and refuses Popen",
     "test_run_conductor_process.py": "os and subprocess boundary, sleep recorded",
