@@ -86,17 +86,13 @@ def _owe_delete(number):
     github.gh_issue_add_label(number, "veri-owed")
 
 
-def _write_labels(number, opt_in, taken, marked):
-    """Whether every label write of the release got an answer; the first that gets none is reported and ends them."""
+def _write_labels(number, opt_in, claim_writes):
+    """Whether every label write of the release got an answer, `claim_writes` made in the order given; the first that
+    gets none is reported and ends them."""
     # The marker comes off last: a write that gets no answer leaves the issue parked or bailed, so a
     # re-run finds it again, and every earlier write is safe to repeat.
-    def add_opt_in():
-        return github.gh_issue_add_label(number, opt_in)
-    def remove_claim():
-        return github.gh_issue_remove_label(number, taken)
-    writes = [lambda: github.gh_label_ensure(opt_in)]
-    writes += [add_opt_in, remove_claim] if marked else [remove_claim, add_opt_in]
-    writes +=[lambda marker=marker: github.gh_issue_remove_label(number, marker) for marker in MARKERS]
+    writes = [lambda: github.gh_label_ensure(opt_in), *claim_writes]
+    writes += [lambda marker=marker: github.gh_issue_remove_label(number, marker) for marker in MARKERS]
     for write in writes:
         try:
             write()
@@ -142,7 +138,12 @@ def release(number, session=None):
         sys.stderr.write("release-issue.sh: #%s carries %s, another lane's claim; not released\n"
                          % (number, ", ".join(foreign)))
         return 2
-    if not _write_labels(number, opt_in, taken, marked):
+    def add_opt_in():
+        return github.gh_issue_add_label(number, opt_in)
+    def remove_claim():
+        return github.gh_issue_remove_label(number, taken)
+    claim_writes = [add_opt_in, remove_claim] if marked else [remove_claim, add_opt_in]
+    if not _write_labels(number, opt_in, claim_writes):
         return 2
     open(run_dir.issue_file(event.toplevel(), number, "-released"), "w").close()
     accept_unwired(run_dir.worktree(run_dir.main_tree_from_files(), number), number)
