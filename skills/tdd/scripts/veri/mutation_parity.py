@@ -84,7 +84,7 @@ def node_fails(node):
                              capture_output=True, text=True)
         if "[build failed]" in run.stdout or "[setup failed]" in run.stdout:
             return UNBUILT
-        return True
+        return run.returncode != 0
     return pytest(node).returncode != 0
 
 
