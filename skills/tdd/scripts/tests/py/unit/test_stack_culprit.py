@@ -259,16 +259,19 @@ def test_when_no_issue_end_turns_a_case_red_it_prints_nothing_says_so_on_stderr_
 RUN = "https://github.com/o/r/actions/runs/42"
 
 
-@pytest.mark.parametrize("reds, code", [({sha(2): (A,)}, 0), ({}, 3)])
+@pytest.mark.parametrize("reds, code, answer", [
+    ({sha(2): (A,)}, 0, "issue: 2\ncommit: %s\n" % sha(2)),
+    ({}, 3, "no issue end from origin/trunk to %s turns a case red; cases run: %s\n" % (sha(2), A)),
+])
 def test_on_exit_0_or_3_it_comments_once_on_the_tracking_pull_request_with_what_it_printed_and_the_red_runs_url(
-        run_cli, culprit, reds, code, stacked):
+        run_cli, culprit, reds, code, answer, stacked):
     world = stacked(["feat: a (#1)", "feat: b (#2)"], reds=reds)
 
     got, out, err = run_cli(culprit, [sha(2)])
 
     (number, body), = world.posted
-    assert (got, number, sha(2) in body, RUN in body, out in body, world.top in body) == (
-        code, 5, True, True, True, False), err
+    assert (got, number, sha(2) in body, RUN in body, out in body, answer in out + err, answer in body,
+            world.top in body) == (code, 5, True, True, True, True, True, False), err
 
 
 @pytest.mark.parametrize("reds", [{sha(2): (A,)}, {}])
