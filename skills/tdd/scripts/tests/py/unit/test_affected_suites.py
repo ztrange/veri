@@ -438,3 +438,24 @@ def test_a_changed_module_lists_a_split_file_fitting_a_longer_module_whose_docst
     files = {veri + "verify_gates.py": "", **own, **other}
 
     assert selected_for(fake_processes, run_cli, affected, tmp_path, veri + "verify.py", files) == sorted(own)
+
+
+def test_a_changed_module_lists_a_split_file_fitting_a_longer_module_that_loads_only_it_6883(
+        fake_processes, run_cli, affected, tmp_path):
+    def cases(*loads, docstring="The frozen re-record cases."):
+        return '"""%s"""\n' % docstring + "".join('importlib.import_module("veri.%s")\n' % m for m in loads)
+
+    veri = SCRIPTS_REL + "veri/"
+    longer = ("tests_frozen_check", "tests_frozen_check_earlier", "tests_frozen_record", "tests_frozen_rerecord")
+    own = {PY + "unit/test_tests_frozen_rerecord_refactored.py": cases("tests_frozen"),
+           PY + "test_tests_frozen_rerecord_rebased.py": cases("tests_frozen"),
+           PY + "unit/test_tests_frozen_check_earlier_legacy.py": cases("case_identity", "tests_frozen"),
+           PY + "unit/test_tests_frozen_check_earlier_helpers.py": cases("tests_frozen", "tests_frozen_record")}
+    other = {PY + "unit/test_tests_frozen_rerecord_exits.py": cases("tests_frozen_rerecord"),
+             PY + "unit/test_tests_frozen_rerecord_approved.py": cases("tests_frozen", "tests_frozen_rerecord"),
+             PY + "unit/test_tests_frozen_check_earlier_exempt.py": cases("tests_frozen", "tests_frozen_check"),
+             PY + "unit/test_tests_frozen_rerecord_earlier.py": cases(
+                 "tests_frozen", docstring="In-process cases for veri/tests_frozen_rerecord.py.")}
+    files = {**{veri + m + ".py": "" for m in longer}, **own, **other}
+
+    assert selected_for(fake_processes, run_cli, affected, tmp_path, veri + "tests_frozen.py", files) == sorted(own)
