@@ -1,4 +1,8 @@
-"""build-verify-prompt.sh's argument checks and rendering, run in-process."""
+"""build-verify-prompt.sh's argument checks and rendering, run in-process.
+
+The lint command in a lint-repair step's diff prompt is taken from `[commands]` of veri.toml, then the CLAUDE.md
+`veri: lint:` line, nothing inferred; a run reads both files at its recorded branch base, handed in as --branch-base.
+"""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import os
 import sys
