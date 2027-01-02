@@ -1,21 +1,22 @@
 ### 📊 Metrics — issue 6801
 
-Wall time for the issue: 7586 s, summed over the run's launches, without the time between them.
-Seconds the machine was not running inside that span: 1 s, excluded from it.
+Wall time for the issue: 9292 s, summed over the run's launches, without the time between them.
+Seconds the machine was not running inside that span: 2 s, excluded from it.
 Steps done: 17 of 17 planned.
-GitHub calls: 327; largest kinds: GET repos/{owner}/{repo}/issues/{n} 55, GET repos/{owner}/{repo}/issues/{n}/comments?per_page={v}&page={v} 38, GET repos/{owner}/{repo}/pulls?state={v}&per_page={v}&head={v}&page={v} 35
+GitHub calls: 394; largest kinds: GET repos/{owner}/{repo}/issues/{n} 58, GET repos/{owner}/{repo}/issues/{n}/comments?per_page={v}&page={v} 42, GET repos/{owner}/{repo}/pulls?state={v}&per_page={v}&head={v}&page={v} 38
 Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/6868.
 Lane: ready-for-agent
-Codebase health: commit=db65d96277e2ff4ab0f852d628b7c0a767aff213 cores=4 unit_tests=15876 total_tests=19133 unit_seconds=74 functions=4237 functions_tested=4034 code_files=616 code_lines=61958 test_files=1420 test_lines=309695 code_files_over=5 test_files_over=4 build_bytes=20513259 dependencies=10 dependencies_direct=5 full_seconds=347 full_source=ci
-Rework: rejected=1.67 repairs=2.31 lost=0.00 conductor=3.20 total=17.06
+Codebase health: commit=21c860965b81eb5ce14057cb85015efd47aa5e2d cores=4 unit_tests=15882 total_tests=19139 unit_seconds=76 functions=4237 functions_tested=4034 code_files=617 code_lines=61972 test_files=1449 test_lines=310311 code_files_over=4 test_files_over=1 build_bytes=20559339 dependencies=10 dependencies_direct=5 full_seconds=421 full_source=run
+Rework: rejected=1.67 repairs=2.56 lost=0.00 conductor=3.67 total=18.80
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $7.61 over 146 turns, in 5 sessions, on opus (estimate).
+Conductor own spending: $8.73 over 171 turns, in 6 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 20987 tokens, largest 156844 tokens
 Conductor context: first turn 20987 tokens, largest 149969 tokens
 Conductor context: first turn 20987 tokens, largest 129892 tokens
 Conductor context: first turn 20987 tokens, largest 135047 tokens
-Conductor context: first turn 20987 tokens, largest 123420 tokens
+Conductor context: first turn 20987 tokens, largest 143409 tokens
+Conductor context: first turn 20989 tokens, largest 75117 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -107,18 +108,31 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 83 | $0.06 | 130978 |
 | 84 | $0.06 | 133700 |
 | 85 | $0.04 | 135047 |
-| 86 | $0.00 | 20987 |
-| 87 | $0.03 | 23871 |
-| 88 | $0.07 | 31600 |
-| 89 | $0.18 | 53544 |
-| 90 | $0.03 | 56219 |
-| 91 | $0.11 | 68409 |
-| 92 | $0.13 | 82720 |
-| 93 | $0.05 | 87111 |
-| 94 | $0.09 | 95803 |
-| 95 | $0.15 | 111831 |
-| 96 | $0.05 | 114910 |
-| 97 | $0.09 | 123420 |
+| 86 | $0.02 | 20987 |
+| 87 | $0.04 | 23871 |
+| 88 | $0.08 | 31600 |
+| 89 | $0.20 | 53544 |
+| 90 | $0.04 | 56219 |
+| 91 | $0.13 | 68409 |
+| 92 | $0.14 | 82720 |
+| 93 | $0.06 | 87111 |
+| 94 | $0.11 | 95803 |
+| 95 | $0.16 | 111831 |
+| 96 | $0.06 | 114910 |
+| 97 | $0.10 | 123420 |
+| 98 | $0.11 | 131981 |
+| 99 | $0.09 | 137590 |
+| 100 | $0.07 | 141592 |
+| 101 | $0.06 | 143409 |
+| 102 | $0.13 | 20989 |
+| 103 | $0.03 | 23974 |
+| 104 | $0.08 | 33750 |
+| 105 | $0.09 | 43760 |
+| 106 | $0.02 | 45745 |
+| 107 | $0.03 | 48183 |
+| 108 | $0.04 | 51508 |
+| 109 | $0.13 | 66787 |
+| 110 | $0.08 | 75117 |
 
 #### Conductor comments, by family
 
@@ -132,30 +146,30 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 🔎 verify-green | 0 | 0 | $0.00 |
 | 🔎 verify-refactor | 0 | 0 | $0.00 |
 | 🔎 verify-<phase> (revised) | 0 | 0 | $0.00 |
-| 🗺️ Plan | 1 | 8 | $0.00 |
+| 🗺️ Plan | 1 | 708 | $0.01 |
 | 🗺️ verify-plan | 0 | 0 | $0.00 |
 | ▶️ Resuming | 0 | 0 | $0.00 |
 | ⛔ Bailed | 0 | 0 | $0.00 |
 | ⏹️ Stopped | 0 | 0 | $0.00 |
-| Total | 1 | 8 | $0.00 |
+| Total | 1 | 708 | $0.01 |
 
 #### Conductor by phase (estimated: each turn placed by its timestamp)
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 84 | 6.33 |
+| between | 97 | 7.45 |
 | plan | 3 | 0.52 |
 | refactor-loop | 8 | 0.65 |
-| untimed | 49 | 0.00 |
+| untimed | 61 | 0.00 |
 | verify-branch | 2 | 0.11 |
 
 #### Conductor by kind of turn (estimated)
 
 | kind | turns | output tokens | $ |
 | --- | ---: | ---: | ---: |
-| other | 94 | 57001 | 7.46 |
+| other | 107 | 68217 | 8.58 |
 | read | 3 | 2170 | 0.15 |
-| unseen | 49 | 0 | 0.00 |
+| unseen | 61 | 0 | 0.00 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-6, claude-sonnet-5-5, claude-sonnet-5-6.
 
@@ -163,7 +177,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| contradiction | 10 | 0 | 0 | 0 | 56 | 37 | 10 | 20 | 4941 | 14635 | 103446 | 0.31 |
+| contradiction | 12 | 0 | 0 | 0 | 65 | 43 | 12 | 24 | 5726 | 17743 | 123703 | 0.37 |
 | legacy | 1 | 0 | 0 | 0 | 17 | 10 | 5 | 8 | 1591 | 64302 | 34734 | 0.11 |
 | plan | 7 | 5 | 2 | 0 | 287 | 241 | 64 | 82 | 36689 | 1966463 | 455910 | 1.70 |
 | red | 15 | 6 | 0 | 0 | 708 | 301 | 127 | 200 | 45799 | 2316794 | 382536 | 1.81 |
@@ -177,7 +191,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | skill-edit | 2 | 0 | 0 | 0 | 78 | 25 | 13 | 16 | 4127 | 243266 | 62941 | 0.22 |
 | trace-rows | 2 | 0 | 0 | 0 | 15 | 11 | 5 | 10 | 1482 | 51919 | 18013 | 0.07 |
 | test-quality | 1 | 0 | 0 | 0 | 29 | 26 | 11 | 14 | 3800 | 201775 | 43697 | 0.17 |
-| branch | 3 | 1 | 2 | 0 | 1225 | 114 | 26 | 46 | 18155 | 674899 | 180112 | 0.70 |
+| branch | 4 | 2 | 2 | 0 | 1603 | 176 | 46 | 72 | 28402 | 1230208 | 238705 | 1.00 |
+| rebase | 2 | 1 | 0 | 0 | 528 | 39 | 14 | 26 | 5936 | 234596 | 68026 | 0.25 |
 
 #### REJECT outcomes
 
@@ -191,8 +206,8 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| developer | claude-sonnet-5-6 | 32 | 0 | 0 | 0 | 1555 | 579 | 248 | 418 | 87080 | 4726440 | 839120 | 3.60 |
-| verifier | claude-sonnet-5-6 | 35 | 28 | 5 | 0 | 3001 | 726 | 230 | 346 | 111862 | 4508744 | 1131172 | 4.40 |
+| developer | claude-sonnet-5-6 | 33 | 0 | 0 | 0 | 1630 | 601 | 257 | 436 | 90322 | 4915908 | 870403 | 3.73 |
+| verifier | claude-sonnet-5-6 | 37 | 30 | 5 | 0 | 3832 | 805 | 255 | 380 | 124803 | 5109181 | 1226508 | 4.83 |
 | developer | claude-opus-5-6 | 2 | 0 | 0 | 0 | 214 | 49 | 18 | 32 | 6236 | 390223 | 73103 | 0.42 |
 
 #### Rework and waste, by phase
@@ -214,6 +229,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | trace-rows | 0 | 0.00 | 0 | 0.00 |
 | test-quality | 0 | 0.00 | 0 | 0.00 |
 | branch | 0 | 0.00 | 0 | 0.00 |
+| rebase | 0 | 0.00 | 0 | 0.00 |
 
 #### By step
 
@@ -234,7 +250,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | The `cloud-install.sh` entry in `skills/tdd/SCRIPTS.md` says that the one line printed with exit 3, on a repository other than veri's own, goes to stderr, where it now says stdout; no other entry changes ⟦diff-checked⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 24 | 12 | 24 | 3616 | 252804 | 49353 | 0.18 | 174 | n/a | n/a | n/a |  |  | full |
 | delete the extra code of what verify-branch rejected: UNPINNED: in a cloud session, `cloud-setup.sh` run from a target repository that has an `origin` still sets a missing `refs/remotes/origin/HEAD` in veri's own clone ⟦diff-checked⟧ ⟦branch-repair⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 43 | 14 | 20 | 6776 | 168500 | 47683 | 0.20 | 182 | n/a | n/a | n/a |  |  | full |
 | delete the code written ahead of its test: fix what verify-branch rejected: UNPINNED: in a cloud session, `cloud-setup.sh` run from a target repository that has an `origin` still sets a missing `refs/remotes/origin/HEAD` in veri's own clone ⟦early-code⟧ ⟦diff-checked⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 62 | 20 | 34 | 9415 | 401787 | 65414 | 0.30 | 208 | n/a | n/a | n/a |  |  | full |
-| fix what verify-branch rejected: UNPINNED: in a cloud session, `cloud-setup.sh` run from a target repository that has an `origin` still sets a missing `refs/remotes/origin/HEAD` in veri's own clone ⟦branch-repair⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 73 | 34 | 52 | 11634 | 605790 | 128554 | 0.50 | 327 | unknown | 0/5 | nothing-left |  |  | full |
+| fix what verify-branch rejected: UNPINNED: in a cloud session, `cloud-setup.sh` run from a target repository that has an `origin` still sets a missing `refs/remotes/origin/HEAD` in veri's own clone ⟦branch-repair⟧ | 7 | 3 | 0 | 0 | 0 | 0 | 112 | 48 | 78 | 17570 | 840386 | 196580 | 0.75 | 327 | unknown | 0/5 | nothing-left |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -272,25 +288,28 @@ Stopped: nothing-structural
 | changed | 3 | 3 | 6 | 6 | 0 | 3 | 3 | 3 | 8 | 7 | 0 | 7 | 7 | 7 | 3 | 3 | 3 | 30 | 30 | 0 | 4 | 30 | 25 | 29 | 22 | 32 | 28 | 2 | 26 | 3 | 19 | 3 | 2 | 6 | 18 | 3 | 3 | 5 | 6 | 0 | 3 | 3 | 6 | 5 | 5 | 0 | 15 | 17 | 2 | 17 | 6 | 18 | 3 | 3 | 6 | 6 | 0 |
 | fast | 51 | 51 | 0 | 61 | 61 | 0 | 47 | 62 | 57 | 0 | 53 | 52 | 45 | 47 | 53 | 54 | 44 | 45 | 45 | 48 | 44 | 45 | 43 | 44 | 0 | 43 | 42 | 46 | 0 | 44 | 44 | 43 | 44 | 48 | 45 | 47 | 51 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 | target | 4 | 2 | 3 | 2 | 2 | 2 | 2 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| all | 49 | 421 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 5 | 5 | 0 | 0 | 0 | 0 | 488 |
-| baseline | 5 | 5 | 0 | 0 | 0 | 0 | 337 |
+| preflight | 6 | 6 | 0 | 0 | 0 | 0 | 582 |
+| baseline | 6 | 6 | 0 | 0 | 0 | 0 | 402 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 79 |
-| push | 34 | 34 | 0 | 0 | 0 | 0 | 36 |
+| push | 37 | 37 | 0 | 0 | 0 | 0 | 41 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
 | refactor-loop | 6 | 6 | 0 | 0 | 0 | 0 | 388 |
-| rebase | 13 | 6 | 0 | 5 | 2 | 0 | 23 |
-| branch-checks | 5 | 5 | 0 | 0 | 0 | 0 | 231 |
+| rebase | 17 | 7 | 1 | 7 | 2 | 0 | 29 |
+| branch-checks | 6 | 6 | 0 | 0 | 0 | 0 | 274 |
+| ready | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
+| ci-wait | 2 | 2 | 0 | 0 | 0 | 0 | 923 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 661 | 1020 | 294578 | 17001000 | 2824546 | 17.06 (estimate) |
+| total | 725 | 1108 | 322886 | 19096556 | 3093844 | 18.80 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -300,9 +319,9 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| grader | claude-sonnet-5-5 | 18 | 214146 | 52518 | 36 |
-| developer | claude-sonnet-5-6 | 32 | 302653 | 205003 | 64 |
-| verifier | claude-sonnet-5-6 | 35 | 472742 | 231455 | 70 |
+| grader | claude-sonnet-5-5 | 20 | 234403 | 55626 | 40 |
+| developer | claude-sonnet-5-6 | 33 | 317265 | 205003 | 66 |
+| verifier | claude-sonnet-5-6 | 37 | 488572 | 244681 | 74 |
 | developer | claude-opus-5-6 | 2 | 29458 | 0 | 4 |
 | author | claude-sonnet-5-6 | 2 | 45694 | 13226 | 4 |
 
