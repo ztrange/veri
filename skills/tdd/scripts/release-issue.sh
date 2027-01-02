@@ -8,7 +8,7 @@
 #
 # Usage: release-issue.sh [--session <id>] <issue-number>
 #   --session <id> releases an issue carrying this lane's `taken:` label and lacking the opt-in label,
-#   when its pointer comment's `session:` line names <id>: opt-in label added, claim removed.
+#   when its pointer comment's `session:` line names <id> (session_<x> and cse_<x> are one id): opt-in label added, claim removed.
 # Exit:  0 released | 1 (--session) the pointer comment's session line names another session or none | 2 bad arguments, another lane's claim, or no answer from gh | 3 neither parked, bailed nor preflight-refused (--session: not claimed by this lane, or carrying the opt-in label)
 . "$(dirname "$0")/lib/shim-python.sh"
 exec "$py" "$(dirname "$0")/veri/release_issue.py" "$@"

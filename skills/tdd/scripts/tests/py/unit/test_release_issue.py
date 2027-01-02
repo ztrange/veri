@@ -616,6 +616,30 @@ def test_session_flag_naming_another_session_than_the_pointer_comments_exits_1_a
     assert (code, writes(calls)) == (1, [])
 
 
+@pytest.mark.parametrize("held, given, released", [
+    ("cse_01AbC", ["session_01AbC"], True),
+    ("session_01AbC", ["cse_01AbC"], True),
+    ("cse_01AbC", ["session_01Ab", "cse_01Ab", "session_01AbCd", "cse_01AbCd"], False),
+], ids=["session_ releases cse_", "cse_ releases session_", "another id is refused"])
+def test_session_flag_takes_session_and_cse_prefixes_of_one_id_as_the_same_session_6802(
+        release, run_cli, monkeypatch, held, given, released):
+    release_issue, calls, labels = release
+    labels[:] = ["bug", "taken:main"]
+    pointer = "### 📍 Run state\n\nbranch: tdd/7-x\nsession: %s\n" % held
+    serve_comments(monkeypatch, release_issue, labels, [authored("OWNER", pointer, login="veri-operator")])
+
+    for session in given:
+        calls.clear()
+        code, out, err = run_cli(release_issue, ["--session", session, "7"])
+
+        if released:
+            assert code == 0
+            assert ("label", "7", "ready-for-agent") in writes(calls)
+            assert ("unlabel", "7", "taken:main") in writes(calls)
+        else:
+            assert (code, writes(calls)) == (1, [])
+
+
 def test_session_flag_on_a_claimed_issue_whose_pointer_comment_has_no_session_line_or_that_has_no_pointer_comment_exits_1_and_writes_nothing(
         release, run_cli, monkeypatch):
     release_issue, calls, labels = release

@@ -60,13 +60,18 @@ def main(argv):
     return released(argv[0], session)
 
 
+def _one_prefix(line):
+    return line.replace("session: session_", "session: cse_")
+
+
 def _pointer_names(number, session):
     """Whether a trusted `### 📍 Run state` comment on the issue has a `session: <session>` line."""
     comments = _comments(number)
     if comments is None:
         return False
     return any(author_trust.trusted_comment(c) and (c.get("body") or "").startswith("### 📍 Run state")
-               and ("session: %s" % session) in (c.get("body") or "").splitlines() for c in comments)
+               and _one_prefix("session: %s" % session) in map(_one_prefix, (c.get("body") or "").splitlines())
+               for c in comments)
 
 
 def released(number, session=None):
