@@ -13,3 +13,4 @@
 - Flag Argument: Remove Flag Argument — the boolean `unheld` of `_changed_line` decides whether the case can be left to verify-green
 - test-only | Duplicated Code: Extract Function — in `test_tests_frozen_rerecord_earlier.py`, the new non-assertion-line case repeats the record, `helpers:` line, commit and ledger setup of `test_rerecord_earlier_keeps_the_helpers_digest_of_a_case_whose_helper_moved_unchanged_to_an_imported_file_so_check_earlier_exits_0_6813`, and the parametrized moved-helper case repeats most of it too
 taken | Data Clumps: Introduce Parameter Object — `name, text, body` travel together in the signatures of `helper_digest_beside` and `helper_digest_imported` in `skills/tdd/scripts/veri/case_identity.py`
+not-done | transform-rejected | Data Clumps: Introduce Parameter Object — `name, text, body` travel together in the signatures of `helper_digest_beside` and `helper_digest_imported` in `skills/tdd/scripts/veri/case_identity.py`
