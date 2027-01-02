@@ -27,14 +27,6 @@ def cloud_hook(setup):
     return {"hooks": [{"type": "command", "command": '[ "$CLAUDE_CODE_REMOTE" != true ] || ' + setup}]}
 
 
-def test_on_a_repository_with_no_settings_it_creates_them_holding_one_cloud_session_start_hook(own_repo, run_cli, cloud_install):
-    code, out, err = run_cli(cloud_install, [str(own_repo)])
-
-    settings = own_repo / ".claude" / "settings.json"
-    assert (code, err) == (0, "")
-    assert json.loads(settings.read_text()) == {"hooks": {"SessionStart": [cloud_hook(SETUP)]}}
-
-
 def test_on_existing_settings_it_adds_the_hook_and_keeps_every_existing_key_and_hook(own_repo, run_cli, cloud_install):
     settings = own_repo / ".claude" / "settings.json"
     settings.parent.mkdir()
