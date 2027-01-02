@@ -1,5 +1,6 @@
 """detect-test-command.sh's computations, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import collections
 import glob
 import os
 import re
@@ -178,7 +179,12 @@ def claude_md_of(root):
     return read(at(root, CLAUDE_MD)) if text is None and has(root, CLAUDE_MD) else text
 
 
-def decide(tier, issue, root, claude_md=None, veri_toml=None):
+BaseFiles = collections.namedtuple("BaseFiles", "claude_md veri_toml", defaults=(None, None))
+NOT_GIVEN = BaseFiles()
+
+
+def decide(tier, issue, root, given=NOT_GIVEN):
+    claude_md = given.claude_md
     if tier not in NEVER_FROM_ISSUE and issue and os.path.isfile(issue):
         try:
             answer_from_file(issue, b"Test command:")
@@ -186,7 +192,7 @@ def decide(tier, issue, root, claude_md=None, veri_toml=None):
             if found.command != resolved("fast", issue, root) and not selects_subset(found.command, root):
                 raise
     declared_only = tier in DECLARED_ONLY or claude_md is not None
-    declared = toml_command(root, TOML_KEYS.get(tier, tier), veri_toml)
+    declared = toml_command(root, TOML_KEYS.get(tier, tier), given.veri_toml)
     if declared is not None:
         raise Answer(os.fsencode(declared))
     if tier and claude_md is None:
@@ -206,9 +212,9 @@ def decide(tier, issue, root, claude_md=None, veri_toml=None):
     infer(root)
 
 
-def resolved(tier, issue, root, claude_md=None, veri_toml=None):
+def resolved(tier, issue, root, given=NOT_GIVEN):
     try:
-        decide(tier, issue, root, claude_md, veri_toml)
+        decide(tier, issue, root, given)
     except Answer as found:
         return found.command
     return None

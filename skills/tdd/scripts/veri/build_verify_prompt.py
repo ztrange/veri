@@ -259,7 +259,8 @@ def _diff_paragraphs(request):
     if request.phase != "diff" or not carries_mark(markers, "lint-repair"):
         return ((supersede_slot, supersede), (step_kind_slot, b"")), None
     root = request.root
-    lint = detect_test_command.resolved("lint", "", root, run_line.base_claude_md(root, request.branch_base))
+    given = detect_test_command.BaseFiles(run_line.base_claude_md(root, request.branch_base))
+    lint = detect_test_command.resolved("lint", "", root, given)
     if lint is None:
         return None, _cannot("build-verify-prompt: a lint-repair step needs the repo's declared lint command, and its"
                              " CLAUDE.md declares no `veri: lint:` line")
