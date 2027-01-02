@@ -24,8 +24,15 @@ Lowering the max stops no live dev session. The next one that ends is not replac
 
 A dev session is a cloud session in the repository's cloud environment whose prompt is `/vdev 1`, or `/vdev 1 --take <n>` when it replaces a dead dev session whose run's `tdd/<n>-*` branch exists on origin.
 
-Start one through the host's start-a-session tool. With no such tool, print that prompt
-(`/vdev 1` or `/vdev 1 --take <n>`) once per missing session, for the human to start.
+Start one through the host's start-a-session tool. With no such tool but one that messages a Claude project's coordinator, ask the coordinator, in one message a turn, to start each missing session as a thread, giving the cloud environment and each thread's prompt. With neither tool, print the prompt (`/vdev 1` or `/vdev 1 --take <n>`) once per missing session, for the human to start.
+
+Each thread's prompt that you ask the coordinator for:
+
+- begins with the `/vdev` line: `/vdev 1`, or `/vdev 1 --take <n>` for a replacement;
+- names the target repository;
+- says to read `skills/vdev/SKILL.md` in veri's clone and follow it when `/vdev` is not a known command.
+
+In a project, the host's session list is the project's list of threads. A session you have asked the coordinator for counts as live until that list shows it or the coordinator answers that it was not started, so do not ask for it again while it counts, as a replacement either.
 
 A dead session's claim: read each `taken:<lane>` issue's `### 📍 Run state` pointer comment. A claim whose `session:` names a session the host lists and no longer reports working is a dead session's claim. The ids `session_<x>` and `cse_<x>` name the same session. A session the host reports as waiting on the human is live, never dead.
 
