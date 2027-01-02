@@ -194,6 +194,10 @@ def test_the_fast_tier_and_prose_owed_run_on_the_reverted_tip_in_its_own_worktre
     kinds = [step[0] for step in world.steps]
     tier_run_in = world.steps[kinds.index("tier")][1]
     assert (kinds.index("commit") < kinds.index("tier"), tier_run_in.startswith(world.path)) == (True, True)
+    assert [call for call in world.scripts if call[0] == "prose-owed.sh"] == [("prose-owed.sh", tier_run_in)]
+    ran = [next((word for word in ("commit", "push") if word in argv[1:4]), argv[0].rsplit("/", 1)[-1])
+           for argv in world.processes.argvs]
+    assert ran.index("commit") < ran.index("prose-owed.sh") < ran.index("push")
 
 
 def test_when_origin_moved_it_starts_again_from_the_fetch_reverting_onto_the_new_tip(
