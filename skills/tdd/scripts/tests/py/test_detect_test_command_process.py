@@ -99,3 +99,20 @@ def test_at_a_commit_each_file_the_fast_tier_infers_from_is_read_from_that_commi
              for c in commits]
 
     assert found == [command + "\n" for _, command in holds]
+
+
+@pytest.mark.process("git init, commit and rm run for real in a scratch repository, then detect-test-command.sh in it")
+def test_at_a_commit_the_fast_command_comes_from_the_veri_toml_that_commit_holds_never_the_working_trees_6840(tmp_path):
+    repo = new_repo(tmp_path / "repo")
+    held = commit_all(repo, "a veri.toml and a fast line", **{"veri.toml": "[commands]\nfast = 'bin/base-fast'\n",
+                                                             "CLAUDE.md": "veri: fast tests: bin/claude-fast\n"})
+    git(repo, "rm", "-q", "veri.toml")
+    absent = commit_all(repo, "no veri.toml", allow_empty=True)
+    commit_all(repo, "the branch's own veri.toml", **{"veri.toml": "[commands]\nfast = 'bin/branch-fast'\n"})
+    (repo / "veri.toml").write_text("[commands]\nfast = 'bin/uncommitted-fast'\n")
+
+    def detect(commit):
+        done = subprocess.run([SHIM, "--tier", "fast", "--at", commit, str(repo)], capture_output=True, text=True)
+        return done.returncode, done.stdout, done.stderr
+
+    assert [detect(held), detect(absent)] == [(0, "bin/base-fast\n", ""), (0, "bin/claude-fast\n", "")]

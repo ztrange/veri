@@ -8,7 +8,7 @@
 # `veri: quiet test files:`), then inference from the repo's files (for "quiet test files" only a pytest
 # configuration, giving `pytest -q --no-header -rf`, or a jest package.json test script, giving `npx jest --silent`).
 #
-# With --at <commit>, every repo file is read as <commit> holds it (CLAUDE.md and each file inference reads), never from
+# With --at <commit>, every repo file is read as <commit> holds it (veri.toml, CLAUDE.md and each file inference reads), never from
 # repo-root's working tree: what preflight reads the fast command at, the branch base (#4263).
 #
 # usage:   detect-test-command.sh [--tier fast|all|"one test file"|"quiet test files"|lint|"branch checks"] [--issue <body-file>] [--at <commit>] [repo-root]
