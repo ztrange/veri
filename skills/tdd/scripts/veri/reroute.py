@@ -181,8 +181,8 @@ def verify(step_at, settled, values):
         STAGE.at(fused_step.skip_verdict, fused_step.StepRun(n, wt, step, values), RED)
         return None
     path, target = values["verify"][0]
-    red_half.launch_verdict("verifx", fused_step.StepRun(n, wt, step, {"test_path": path, "target_test": target}),
-                            settled)
+    STAGE.at(red_half.launch_verdict, fused_step.StepRun(n, wt, step, {"test_path": path, "target_test": target}),
+             settled)
     fused.save_wait(wt, n, NAME, red_half.VERDICT_RED, values)
     return red_half.VERDICT_RED
 
