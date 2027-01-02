@@ -6,6 +6,7 @@ import pytest
 
 from conftest import INTERPRETER_VENV
 from grade_prose_process_support import PROSE, REQUIREMENTS, SCRIPTS, STUB, rows_stub
+from stub_script import write_stub
 
 
 @pytest.mark.process("grade-prose.sh launching a claude that cannot start through supervise.sh")
@@ -33,8 +34,7 @@ def test_every_grading_appends_one_event_to_events_jsonl_carrying_the_unit_the_v
     (tmp_path / "guide" / "unit.md").write_text(PROSE)
     (tmp_path / "REQUIREMENTS.md").write_text(REQUIREMENTS)
     claude = tmp_path / "claude"
-    claude.write_text(rows_stub({"A2": "the widget hums"}))
-    claude.chmod(0o755)
+    write_stub(claude, rows_stub({"A2": "the widget hums"}))
     record = tmp_path / "record.txt"
 
     subprocess.run([str(SCRIPTS / "grade-prose.sh"), "REQUIREMENTS.md", "guide/unit.md"], cwd=tmp_path,
@@ -55,8 +55,7 @@ def test_every_grading_event_records_that_gradings_cost_in_dollars_read_from_the
     (tmp_path / "guide" / "unit.md").write_text(PROSE)
     (tmp_path / "REQUIREMENTS.md").write_text(REQUIREMENTS)
     claude = tmp_path / "claude"
-    claude.write_text(STUB.replace('"is_error":false,', '"is_error":false,"total_cost_usd":0.04271,'))
-    claude.chmod(0o755)
+    write_stub(claude, STUB.replace('"is_error":false,', '"is_error":false,"total_cost_usd":0.04271,'))
     record = tmp_path / "record.txt"
 
     subprocess.run([str(SCRIPTS / "grade-prose.sh"), "REQUIREMENTS.md", "guide/unit.md"], cwd=tmp_path,
@@ -77,8 +76,7 @@ def test_1874_a_grader_leaf_that_prints_an_all_pass_block_and_then_exits_1_makes
     (tmp_path / "guide" / "unit.md").write_text(PROSE)
     (tmp_path / "REQUIREMENTS.md").write_text(REQUIREMENTS)
     claude = tmp_path / "claude"
-    claude.write_text(STUB + "exit 1\n")
-    claude.chmod(0o755)
+    write_stub(claude, STUB + "exit 1\n")
     record = tmp_path / "record.txt"
 
     done = subprocess.run([str(SCRIPTS / "grade-prose.sh"), "REQUIREMENTS.md", "guide/unit.md"], cwd=tmp_path,
@@ -99,12 +97,11 @@ def test_1874_a_grader_leaf_whose_reply_carries_a_429_error_alongside_an_all_pas
     (tmp_path / "guide" / "unit.md").write_text(PROSE)
     (tmp_path / "REQUIREMENTS.md").write_text(REQUIREMENTS)
     claude = tmp_path / "claude"
-    claude.write_text(STUB.replace(
+    write_stub(claude, STUB.replace(
         "printf '%s\\n' '{\"type\":\"result\"",
         "printf '%s\\n' '{\"type\":\"assistant\",\"error\":\"rate_limit\",\"message\":{\"content\":"
         "[{\"type\":\"text\",\"text\":\"API Error: 429 rate_limit_error\"}]}}'\n"
         "printf '%s\\n' '{\"type\":\"result\"", 1) + "exit 1\n")
-    claude.chmod(0o755)
     record = tmp_path / "record.txt"
 
     done = subprocess.run([str(SCRIPTS / "grade-prose.sh"), "REQUIREMENTS.md", "guide/unit.md"], cwd=tmp_path,
@@ -131,8 +128,7 @@ def test_1874_a_launch_supervise_refuses_with_a_stale_all_pass_log_on_disk_makes
         '{"type":"result","subtype":"success","is_error":false,"result":'
         '"BEGIN GRADES\\nA1: PASS - ok\\nA2: PASS - ok\\nVERDICT: PASS\\nEND GRADES"}\n')
     claude = tmp_path / "claude"
-    claude.write_text(STUB)
-    claude.chmod(0o755)
+    write_stub(claude, STUB)
     record = tmp_path / "record.txt"
 
     done = subprocess.run([str(SCRIPTS / "grade-prose.sh"), "REQUIREMENTS.md", "guide/unit.md"], cwd=tmp_path,

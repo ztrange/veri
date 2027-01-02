@@ -16,6 +16,7 @@ from skill_edit_step_process_support import (
     STUB_MODEL,
     TRACE_SH,
 )
+from stub_script import write_stub
 
 OWED = SCRIPTS / "prose-owed.sh"
 
@@ -34,8 +35,7 @@ def test_changed_ids_that_already_pass_launch_no_author_and_commit_the_list_and_
         "## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
         "| A1<reword> | The widget is a deep blue. | shade |\n")
     claude = tmp_path / "claude"
-    claude.write_text(GRADER)
-    claude.chmod(0o755)
+    write_stub(claude, GRADER)
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
@@ -68,8 +68,7 @@ def test_a_failing_changed_id_launches_an_author_leaf_under_the_author_role_whos
     cap = tmp_path / "cap"
     cap.mkdir()
     claude = tmp_path / "claude"
-    claude.write_text(STUB_MODEL)
-    claude.chmod(0o755)
+    write_stub(claude, STUB_MODEL)
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "VERI_TEST_CAP": str(cap), "VERI_TEST_REPO": str(repo), "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
@@ -90,8 +89,7 @@ def test_a_failing_changed_id_launches_an_author_leaf_under_the_author_role_whos
         assert secret not in prompt, (secret, prompt)
 
 
-STUB_UNCHANGED_FAILS = """#!/bin/sh
-""" + TRACE_SH + ROWS_SH + """case "$2" in --*|"") prompt=$(cat) ;; *) prompt=$2 ;; esac
+STUB_UNCHANGED_FAILS = """""" + TRACE_SH + ROWS_SH + """case "$2" in --*|"") prompt=$(cat) ;; *) prompt=$2 ;; esac
 answer_trace
 case "$prompt" in
 *"You grade a piece of prose"*)
@@ -127,8 +125,7 @@ def test_changed_ids_that_pass_with_an_unchanged_id_failing_make_no_commit_befor
     cap = tmp_path / "cap"
     cap.mkdir()
     claude = tmp_path / "claude"
-    claude.write_text(STUB_UNCHANGED_FAILS)
-    claude.chmod(0o755)
+    write_stub(claude, STUB_UNCHANGED_FAILS)
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "VERI_TEST_CAP": str(cap), "VERI_TEST_REPO": str(repo), "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
@@ -144,8 +141,7 @@ def test_changed_ids_that_pass_with_an_unchanged_id_failing_make_no_commit_befor
         == [True, 1, "1"], (ran.returncode, ran.stderr[-700:])
 
 
-STUB_ALWAYS_REJECT = """#!/bin/sh
-""" + TRACE_SH + """case "$2" in --*|"") prompt=$(cat) ;; *) prompt=$2 ;; esac
+STUB_ALWAYS_REJECT = """""" + TRACE_SH + """case "$2" in --*|"") prompt=$(cat) ;; *) prompt=$2 ;; esac
 answer_trace
 case "$prompt" in
 *"You grade a piece of prose"*)
@@ -157,8 +153,7 @@ printf '%s\\n' '{"type":"result","subtype":"success","is_error":false,"result":"
 """
 
 
-STUB_UNPARSEABLE = """#!/bin/sh
-""" + TRACE_SH + """case "$2" in --*|"") prompt=$(cat) ;; *) prompt=$2 ;; esac
+STUB_UNPARSEABLE = """""" + TRACE_SH + """case "$2" in --*|"") prompt=$(cat) ;; *) prompt=$2 ;; esac
 answer_trace
 printf '%s\\n' '{"type":"result","subtype":"success","is_error":false,"result":"no verdict here"}'
 """
@@ -178,8 +173,7 @@ def test_a_grader_that_gives_no_parseable_verdict_exits_2(tmp_path):
         "## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
         "| A1<reword> | The widget is a deep blue. | shade |\n")
     claude = tmp_path / "claude"
-    claude.write_text(STUB_UNPARSEABLE)
-    claude.chmod(0o755)
+    write_stub(claude, STUB_UNPARSEABLE)
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
@@ -194,8 +188,7 @@ def test_a_grader_that_gives_no_parseable_verdict_exits_2(tmp_path):
         == [2, "1", [], False, True], (ran.stdout, ran.stderr[-700:])
 
 
-STUB_AUTHOR_KILLED = """#!/bin/sh
-""" + TRACE_SH + ROWS_SH + """case "$2" in --*|"") prompt=$(cat) ;; *) prompt=$2 ;; esac
+STUB_AUTHOR_KILLED = """""" + TRACE_SH + ROWS_SH + """case "$2" in --*|"") prompt=$(cat) ;; *) prompt=$2 ;; esac
 answer_trace
 case "$prompt" in
 *"You grade a piece of prose"*)
@@ -229,8 +222,7 @@ def test_an_author_leaf_whose_supervisor_exits_2_exits_2_without_grading_again_o
     cap = tmp_path / "cap"
     cap.mkdir()
     claude = tmp_path / "claude"
-    claude.write_text(STUB_AUTHOR_KILLED)
-    claude.chmod(0o755)
+    write_stub(claude, STUB_AUTHOR_KILLED)
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "VERI_TEST_CAP": str(cap), "VERI_STUCK_RETRIES": "0", "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
@@ -261,8 +253,7 @@ def test_an_attempt_that_grades_pass_and_passes_the_guard_commits_list_prose_and
     cap = tmp_path / "cap"
     cap.mkdir()
     claude = tmp_path / "claude"
-    claude.write_text(STUB_AUTHOR_EDITS_PROSE)
-    claude.chmod(0o755)
+    write_stub(claude, STUB_AUTHOR_EDITS_PROSE)
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "VERI_TEST_CAP": str(cap), "VERI_TEST_REPO": str(repo),
@@ -290,8 +281,7 @@ def test_a_bad_veri_skill_edit_budget_exits_2_from_validating_it_when_every_othe
         "## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
         "| A1<reword> | The widget is crimson. | shade |\n")
     claude = tmp_path / "claude"
-    claude.write_text(STUB_ALWAYS_REJECT)
-    claude.chmod(0o755)
+    write_stub(claude, STUB_ALWAYS_REJECT)
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "VERI_SKILL_EDIT_BUDGET": "many",
@@ -321,8 +311,7 @@ def test_a_unit_whose_prose_and_requirements_are_already_present_exits_3_and_the
         "## Requirements\n\n### unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
         "| A1<reword> | The widget is a deep blue. | shade |\n")
     claude = tmp_path / "claude"
-    claude.write_text(GRADER)
-    claude.chmod(0o755)
+    write_stub(claude, GRADER)
     spec = tmp_path / "spec.md"
     spec.write_text("spec\n")
     env = {"VERI_HOME": os.environ["VERI_HOME"],

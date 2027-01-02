@@ -6,6 +6,7 @@ import subprocess
 
 import pytest
 
+from stub_script import write_stub
 from test_supervise_process import checked_head, checked_step
 from verify_process_support import (
     SPEC,
@@ -27,7 +28,7 @@ def record(event, *pairs, issue="", step="", phase="green"):
 NO_LINE = b"parse-verdict: no VERDICT: line found\n"
 
 
-HUNG_LEAF = "#!/bin/sh\necho thinking...\nexec sleep 60\n"
+HUNG_LEAF = "echo thinking...\nexec sleep 60\n"
 
 
 HUNG = pytest.mark.process("a hung verifier leaf killed by the real supervise.sh")
@@ -50,8 +51,7 @@ def test_verify_sh_passes_the_blind_prompt_carrying_the_spec_to_the_leaf_and_a_h
         launches = answering_leaf(monkeypatch, fake_processes, "VERDICT: PASS\nREASON: ok")
     else:
         claude = tmp_path / "claude-hang"
-        claude.write_text(HUNG_LEAF)
-        claude.chmod(0o755)
+        write_stub(claude, HUNG_LEAF)
         env.update(CLAUDE_BIN=str(claude), VERI_STUCK_RETRIES="0", VERI_TIMEOUT="0",
                    VERI_POLL="0.02", VERI_KILL_POLL="0.01")
         (tmp_path / ".gitignore").write_text(".tdd/\n")
@@ -72,8 +72,7 @@ def test_verify_sh_killed_stuck_after_its_retry_budget_exits_2_with_a_verify_tim
     (tmp_path / "spec.md").write_text(SPEC)
     verify = importlib.import_module("veri.verify")
     claude = tmp_path / "claude-hang"
-    claude.write_text(HUNG_LEAF)
-    claude.chmod(0o755)
+    write_stub(claude, HUNG_LEAF)
     (tmp_path / ".gitignore").write_text(".tdd/\n")
     env = {"HOME": str(tmp_path), "CLAUDE_BIN": str(claude), "VERI_STUCK_RETRIES": "1", "VERI_TIMEOUT": "0",
            "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01",
@@ -249,9 +248,8 @@ def test_verify_sh_preserves_a_rejected_or_no_verdict_attempt_under_its_ref_and_
         subprocess.run(["git", "-C", str(repo), "update-ref", BLOCKER, "HEAD"], check=True)
     if leaf != "answers":
         claude = tmp_path / ("claude-" + leaf)
-        claude.write_text({"fails": "#!/bin/sh\nprintf '%s' \"$VERI_TEST_FAKE_OUT_TEXT\"\nexit 1\n",
+        write_stub(claude, {"fails": "printf '%s' \"$VERI_TEST_FAKE_OUT_TEXT\"\nexit 1\n",
                            "hangs": HUNG_LEAF}[leaf])
-        claude.chmod(0o755)
     step = checked_head(repo, issue=env["VERI_ISSUE"], step=int(env["VERI_STEP"])) if "VERI_STEP" in env else {}
     env = {"HOME": str(tmp_path), "CLAUDE_BIN": str(claude), "VERI_TEST_FAKE_OUT_TEXT": text,
            "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01", **step, **env}

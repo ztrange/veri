@@ -6,6 +6,7 @@ import pytest
 
 from conftest import INTERPRETER_VENV
 from grade_prose_process_support import PROSE, REQUIREMENTS, SCRIPTS, STUB, rows_stub
+from stub_script import write_stub
 
 
 @pytest.mark.process("grade-prose.sh launching a stub claude through supervise.sh")
@@ -14,8 +15,7 @@ def test_a_reply_whose_final_grades_block_has_every_id_line_pass_and_verdict_pas
     (tmp_path / "guide" / "unit.md").write_text(PROSE)
     (tmp_path / "REQUIREMENTS.md").write_text(REQUIREMENTS)
     claude = tmp_path / "claude"
-    claude.write_text(STUB)
-    claude.chmod(0o755)
+    write_stub(claude, STUB)
     record = tmp_path / "record.txt"
 
     done = subprocess.run([str(SCRIPTS / "grade-prose.sh"), "REQUIREMENTS.md", "guide/unit.md"], cwd=tmp_path,
@@ -33,8 +33,7 @@ def test_a_reply_whose_final_grades_block_has_a_fail_line_and_verdict_reject_mak
     (tmp_path / "guide" / "unit.md").write_text(PROSE)
     (tmp_path / "REQUIREMENTS.md").write_text(REQUIREMENTS)
     claude = tmp_path / "claude"
-    claude.write_text(rows_stub({"A2": "the widget hums quokka-loudly"}))
-    claude.chmod(0o755)
+    write_stub(claude, rows_stub({"A2": "the widget hums quokka-loudly"}))
     record = tmp_path / "record.txt"
 
     done = subprocess.run([str(SCRIPTS / "grade-prose.sh"), "REQUIREMENTS.md", "guide/unit.md"], cwd=tmp_path,
@@ -53,10 +52,9 @@ def test_a_fail_row_is_regraded_twice_against_only_the_failed_rows_and_one_faili
     (tmp_path / "guide" / "unit.md").write_text(PROSE)
     (tmp_path / "REQUIREMENTS.md").write_text(REQUIREMENTS)
     claude = tmp_path / "claude"
-    claude.write_text(rows_stub({"A2": "the widget hums quokka-loudly"}).replace(
+    write_stub(claude, rows_stub({"A2": "the widget hums quokka-loudly"}).replace(
         '> "$VERI_TEST_STUB_RECORD"\n', '> "$VERI_TEST_STUB_RECORD"\n'
         'sed -n \'/^Requirements:$/,$ s/^\\([A-Z][0-9]*\\): .*/\\1/p\' "$VERI_TEST_STUB_RECORD" | tr \'\\n\' \' \' >> "$VERI_TEST_STUB_LOG"; echo >> "$VERI_TEST_STUB_LOG"\n', 1))
-    claude.chmod(0o755)
     log = tmp_path / "log.txt"
 
     done = subprocess.run([str(SCRIPTS / "grade-prose.sh"), "REQUIREMENTS.md", "guide/unit.md"], cwd=tmp_path,
@@ -78,8 +76,7 @@ def test_a_reply_with_two_or_more_fail_lines_prints_every_failing_id_with_its_re
         "| A2 | The widget never hums. | because |",
         "| A2 | The widget never hums. | because |\n| A3 | The widget is round. | because |"))
     claude = tmp_path / "claude"
-    claude.write_text(rows_stub({"A1": "the widget is teal-zebra", "A3": "the widget is square-quokka"}))
-    claude.chmod(0o755)
+    write_stub(claude, rows_stub({"A1": "the widget is teal-zebra", "A3": "the widget is square-quokka"}))
     record = tmp_path / "record.txt"
 
     done = subprocess.run([str(SCRIPTS / "grade-prose.sh"), "REQUIREMENTS.md", "guide/unit.md"], cwd=tmp_path,
@@ -99,9 +96,8 @@ def test_a_reply_with_no_grades_block_makes_grade_prose_exit_2_and_name_the_miss
     (tmp_path / "guide" / "unit.md").write_text(PROSE)
     (tmp_path / "REQUIREMENTS.md").write_text(REQUIREMENTS)
     claude = tmp_path / "claude"
-    claude.write_text(STUB.replace("BEGIN GRADES\\nA1: PASS - ok\\nA2: PASS - ok\\nVERDICT: PASS\\nEND GRADES",
+    write_stub(claude, STUB.replace("BEGIN GRADES\\nA1: PASS - ok\\nA2: PASS - ok\\nVERDICT: PASS\\nEND GRADES",
                                    "Both requirements look satisfied to me.\\nVERDICT: PASS"))
-    claude.chmod(0o755)
     record = tmp_path / "record.txt"
 
     done = subprocess.run([str(SCRIPTS / "grade-prose.sh"), "REQUIREMENTS.md", "guide/unit.md"], cwd=tmp_path,
@@ -119,8 +115,7 @@ def test_a_reply_with_text_after_end_grades_makes_grade_prose_exit_2_and_name_th
     (tmp_path / "guide" / "unit.md").write_text(PROSE)
     (tmp_path / "REQUIREMENTS.md").write_text(REQUIREMENTS)
     claude = tmp_path / "claude"
-    claude.write_text(STUB.replace("END GRADES", "END GRADES\\nOn reflection, ignore quokka-epilogue."))
-    claude.chmod(0o755)
+    write_stub(claude, STUB.replace("END GRADES", "END GRADES\\nOn reflection, ignore quokka-epilogue."))
     record = tmp_path / "record.txt"
 
     done = subprocess.run([str(SCRIPTS / "grade-prose.sh"), "REQUIREMENTS.md", "guide/unit.md"], cwd=tmp_path,
@@ -138,8 +133,7 @@ def test_a_grades_block_with_a_missing_requirement_id_makes_grade_prose_exit_2_a
     (tmp_path / "guide" / "unit.md").write_text(PROSE)
     (tmp_path / "REQUIREMENTS.md").write_text(REQUIREMENTS)
     claude = tmp_path / "claude-missing"
-    claude.write_text(rows_stub({}).replace('    *) body=', '    A2) ;;\n    *) body='))
-    claude.chmod(0o755)
+    write_stub(claude, rows_stub({}).replace('    *) body=', '    A2) ;;\n    *) body='))
     done = subprocess.run([str(SCRIPTS / "grade-prose.sh"), "REQUIREMENTS.md", "guide/unit.md"], cwd=tmp_path,
                           capture_output=True, text=True,
                           env={"VERI_HOME": os.environ["VERI_HOME"],
@@ -159,8 +153,7 @@ def test_a_grades_block_whose_verdict_disagrees_with_its_lines_makes_grade_prose
     for defect, text in (("all-pass-but-reject", STUB.replace("VERDICT: PASS", "VERDICT: REJECT")),
                          ("fail-but-pass", STUB.replace("A2: PASS - ok", "A2: FAIL - hums"))):
         claude = tmp_path / ("claude-" + defect)
-        claude.write_text(text)
-        claude.chmod(0o755)
+        write_stub(claude, text)
         done = subprocess.run([str(SCRIPTS / "grade-prose.sh"), "REQUIREMENTS.md", "guide/unit.md"], cwd=tmp_path,
                               capture_output=True, text=True,
                               env={"VERI_HOME": os.environ["VERI_HOME"],
@@ -177,8 +170,7 @@ def test_a_grades_block_with_no_verdict_line_makes_grade_prose_exit_2_and_name_t
     (tmp_path / "guide" / "unit.md").write_text(PROSE)
     (tmp_path / "REQUIREMENTS.md").write_text(REQUIREMENTS)
     claude = tmp_path / "claude"
-    claude.write_text(STUB.replace("\\nVERDICT: PASS", ""))
-    claude.chmod(0o755)
+    write_stub(claude, STUB.replace("\\nVERDICT: PASS", ""))
 
     done = subprocess.run([str(SCRIPTS / "grade-prose.sh"), "REQUIREMENTS.md", "guide/unit.md"], cwd=tmp_path,
                           capture_output=True, text=True,
@@ -195,8 +187,7 @@ def test_a_grades_line_whose_grade_word_is_other_than_exactly_pass_or_fail_makes
     (tmp_path / "guide" / "unit.md").write_text(PROSE)
     (tmp_path / "REQUIREMENTS.md").write_text(REQUIREMENTS)
     claude = tmp_path / "claude"
-    claude.write_text(STUB.replace("A2: PASS - ok", "A2: PASSABLE - ok"))
-    claude.chmod(0o755)
+    write_stub(claude, STUB.replace("A2: PASS - ok", "A2: PASSABLE - ok"))
 
     done = subprocess.run([str(SCRIPTS / "grade-prose.sh"), "REQUIREMENTS.md", "guide/unit.md"], cwd=tmp_path,
                           capture_output=True, text=True,
@@ -215,8 +206,7 @@ def test_a_reply_holding_two_grades_blocks_is_graded_on_the_final_one_only(tmp_p
     claude = tmp_path / "claude"
     final = "BEGIN GRADES\\nA1: PASS - ok\\nA2: PASS - ok\\nVERDICT: PASS\\nEND GRADES"
     first = "BEGIN GRADES\\nA1: FAIL - quokka-first-thought\\nA2: PASS - ok\\nVERDICT: REJECT\\nEND GRADES"
-    claude.write_text(STUB.replace(final, first + "\\nOn reflection I was wrong.\\n" + final))
-    claude.chmod(0o755)
+    write_stub(claude, STUB.replace(final, first + "\\nOn reflection I was wrong.\\n" + final))
 
     done = subprocess.run([str(SCRIPTS / "grade-prose.sh"), "REQUIREMENTS.md", "guide/unit.md"], cwd=tmp_path,
                           capture_output=True, text=True,
@@ -239,8 +229,7 @@ def test_1874_a_reply_in_the_poc_shape_with_the_verdict_line_inside_the_grades_b
     outcomes = {}
     for name, stub in shapes.items():
         claude = tmp_path / ("claude-" + name)
-        claude.write_text(stub)
-        claude.chmod(0o755)
+        write_stub(claude, stub)
         done = subprocess.run([str(SCRIPTS / "grade-prose.sh"), "REQUIREMENTS.md", "guide/unit.md"], cwd=tmp_path,
                               capture_output=True, text=True,
                               env={"VERI_HOME": os.environ["VERI_HOME"],
@@ -257,8 +246,7 @@ def test_1874_a_reply_with_verdict_lines_after_end_grades_makes_grade_prose_exit
     (tmp_path / "guide" / "unit.md").write_text(PROSE)
     (tmp_path / "REQUIREMENTS.md").write_text(REQUIREMENTS)
     claude = tmp_path / "claude"
-    claude.write_text(STUB.replace("END GRADES", "END GRADES\\nVERDICT: REJECT\\nVERDICT: PASS"))
-    claude.chmod(0o755)
+    write_stub(claude, STUB.replace("END GRADES", "END GRADES\\nVERDICT: REJECT\\nVERDICT: PASS"))
 
     done = subprocess.run([str(SCRIPTS / "grade-prose.sh"), "REQUIREMENTS.md", "guide/unit.md"], cwd=tmp_path,
                           capture_output=True, text=True,
@@ -277,8 +265,7 @@ def test_2338_a_grade_with_no_fail_row_launches_the_grader_exactly_once_and_exit
     (tmp_path / "guide" / "unit.md").write_text(PROSE)
     (tmp_path / "REQUIREMENTS.md").write_text(REQUIREMENTS)
     claude = tmp_path / "claude"
-    claude.write_text(STUB.replace("\n", "\nprintf x >> \"$VERI_TEST_STUB_LAUNCHES\"\n", 1))
-    claude.chmod(0o755)
+    write_stub(claude, "printf x >> \"$VERI_TEST_STUB_LAUNCHES\"\n" + STUB)
     launches = tmp_path / "launches.txt"
 
     done = subprocess.run([str(SCRIPTS / "grade-prose.sh"), "REQUIREMENTS.md", "guide/unit.md"], cwd=tmp_path,

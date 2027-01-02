@@ -12,6 +12,7 @@ import pytest
 from conftest import SCRIPTS
 from parallel_conductors_support import FakeSupervisor, _gh_and_work
 from repo_builder import new_repo
+from stub_script import write_stub
 
 
 @pytest.fixture
@@ -81,8 +82,7 @@ def test_a_launch_run_through_a_symlink_to_the_skills_directory_from_another_cwd
         "number": 7, "title": "issue 7", "author_association": "OWNER", "labels": [{"name": "ready-for-agent"}], "state": "OPEN",
         "body": "## Blocked by\n\nNone.\n"}]))
     claude = tmp_path / "claude"
-    claude.write_text("""#!/bin/sh
-n="$(sed -n 's/^Solve issue #\\([0-9]*\\) .*/\\1/p')"
+    write_stub(claude, """n="$(sed -n 's/^Solve issue #\\([0-9]*\\) .*/\\1/p')"
 echo "start $n" >> "$VERI_STUB_RECORD"
 printf '{"body": "Closes #%s", "isCrossRepository": false, "state": "OPEN", "isDraft": false, "url": "https://example.test/pull/%s"}\\n' "$n" "$n" >> "GH/prs.lines"
 printf '[%s]\\n' "$(paste -sd, "GH/prs.lines")" > "GH/prs.json"
@@ -90,7 +90,6 @@ mkdir -p ".tdd/wt/$n/.tdd"
 echo '{"event": "done"}' >> ".tdd/wt/$n/.tdd/events.jsonl"
 printf '%s\\n' '{"type":"result","subtype":"success","is_error":false,"result":"ok"}'
 """.replace("GH", str(gh)))
-    claude.chmod(0o755)
     env = {name: value for name, value in os.environ.items() if not name.startswith(("VERI_", "CLAUDE_"))}
 
     answers = {}
@@ -129,15 +128,13 @@ def test_an_in_place_launch_leaves_the_conductors_event_log_holding_done_for_the
         "number": 7, "title": "issue 7", "author_association": "OWNER", "labels": [{"name": "ready-for-agent"}], "state": "OPEN",
         "body": "## Blocked by\n\nNone.\n"}]))
     claude = tmp_path / "claude"
-    claude.write_text("""#!/bin/sh
-n="$(sed -n 's/^Solve issue #\\([0-9]*\\) .*/\\1/p')"
+    write_stub(claude, """n="$(sed -n 's/^Solve issue #\\([0-9]*\\) .*/\\1/p')"
 printf '{"body": "Closes #%s", "isCrossRepository": false, "state": "OPEN", "isDraft": false, "url": "https://example.test/pull/%s"}\\n' "$n" "$n" >> "GH/prs.lines"
 printf '[%s]\\n' "$(paste -sd, "GH/prs.lines")" > "GH/prs.json"
 mkdir -p ".tdd/wt/$n/.tdd"
 echo '{"event": "done"}' >> ".tdd/wt/$n/.tdd/events.jsonl"
 printf '%s\\n' '{"type":"result","subtype":"success","is_error":false,"result":"ok"}'
 """.replace("GH", str(gh)))
-    claude.chmod(0o755)
     (gh / "prs.lines").write_text("")
     repo = tmp_path / "in-place"
     new_repo(repo)
@@ -162,15 +159,13 @@ def test_an_in_place_launch_on_a_short_filesystem_with_the_environment_stripped_
         "number": 7, "title": "issue 7", "author_association": "OWNER", "labels": [{"name": "ready-for-agent"}], "state": "OPEN",
         "body": "## Blocked by\n\nNone.\n"}]))
     claude = tmp_path / "claude"
-    claude.write_text("""#!/bin/sh
-n="$(sed -n 's/^Solve issue #\\([0-9]*\\) .*/\\1/p')"
+    write_stub(claude, """n="$(sed -n 's/^Solve issue #\\([0-9]*\\) .*/\\1/p')"
 printf '{"body": "Closes #%s", "isCrossRepository": false, "state": "OPEN", "isDraft": false, "url": "https://example.test/pull/%s"}\\n' "$n" "$n" >> "GH/prs.lines"
 printf '[%s]\\n' "$(paste -sd, "GH/prs.lines")" > "GH/prs.json"
 mkdir -p ".tdd/wt/$n/.tdd"
 echo '{"event": "done"}' >> ".tdd/wt/$n/.tdd/events.jsonl"
 printf '%s\\n' '{"type":"result","subtype":"success","is_error":false,"result":"ok"}'
 """.replace("GH", str(gh)))
-    claude.chmod(0o755)
     (gh / "prs.lines").write_text("")
     short = tmp_path / "short"
     short.mkdir()

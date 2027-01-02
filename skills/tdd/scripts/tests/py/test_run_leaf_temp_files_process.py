@@ -13,7 +13,8 @@ import tempfile
 import pytest
 
 from conftest import SCRIPTS
-from run_leaf_process_support import _executable, _FakeLeaf, _workspace, _write_prompt
+from run_leaf_process_support import _FakeLeaf, _workspace, _write_prompt
+from stub_script import write_stub
 
 
 def test_main_when_copying_a_regular_gitconfig_into_the_leafs_temp_file_fails_returns_2_launches_nothing_and_leaves_no_temp_file(
@@ -270,7 +271,7 @@ def _run_with_operator_gitconfig(tmp_path, monkeypatch, run_cli, gitconfig, stub
     _write_prompt(work, "Write the failing test for issue 276.")
     home = tmp_path / "home"
     (home / ".gitconfig").write_bytes(gitconfig)
-    stub = _executable(tmp_path / "claude", "#!/bin/sh\n" + stub_body +
+    stub = write_stub(tmp_path / "claude", stub_body +
         "printf '%s\\n' '{\"type\":\"system\",\"subtype\":\"init\",\"session_id\":\"x\"}'\n"
         "printf '{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"%s\"}\\n' \"$note\"\n")
     monkeypatch.delenv("GIT_CONFIG_GLOBAL", raising=False)

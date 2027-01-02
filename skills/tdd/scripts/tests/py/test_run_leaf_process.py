@@ -11,7 +11,6 @@ import pytest
 from conftest import SCRIPTS
 from run_leaf_process_support import (
     _RESULT_STREAM,
-    _executable,
     _FakeLeaf,
     _leaf_stub,
     _prompt_workspace,
@@ -19,6 +18,7 @@ from run_leaf_process_support import (
     _workspace,
     _write_prompt,
 )
+from stub_script import write_stub
 
 
 def test_main_without_a_prompt_argument_refuses_with_the_usage_line_before_any_temp_file_or_launch(
@@ -345,7 +345,7 @@ def test_cli_refuses_a_leafs_pkill_and_killall_before_they_signal_anything_namin
     tools = tmp_path / "tools"
     tools.mkdir()
     for tool in ("pkill", "killall"):
-        _executable(tools / tool, f'#!/bin/sh\nprintf "%s\\n" "$*" > "{tmp_path}/{tool}-ran"\n')
+        write_stub(tools / tool, f'printf "%s\\n" "$*" > "{tmp_path}/{tool}-ran"\n')
     stub = _leaf_stub(tmp_path,
                       "pkill -n -f 'exp-sleep 60' > \"$VERI_TEST_SIG_DIR/pkill-out\" 2>&1\n"
                       "killall exp-sleep > \"$VERI_TEST_SIG_DIR/killall-out\" 2>&1\n")
@@ -372,9 +372,9 @@ def test_cli_refuses_a_leafs_kill_of_a_pgrep_substitution_naming_the_rule_while_
     _write_prompt(work, "do the step\n")
     tools = tmp_path / "tools"
     tools.mkdir()
-    _executable(tools / "pgrep", f'#!/bin/sh\nprintf "%s\\n" "$*" >> "{tmp_path}/pgrep-ran"\n')
-    _executable(tmp_path / "suite.sh",
-                f'#!/bin/sh\npgrep -g 0\nprintf "%s\\n" "$?" > "{tmp_path}/suite-exit"\n')
+    write_stub(tools / "pgrep", f'printf "%s\\n" "$*" >> "{tmp_path}/pgrep-ran"\n')
+    write_stub(tmp_path / "suite.sh",
+               f'pgrep -g 0\nprintf "%s\\n" "$?" > "{tmp_path}/suite-exit"\n')
     stub = _leaf_stub(tmp_path,
                       "{ kill $(pgrep -f 'exp-sleep 60'); } > \"$VERI_TEST_PG_DIR/kill-out\" 2>&1\n"
                       "\"$VERI_TEST_PG_DIR/suite.sh\"\n")

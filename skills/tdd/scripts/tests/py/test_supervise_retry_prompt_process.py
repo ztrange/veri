@@ -15,8 +15,7 @@ from supervise_process_support import (
     work_tree_hashes_to_tree,  # noqa: F401
 )
 
-RETRY_STUB = """#!/bin/sh
-n=$(ls %(inputs)s | wc -l | tr -d ' ')
+RETRY_STUB = """n=$(ls %(inputs)s | wc -l | tr -d ' ')
 cat >%(inputs)s/input-$n
 printf '%%s\\n' "$@" >%(argvs)s/argv-$n
 if [ "$n" -lt %(hangs)s ]; then
@@ -29,8 +28,7 @@ exit 0
 """
 
 
-HUNG_ONLY_CLOCK = """#!/bin/sh
-touch %(ticks)s
+HUNG_ONLY_CLOCK = """touch %(ticks)s
 for pidfile in %(hung)s/hung-*; do
   if [ -f "$pidfile" ] && ps -o stat= -p "$(cat "$pidfile")" | grep -qv '^Z' && grep -q tool_use %(log)s 2>/dev/null; then
     printf x >>%(ticks)s
@@ -57,12 +55,10 @@ def run_hanging_leaf(tmp_path, retries, hangs, before=lambda work: None, settle=
         '{"type":"assistant","message":{"content":[{"type":"tool_use","id":"toolu_X","name":"Bash",'
         '"input":{"command":"make test"}}]},"session_id":"s"}\n')
     stub = tmp_path / "claude"
-    stub.write_text(RETRY_STUB % {"inputs": inputs, "argvs": argvs, "stream": stream, "hangs": hangs, "settle": settle,
+    write_stub(stub, RETRY_STUB % {"inputs": inputs, "argvs": argvs, "stream": stream, "hangs": hangs, "settle": settle,
                                   "hung": hung})
     clock = tmp_path / "awake-clock"
-    clock.write_text(HUNG_ONLY_CLOCK % {"hung": hung, "ticks": tmp_path / "ticks", "log": work / ".tdd" / "develop-red.log"})
-    clock.chmod(0o755)
-    stub.chmod(0o755)
+    write_stub(clock, HUNG_ONLY_CLOCK % {"hung": hung, "ticks": tmp_path / "ticks", "log": work / ".tdd" / "develop-red.log"})
     prompt = tmp_path / "prompt.txt"
     prompt.write_text("write the failing test")
     ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "develop-red", str(SCRIPTS / "run-leaf.sh"), str(prompt),
@@ -118,8 +114,7 @@ def test_5505_a_retry_still_running_when_a_whole_second_clock_ticks_past_the_idl
     assert (ran.returncode, len(inputs), (work / ".tdd" / "develop-red.exit").read_text().strip()) == (0, 2, "0"), ran.stderr
 
 
-VERDICT_RETRY_STUB = """#!/bin/sh
-n=$(ls %(argvs)s | wc -l | tr -d ' ')
+VERDICT_RETRY_STUB = """n=$(ls %(argvs)s | wc -l | tr -d ' ')
 printf '%%s\\n' "$@" >%(argvs)s/argv-$n
 if [ "$n" = 0 ]; then
   cat %(stream)s
@@ -146,12 +141,10 @@ def test_5355_a_killed_stuck_retry_of_a_command_other_than_run_leaf_keeps_its_ar
         '{"type":"assistant","message":{"content":[{"type":"tool_use","id":"toolu_X","name":"Bash",'
         '"input":{"command":"make test"}}]},"session_id":"s"}\n')
     verdict = tmp_path / "run-verdict.sh"
-    verdict.write_text(VERDICT_RETRY_STUB % {"argvs": argvs, "stream": stream, "hung": hung})
-    verdict.chmod(0o755)
+    write_stub(verdict, VERDICT_RETRY_STUB % {"argvs": argvs, "stream": stream, "hung": hung})
     clock = tmp_path / "awake-clock"
-    clock.write_text(HUNG_ONLY_CLOCK % {"hung": hung, "ticks": tmp_path / "ticks",
+    write_stub(clock, HUNG_ONLY_CLOCK % {"hung": hung, "ticks": tmp_path / "ticks",
                                         "log": work / ".tdd" / "verdict-green.log"})
-    clock.chmod(0o755)
     args = ["--step", "x", "green", "spec", "test"]
 
     ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "verdict-green", str(verdict), *args],
@@ -166,8 +159,7 @@ def test_5355_a_killed_stuck_retry_of_a_command_other_than_run_leaf_keeps_its_ar
     assert (ran.returncode, attempts, "retry-prompt" in ran.stderr) == (0, [args, args], False), ran.stderr
 
 
-SILENT_RETRY_STUB = """#!/bin/sh
-n=$(ls %(inputs)s | wc -l | tr -d ' ')
+SILENT_RETRY_STUB = """n=$(ls %(inputs)s | wc -l | tr -d ' ')
 cat >%(inputs)s/input-$n
 if [ "$n" = 0 ]; then
   echo $$ >%(hung)s/hung-0
@@ -177,8 +169,7 @@ exit 0
 """
 
 
-SILENT_HUNG_ONLY_CLOCK = """#!/bin/sh
-touch %(ticks)s
+SILENT_HUNG_ONLY_CLOCK = """touch %(ticks)s
 if [ -f %(hung)s/hung-0 ] && ps -o stat= -p "$(cat %(hung)s/hung-0)" | grep -qv '^Z' && [ -s %(inputs)s/input-0 ]; then
   printf x >>%(ticks)s
 fi
@@ -197,11 +188,9 @@ def test_5355_a_killed_stuck_retry_with_no_call_in_flight_gets_the_first_attempt
     hung = tmp_path / "hung"
     hung.mkdir()
     clock = tmp_path / "awake-clock"
-    clock.write_text(SILENT_HUNG_ONLY_CLOCK % {"hung": hung, "ticks": tmp_path / "ticks", "inputs": inputs})
-    clock.chmod(0o755)
+    write_stub(clock, SILENT_HUNG_ONLY_CLOCK % {"hung": hung, "ticks": tmp_path / "ticks", "inputs": inputs})
     stub = tmp_path / "claude"
-    stub.write_text(SILENT_RETRY_STUB % {"inputs": inputs, "hung": hung})
-    stub.chmod(0o755)
+    write_stub(stub, SILENT_RETRY_STUB % {"inputs": inputs, "hung": hung})
     prompt = tmp_path / "prompt.txt"
     prompt.write_text("write the failing test")
 
@@ -224,8 +213,7 @@ def test_6107_the_silent_hang_awake_clock_does_not_advance_when_the_hung_pid_is_
     hung = tmp_path / "hung"
     hung.mkdir()
     clock = tmp_path / "awake-clock"
-    clock.write_text(SILENT_HUNG_ONLY_CLOCK % {"hung": hung, "ticks": tmp_path / "ticks", "inputs": inputs})
-    clock.chmod(0o755)
+    write_stub(clock, SILENT_HUNG_ONLY_CLOCK % {"hung": hung, "ticks": tmp_path / "ticks", "inputs": inputs})
     exited = subprocess.Popen(["true"])
     try:
         os.waitid(os.P_PID, exited.pid, os.WEXITED | os.WNOWAIT)
@@ -244,8 +232,7 @@ def test_6107_the_hung_only_awake_clock_does_not_advance_when_the_hung_pid_is_an
     hung = tmp_path / "hung"
     hung.mkdir()
     clock = tmp_path / "awake-clock"
-    clock.write_text(HUNG_ONLY_CLOCK % {"hung": hung, "ticks": tmp_path / "ticks", "log": log})
-    clock.chmod(0o755)
+    write_stub(clock, HUNG_ONLY_CLOCK % {"hung": hung, "ticks": tmp_path / "ticks", "log": log})
     exited = subprocess.Popen(["true"])
     try:
         os.waitid(os.P_PID, exited.pid, os.WEXITED | os.WNOWAIT)

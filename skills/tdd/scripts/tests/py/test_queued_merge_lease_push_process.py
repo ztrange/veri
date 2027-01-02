@@ -7,8 +7,7 @@ import pytest
 
 from merge_queue_process_support import FAKE_GH_GREEN, SCRIPTS, plant
 
-FAKE_GIT_PUSH_REFUSED = """#!/bin/sh
-echo "git $*" >> "$CALL_LOG"
+FAKE_GIT_PUSH_REFUSED = """echo "git $*" >> "$CALL_LOG"
 case " $* " in
   *" push --force-with-lease=feature:1111111 "*) echo "! [rejected] feature -> feature (stale info)" >&2; exit 1 ;;
 esac
@@ -57,8 +56,7 @@ def test_queued_merge_whose_push_under_the_pinned_lease_is_refused_exits_1_and_k
         1, "held", [["git", "-C", str(repo), "push", "--force-with-lease=feature:1111111", "origin"]])
 
 
-FAKE_GH_HEAD_OF_WORKTREE = """#!/bin/sh
-case "$*" in "api -i "*/pulls*|"api -i "*check-runs*|"api -i "*/status) printf 'HTTP/2.0 200 OK\\r\\nContent-Type: application/json\\r\\n\\r\\n'; shift 2; set -- api "$@" ;; esac
+FAKE_GH_HEAD_OF_WORKTREE = """case "$*" in "api -i "*/pulls*|"api -i "*check-runs*|"api -i "*/status) printf 'HTTP/2.0 200 OK\\r\\nContent-Type: application/json\\r\\n\\r\\n'; shift 2; set -- api "$@" ;; esac
 marker="$(dirname "$0")/.merge-landed"
 for a in "$@"; do
   case "$a" in merge|*/merge) : > "$marker" ;; esac
@@ -75,8 +73,7 @@ exit 0
 """
 
 
-FAKE_GIT_MOVING_REMOTE = """#!/bin/sh
-case "$*" in
+FAKE_GIT_MOVING_REMOTE = """case "$*" in
   *"merge-base --is-ancestor"*"origin/main"*) exit 1 ;;
   *" rebase "*)
     "$REAL_GIT" "$@" || exit $?

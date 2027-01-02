@@ -71,9 +71,7 @@ def test_a_malformed_grade_word_on_every_launch_is_named_after_retries_plus_one_
     (tmp_path / "guide" / "unit.md").write_text(PROSE)
     (tmp_path / "REQUIREMENTS.md").write_text(REQUIREMENTS)
     claude = tmp_path / "claude"
-    claude.write_text(STUB.replace("A2: PASS - ok", "A2: PASSABLE - ok")
-                      .replace("#!/bin/sh\n", "#!/bin/sh\necho call >> \"$VERI_TEST_STUB_CALLS\"\n", 1))
-    claude.chmod(0o755)
+    write_stub(claude, "echo call >> \"$VERI_TEST_STUB_CALLS\"\n" + STUB.replace("A2: PASS - ok", "A2: PASSABLE - ok"))
     calls = tmp_path / "calls.txt"
 
     done = subprocess.run([str(SCRIPTS / "grade-prose.sh"), "REQUIREMENTS.md", "guide/unit.md"], cwd=tmp_path,
@@ -186,8 +184,7 @@ def test_2037_the_draft_pr_regrade_block_run_as_written_on_a_branch_that_signed_
     git("add", ".")
     git("commit", "-q", "-m", "sign one unit")
     claude = tmp_path / "claude"
-    claude.write_text(STUB)
-    claude.chmod(0o755)
+    write_stub(claude, STUB)
 
     spy, calls = spy_on_grade_prose(tmp_path)
     ran = subprocess.run(["bash", "-c", block], cwd=tmp_path, capture_output=True, text=True,
@@ -199,8 +196,7 @@ def test_2037_the_draft_pr_regrade_block_run_as_written_on_a_branch_that_signed_
     assert (ran.returncode, graded, convert_calls(calls)) == (0, ["guide/unit.md"], ["--convert"]), ran.stdout + ran.stderr
 
 
-REJECT_THEN_PASS_STUB = """#!/bin/sh
-{ printf '%s\\n' "$@"; cat; } > "$VERI_TEST_STUB_DIR/in.$$"
+REJECT_THEN_PASS_STUB = """{ printf '%s\\n' "$@"; cat; } > "$VERI_TEST_STUB_DIR/in.$$"
 sed -n '/^Requirements:$/,$ p' "$VERI_TEST_STUB_DIR/in.$$" | grep -q '^A2: ' && grep '^Unit: ' "$VERI_TEST_STUB_DIR/in.$$" >> "$VERI_TEST_STUB_DIR/graded.txt"
 unit=$(sed -n 's/^Unit: //p' "$VERI_TEST_STUB_DIR/in.$$")
 body=""; verdict=PASS
@@ -242,8 +238,7 @@ def test_2037_the_draft_pr_regrade_block_run_as_written_on_two_signed_units_with
     stub_dir = tmp_path / "stub"
     stub_dir.mkdir()
     claude = tmp_path / "claude"
-    claude.write_text(REJECT_THEN_PASS_STUB)
-    claude.chmod(0o755)
+    write_stub(claude, REJECT_THEN_PASS_STUB)
 
     spy, calls = spy_on_grade_prose(tmp_path)
     ran = subprocess.run(["bash", "-c", block], cwd=tmp_path, capture_output=True, text=True,
@@ -256,8 +251,7 @@ def test_2037_the_draft_pr_regrade_block_run_as_written_on_two_signed_units_with
         True, ["alpha/one.md", "beta/two.md"], ["--convert"]), (ran.returncode, graded, ran.stdout + ran.stderr)
 
 
-PER_UNIT_STUB = """#!/bin/sh
-{ printf '%s\\n' "$@"; cat; } > "$VERI_TEST_STUB_DIR/in.$$"
+PER_UNIT_STUB = """{ printf '%s\\n' "$@"; cat; } > "$VERI_TEST_STUB_DIR/in.$$"
 unit=$(sed -n 's/^Unit: //p' "$VERI_TEST_STUB_DIR/in.$$")
 case "$unit" in alpha/*) answer=$VERI_TEST_ANSWER_ALPHA ;; *) answer=$VERI_TEST_ANSWER_BETA ;; esac
 case "$answer" in
@@ -301,8 +295,7 @@ def test_2089_the_draft_pr_regrade_block_run_as_written_exits_with_the_highest_c
     stub_dir = tmp_path / "stub"
     stub_dir.mkdir()
     claude = tmp_path / "claude"
-    claude.write_text(PER_UNIT_STUB)
-    claude.chmod(0o755)
+    write_stub(claude, PER_UNIT_STUB)
     first, second = answers.split(",")
 
     spy, calls = spy_on_grade_prose(tmp_path)

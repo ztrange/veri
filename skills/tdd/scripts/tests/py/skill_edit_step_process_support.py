@@ -4,6 +4,7 @@ import subprocess
 
 from conftest import INTERPRETER_VENV, SCRIPTS
 from repo_builder import git, new_repo
+from stub_script import write_stub
 
 STEP = SCRIPTS / "skill-edit-step.sh"
 
@@ -18,8 +19,7 @@ answer_trace() {
 """
 
 
-GRADER = """#!/bin/sh
-""" + TRACE_SH + """case "$2" in --*|"") prompt=$(cat) ;; *) prompt=$2 ;; esac
+GRADER = """""" + TRACE_SH + """case "$2" in --*|"") prompt=$(cat) ;; *) prompt=$2 ;; esac
 answer_trace
 printf '%s\\n' '{"type":"result","subtype":"success","is_error":false,"result":"BEGIN GRADES\\nA1: PASS - ok\\nA2: PASS - ok\\nVERDICT: PASS\\nEND GRADES"}'
 """
@@ -40,8 +40,7 @@ reply_rows() {
 """
 
 
-STUB_MODEL = """#!/bin/sh
-""" + TRACE_SH + ROWS_SH + """case "$2" in --*|"") prompt=$(cat) ;; *) prompt=$2 ;; esac
+STUB_MODEL = """""" + TRACE_SH + ROWS_SH + """case "$2" in --*|"") prompt=$(cat) ;; *) prompt=$2 ;; esac
 answer_trace
 case "$prompt" in
 *"You grade a piece of prose"*)
@@ -61,8 +60,7 @@ printf '%s\\n' '{"type":"result","subtype":"success","is_error":false,"result":"
 """
 
 
-STUB_AUTHOR_TOUCHES_GRADED = """#!/bin/sh
-""" + TRACE_SH + ROWS_SH + """case "$2" in --*|"") prompt=$(cat) ;; *) prompt=$2 ;; esac
+STUB_AUTHOR_TOUCHES_GRADED = """""" + TRACE_SH + ROWS_SH + """case "$2" in --*|"") prompt=$(cat) ;; *) prompt=$2 ;; esac
 answer_trace
 case "$prompt" in
 *"You grade a piece of prose"*)
@@ -88,8 +86,7 @@ STUB_AUTHOR_EDITS_PROSE = STUB_AUTHOR_TOUCHES_GRADED.replace(
 ROWS = "| ID | Requirement | Why |\n|---|---|---|\n| A1 | The widget is blue. | because |\n| A2 | The widget never hums. | quiet |\n"
 
 
-STUB_ROLE_LOG = """#!/bin/sh
-""" + TRACE_SH + ROWS_SH + """case "$2" in --*|"") prompt=$(cat) ;; *) prompt=$2 ;; esac
+STUB_ROLE_LOG = """""" + TRACE_SH + ROWS_SH + """case "$2" in --*|"") prompt=$(cat) ;; *) prompt=$2 ;; esac
 answer_trace
 case "$prompt" in
 *"You grade a piece of prose"*)
@@ -120,8 +117,7 @@ def run_on_a_new_skill(tmp_path, stub, extra_env=None):
     cap = tmp_path / "cap"
     cap.mkdir()
     claude = tmp_path / "claude"
-    claude.write_text(stub)
-    claude.chmod(0o755)
+    write_stub(claude, stub)
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "VERI_TEST_CAP": str(cap), "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",

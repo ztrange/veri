@@ -8,6 +8,7 @@ import pytest
 
 from conftest import INTERPRETER_VENV
 from grade_prose_process_support import PROSE, REQUIREMENTS, SCRIPTS, STUB, rows_stub
+from stub_script import write_stub
 
 
 @pytest.mark.process("grade-prose.sh launching a stub claude through supervise.sh")
@@ -18,8 +19,7 @@ def test_a_full_pass_writes_one_graded_line_carrying_the_unit_its_signature_the_
     (tmp_path / "skills" / "guide" / "unit.md").write_text(PROSE)
     (tmp_path / "REQUIREMENTS.md").write_text(REQUIREMENTS.replace("## guide/unit.md", "## skills/guide/unit.md"))
     claude = tmp_path / "claude"
-    claude.write_text(STUB)
-    claude.chmod(0o755)
+    write_stub(claude, STUB)
     record = tmp_path / "record.txt"
 
     subprocess.run([str(SCRIPTS / "grade-prose.sh"), "REQUIREMENTS.md", "skills/guide/unit.md"], cwd=tmp_path,
@@ -53,8 +53,7 @@ def test_a_pass_replaces_any_earlier_graded_line_for_the_same_unit_and_leaves_ot
     graded = tmp_path / "skills" / "guide" / "GRADED"
     graded.write_text(other + "\n" + old + "\n")
     claude = tmp_path / "claude"
-    claude.write_text(STUB)
-    claude.chmod(0o755)
+    write_stub(claude, STUB)
     record = tmp_path / "record.txt"
 
     subprocess.run([str(SCRIPTS / "grade-prose.sh"), "REQUIREMENTS.md", "skills/guide/unit.md"], cwd=tmp_path,
@@ -82,8 +81,7 @@ def test_a_reject_and_an_exit_2_leave_graded_byte_identical(tmp_path):
     seen = {}
     for name, body in replies.items():
         claude = tmp_path / "claude"
-        claude.write_text(body)
-        claude.chmod(0o755)
+        write_stub(claude, body)
         done = subprocess.run([str(SCRIPTS / "grade-prose.sh"), "REQUIREMENTS.md", "skills/guide/unit.md"], cwd=tmp_path,
                               capture_output=True, text=True,
                               env={"VERI_HOME": os.environ["VERI_HOME"],
@@ -105,9 +103,8 @@ def test_grade_prose_owed_grades_exactly_the_non_orphan_units_prose_owed_prints_
         REQUIREMENTS.replace("## guide/unit.md", "## skills/guide/one.md") + "\n"
         + REQUIREMENTS.replace("## guide/unit.md", "## skills/guide/two.md"))
     claude = tmp_path / "claude"
-    claude.write_text(STUB.replace('{ printf \'%s\\n\' "$@"; cat; } > "$VERI_TEST_STUB_RECORD"',
+    write_stub(claude, STUB.replace('{ printf \'%s\\n\' "$@"; cat; } > "$VERI_TEST_STUB_RECORD"',
                                    '{ printf \'%s\\n\' "$@"; cat; } >> "$VERI_TEST_STUB_RECORD"'))
-    claude.chmod(0o755)
     record = tmp_path / "record.txt"
 
     subprocess.run([str(SCRIPTS / "grade-prose.sh"), "--owed"], cwd=tmp_path, capture_output=True,
@@ -136,9 +133,8 @@ def test_grade_prose_owed_grades_the_owed_unit_and_neither_the_unit_whose_signat
     (skill / "GRADED").write_text("skills/guide/current.md %s 2026-01-01 g1\nskills/guide/gone.md %s 2026-01-01 g2\n"
                                   % (current, current))
     claude = tmp_path / "claude"
-    claude.write_text(STUB.replace('{ printf \'%s\\n\' "$@"; cat; } > "$VERI_TEST_STUB_RECORD"',
+    write_stub(claude, STUB.replace('{ printf \'%s\\n\' "$@"; cat; } > "$VERI_TEST_STUB_RECORD"',
                                    '{ printf \'%s\\n\' "$@"; cat; } >> "$VERI_TEST_STUB_RECORD"'))
-    claude.chmod(0o755)
     record = tmp_path / "record.txt"
 
     ran = subprocess.run([str(SCRIPTS / "grade-prose.sh"), "--owed"], cwd=tmp_path, capture_output=True, text=True,
@@ -157,8 +153,7 @@ def test_a_pass_on_a_root_unit_listed_in_the_root_requirements_writes_its_signat
     (tmp_path / "CLAUDE.md").write_text(PROSE)
     (tmp_path / "REQUIREMENTS.md").write_text(REQUIREMENTS.replace("## guide/unit.md", "## CLAUDE.md"))
     claude = tmp_path / "claude"
-    claude.write_text(STUB)
-    claude.chmod(0o755)
+    write_stub(claude, STUB)
     record = tmp_path / "record.txt"
 
     done = subprocess.run([str(SCRIPTS / "grade-prose.sh"), "./REQUIREMENTS.md", "CLAUDE.md"], cwd=tmp_path,

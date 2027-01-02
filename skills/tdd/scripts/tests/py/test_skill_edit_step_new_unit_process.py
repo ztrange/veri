@@ -7,6 +7,7 @@ import pytest
 from conftest import INTERPRETER_VENV
 from repo_builder import git, new_repo
 from skill_edit_step_process_support import LIST, ROWS, STEP, STUB_ROLE_LOG, STUB_WRITES_UNIT, run_on_a_new_skill
+from stub_script import write_stub
 
 
 @pytest.mark.process("skill-edit-step.sh run against a real git repository with a stub claude recording every call by role")
@@ -22,8 +23,7 @@ def test_a_new_empty_unit_launches_the_author_before_any_grader_call_2072(tmp_pa
     cap = tmp_path / "cap"
     cap.mkdir()
     claude = tmp_path / "claude"
-    claude.write_text(STUB_ROLE_LOG)
-    claude.chmod(0o755)
+    write_stub(claude, STUB_ROLE_LOG)
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "VERI_TEST_CAP": str(cap), "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
@@ -62,8 +62,7 @@ def test_a_non_empty_existing_unit_is_graded_first_and_a_grader_that_passes_ever
     cap = tmp_path / "cap"
     cap.mkdir()
     claude = tmp_path / "claude"
-    claude.write_text(STUB_ROLE_LOG)
-    claude.chmod(0o755)
+    write_stub(claude, STUB_ROLE_LOG)
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "VERI_TEST_CAP": str(cap), "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",

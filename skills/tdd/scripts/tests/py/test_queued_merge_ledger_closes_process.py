@@ -7,8 +7,7 @@ import pytest
 
 from merge_queue_process_support import FAKE_GH_WITH_BODY, SCRIPTS, plant
 
-FAKE_GIT_FAILING_LEDGER_DIFF = """#!/bin/sh
-case "$*" in
+FAKE_GIT_FAILING_LEDGER_DIFF = """case "$*" in
   *"diff --name-only origin/main...HEAD"*) echo "fatal: bad revision 'origin/main...HEAD'" >&2; exit 128 ;;
 esac
 exec "$REAL_GIT" "$@"
