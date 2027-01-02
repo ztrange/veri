@@ -105,16 +105,20 @@ relinked by running it again; there is no separate repair command.
 ## Cloud sessions
 
 Invoked as `/vinstall cloud [repo-root]`, it prepares the repository so a Claude Code cloud session can
-run veri. Such a session starts with no venv and a Python below veri's floor. It supports only veri's own
-repository for now: on any other repository `cloud-install.sh` exits 2 saying so and writes nothing.
+run veri. Such a session starts with no venv and a Python below veri's floor.
 
-1. Run `$S/cloud-install.sh [repo-root]`, passing the argument through when the user gave one. It adds
-   one `SessionStart` hook to the repository's `.claude/settings.json`, creating the file when missing
-   and keeping every other key and hook. The hook runs `$S/cloud-setup.sh` only when
+1. Run `$S/cloud-install.sh [repo-root]`, passing the argument through when the user gave one. On veri's
+   own repository it adds one `SessionStart` hook to the repository's `.claude/settings.json`, creating
+   the file when missing and keeping every other key and hook. The hook runs `$S/cloud-setup.sh` only when
    `CLAUDE_CODE_REMOTE=true`, so it does nothing on a local session. `cloud-setup.sh` finds or installs a
    Python at the floor, builds veri's venv once per lock and puts its `bin` on the session's PATH. On
    exit 0, report the line the script printed and tell the operator to commit `.claude/settings.json`:
    a cloud session sees only what is committed. On exit 2, report its stderr exactly and stop.
+
+   On any other repository `cloud-install.sh` exits 3 and writes nothing, since `/vdev` prepares the
+   container itself there. Report the line it printed, then follow the remaining steps of this section
+   as on exit 0. There the operator also attaches veri's repository to the same cloud sessions, beside
+   the target repository: tell them so.
 2. Print the claude.ai environment settings the operator must make by hand, in the cloud environment's
    settings on claude.ai:
    - `GH_TOKEN`, a token `gh` and `git push` can use for this repository;
