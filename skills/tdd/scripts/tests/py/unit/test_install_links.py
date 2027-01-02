@@ -100,3 +100,14 @@ def test_list_entries_given_dropped_entries_that_are_not_listed_leaves_the_text_
     link_exclude.list_entries(str(tmp_path), ["/a/listed"], ["/b/retired"])
 
     assert exclude.read_bytes() == listed
+
+
+def test_list_entries_ends_an_unterminated_last_kept_line_before_the_wanted_when_it_drops(tmp_path):
+    from veri import link_exclude
+    exclude = tmp_path / "info" / "exclude"
+    exclude.parent.mkdir()
+    exclude.write_bytes(b"/a/retired\n*.log\nbuild/")
+
+    link_exclude.list_entries(str(tmp_path), ["/c/wanted"], ["/a/retired"])
+
+    assert exclude.read_bytes() == b"*.log\nbuild/\n/c/wanted\n"
