@@ -7,3 +7,8 @@ def worded(reason, revised_phase):
         return reason
     return re.sub(rb"^TEST_TEXT:[ \t]*", b"Frozen test text, which you may not edit, so not yours to fix: ",
                   reason, flags=re.MULTILINE)
+
+
+def edit_grant(reason, revised_phase):
+    return (b" You may edit the cases the `TEST_CHANGE:` lines of the rejection reason name, "
+            b"and the helpers they call, only to put the lost check back.")
