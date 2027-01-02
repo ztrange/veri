@@ -127,9 +127,16 @@ def _entered_ledger(ledger):
     return lines
 
 
+@dataclasses.dataclass(frozen=True)
+class _LatestRecords:
+    """`latest`, {(name, case): (digests, owner, marked)} as the latest earlier step froze each case, and the
+    `helper_digests`."""
+    latest: dict
+    helper_digests: dict
+
+
 def _latest_records(lines, step):
-    """{(name, case): (digests, owner, marked)} as the latest earlier step froze each case, and the helpers
-    digests."""
+    """The _LatestRecords of the steps before `step` in the ledger `lines`."""
     latest = {}
     helper_digests = {}
     for owner, _, records in earlier_records(lines, step):
@@ -139,7 +146,7 @@ def _latest_records(lines, step):
         for name, case, digest in bodies:
             held = latest.get((name, case))
             latest[(name, case)] = (held[0] + [digest] if held and held[1] == owner else [digest], owner, marked)
-    return latest, helper_digests
+    return _LatestRecords(latest, helper_digests)
 
 
 def _bodies_changed(digests, nows, olds):
@@ -183,13 +190,13 @@ def _helper_left_changed(name, recorded, callers, frozen_at):
         moved_helper.helper_unheld(name, body, recorded, frozen_at) for body in callers)
 
 
-def _judge_earlier(step, latest, helper_digests, spared, ticked_at):
-    """The lines naming the changed cases of `latest`, those in `spared` (exempt cases, sanctioned keys) apart."""
+def _judge_earlier(step, records, spared, ticked_at):
+    """The lines naming the changed cases of `records`, those in `spared` (exempt cases, sanctioned keys) apart."""
     exempt, sanctioned = spared
     fixture = fixture_file(step)
     changed = []
     consumed = set()
-    for (name, case), (digests, owner, marked) in latest.items():
+    for (name, case), (digests, owner, marked) in records.latest.items():
         try:
             current = _current_bodies((name, case), (digests, owner, marked), consumed)
         except UnclosedCase as error:
@@ -199,12 +206,13 @@ def _judge_earlier(step, latest, helper_digests, spared, ticked_at):
         moved, text, nows, olds = current
         if case in exempt or (name, case) in sanctioned or name == fixture:
             continue
-        recorded = helper_digests.get((name, case))
+        recorded = records.helper_digests.get((name, case))
         callers = _helper_callers(digests, nows, olds)
         unheld = recorded is not None and _helper_left_changed(name, recorded, callers, ticked_at(owner))
         if unheld or _bodies_changed(digests, nows, olds) or (recorded is not None and all(
                 _helpers_stale(_HelperRecord(name, case, recorded, text, body, moved)) for body in callers)):
-            line = _changed_line(step, FrozenCase(name, case, digests, text, helper_digests), owner, nows, unheld)
+            frozen = FrozenCase(name, case, digests, text, records.helper_digests)
+            line = _changed_line(step, frozen, owner, nows, unheld)
             if line is not None:
                 changed.append(line)
     return changed
@@ -231,9 +239,9 @@ def check_earlier(ledger, step, exempt=(), sanctioned=()):
         lines = _entered_ledger(ledger)
         parsed = parse_replaces(step)
         exempt = list(exempt) + (parsed[0] if parsed else [])
-        latest, helper_digests = _latest_records(lines, step)
+        records = _latest_records(lines, step)
         spared = (exempt, list(sanctioned) + put_back_keys(lines))
-        changed = _judge_earlier(step, latest, helper_digests, spared, ticked_at)
+        changed = _judge_earlier(step, records, spared, ticked_at)
     except NoAnswer as error:
         remove_pass_marker(step)
         return no_answer(error)
