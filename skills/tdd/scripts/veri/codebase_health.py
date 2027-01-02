@@ -125,20 +125,26 @@ def with_fast_command(reasons, measure, *measured):
     return {}
 
 
+def recorded_calls(scratch, recorders):
+    line_1_calls, entries, unread = {}, {}, None
+    try:
+        if python_coverage.LINE_1_PLUGIN in recorders:
+            line_1_calls = python_coverage.recorded_line_1_calls(scratch)
+        if python_coverage.DEFAULTS_PLUGIN in recorders:
+            entries = python_coverage.recorded_entries(scratch)
+            unread = python_coverage.unmonitored_reason(scratch)
+    except FileNotFoundError:
+        unread = "coverage did not start in the fast run"
+    return line_1_calls, entries, unread
+
+
 def coverage_data(scratch, recorders, reasons):
     arcs, line_1_calls, entries, unread = {}, {}, {}, None
     with reading("the coverage data", reasons, FUNCTIONS_TESTED):
         arcs, unread = python_coverage.measured_arcs(scratch)
         if unread:
             return arcs, line_1_calls, entries, unread
-        try:
-            if python_coverage.LINE_1_PLUGIN in recorders:
-                line_1_calls = python_coverage.recorded_line_1_calls(scratch)
-            if python_coverage.DEFAULTS_PLUGIN in recorders:
-                entries = python_coverage.recorded_entries(scratch)
-                unread = python_coverage.unmonitored_reason(scratch)
-        except FileNotFoundError:
-            unread = "coverage did not start in the fast run"
+        line_1_calls, entries, unread = recorded_calls(scratch, recorders)
     return arcs, line_1_calls, entries, unread
 
 
