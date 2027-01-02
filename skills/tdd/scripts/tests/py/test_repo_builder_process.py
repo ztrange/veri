@@ -154,3 +154,15 @@ def test_the_template_new_repo_copies_lives_under_the_runs_basetemp_so_the_legs_
     template = repo_builder.TEMPLATES[(repo_builder.TEMPLATE_ROOT, "basetemp-probe")]
     assert template.resolve().is_relative_to(tmp_path_factory.getbasetemp().resolve())
     assert run(template, "symbolic-ref", "--short", "HEAD").stdout.strip() == "basetemp-probe"
+
+
+@pytest.mark.process("git init --bare in a scratch directory, read back with git rev-parse and symbolic-ref")
+def test_new_bare_repo_makes_the_missing_directories_and_a_bare_repository_on_the_branch_and_returns_the_path(tmp_path):
+    path = tmp_path / "deep" / "er" / "origin.git"
+
+    built = repo_builder.new_bare_repo(path, branch="trunk")
+
+    assert built == path
+    assert run(path, "rev-parse", "--is-bare-repository").stdout.strip() == "true"
+    assert run(path, "symbolic-ref", "--short", "HEAD").stdout.strip() == "trunk"
+    assert run(path, "rev-parse", "--absolute-git-dir").stdout.strip() == str(path.resolve())

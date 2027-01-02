@@ -13,7 +13,7 @@ import ast
 # The test files (paths under tests/py, sorted, ONE per line) that still run git init directly. Migrate a file to
 # repo_builder.new_repo and delete its line: unit/test_shared_test_file_rules.py fails on a listed file that no longer runs
 # it. Entries may be removed, NEVER added; it also fails on a file not listed that runs it. One line per file keeps
-# parallel migrations from conflicting. A file whose only sites are `--bare` stays: new_repo has no bare form yet.
+# parallel migrations from conflicting. A bare repository comes from repo_builder.new_bare_repo.
 # A file made by splitting a listed file (PRD 072) may be listed when the cases moved into it already did this.
 FILES_RUNNING_GIT_INIT = (
     "test_event.py",

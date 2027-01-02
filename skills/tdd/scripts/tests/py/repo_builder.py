@@ -1,9 +1,9 @@
-"""Throwaway git repositories for process cases: `new_repo` makes one, `commit_all` commits what it holds,
+"""Throwaway git repositories for process cases: `new_repo` makes one, `new_bare_repo` a bare one, `commit_all` commits what it holds,
 `origin_head_at` gives it the origin/HEAD a run's worktree has.
 
 Both run real git, so a case that calls them carries `@pytest.mark.process("git ...")`. `new_repo` sets no identity in the
 repository (a case may prove what git does without one); `commit_all` supplies its own, so it works on any repository.
-A builder that needs more (a bare repository, a remote, a worktree, a configured identity for plain `git commit`) stays
+A builder that needs more (a remote, a worktree, a configured identity for plain `git commit`) stays
 in its own test file.
 
 `new_repo` runs `git init` once per branch per pytest worker, into a template under TEMPLATE_ROOT (conftest points it at
@@ -48,6 +48,13 @@ def new_repo(path, branch="main"):
         _init(template, branch)
         TEMPLATES[(TEMPLATE_ROOT, branch)] = template
     shutil.copytree(template / ".git", path / ".git")
+    return path
+
+
+def new_bare_repo(path, branch="main"):
+    """The bare repository `git init -q --bare -b <branch>` makes at <path>, made with its missing parents; returns <path>."""
+    path.mkdir(parents=True, exist_ok=True)
+    git(path, "init", "-q", "--bare", "-b", branch)
     return path
 
 
