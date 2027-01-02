@@ -1871,8 +1871,9 @@ The stack and Waiting readers behind `status.sh --report`.
 - `stack_figures`, `stack_lines`, `stack_span`, `waiting_lines`: the report's stack and Waiting readers.
 
 ## status_snapshot
-- `read_snapshot()`, `snapshot_line()`, `eta_range(count)`: the report cache's reads and its status line.
-- `status_last_path()`, `status_last_queue()`, `status_last_time()`: the last-status file's path, queue and time.
+- `snapshot_line()`: the report cache's status line.
+- `status_last_path()`, `status_last_time()`: the last-status file's path and time.
+- `opted_in_issues()`: `(label, issues, opted in)` from the snapshot: `VERI_LABEL`, every issue, and the open ones carrying the label; `OSError` when there is no snapshot. `queue_counts()`: the report's lines under the snapshot line: the opted-in count, its change since the last report, the ETA, and each open blocker; empty with no snapshot.
 - `printed_field(text)`: `text` as a log line prints it, bounded.
 - `unjournaled_notes()`, `refresh_if_stale()`, `zone_line()`: the unjournaled-notes, refresh and time-zone readers `status` renders.
 

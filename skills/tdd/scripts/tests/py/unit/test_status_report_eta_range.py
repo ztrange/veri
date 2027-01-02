@@ -86,4 +86,4 @@ def test_6232_eta_range_sums_each_finished_runs_launches_when_a_relaunch_reads_a
     for n in (11, 12, 13):
         (runs / ("%d.jsonl" % n)).write_text("".join(json.dumps(e) + "\n" for e in events))
 
-    assert status.eta_range(3) == "4h 30m–4h 30m"
+    assert importlib.import_module("veri.status_snapshot").eta_range(3) == "4h 30m–4h 30m"

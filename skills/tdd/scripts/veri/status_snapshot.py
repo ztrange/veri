@@ -81,6 +81,31 @@ def status_last_time():
 PRINTED_FIELD_MAX = 300
 
 
+def opted_in_issues():
+    label = tunables.get("VERI_LABEL")
+    issues = read_snapshot()["issues"]
+    return label, issues, [i for i in issues if i["state"] == "OPEN" and label in [x["name"] for x in i["labels"]]]
+
+
+def queue_counts():
+    try:
+        label, issues, opted_in = opted_in_issues()
+    except OSError:
+        return ""
+    state = {i["number"]: i["state"] for i in issues}
+    text = "\n%d %s" % (len(opted_in), label)
+    last = status_last_queue()
+    if label in last:
+        text += " %+d" % (len(opted_in) - last[label])
+    if opted_in:
+        text += "\nETA " + eta_range(len(opted_in))
+    for i in opted_in:
+        for b in i["blockedBy"]:
+            if state.get(b) == "OPEN":
+                text += "\n#%d blocked by #%d" % (i["number"], b)
+    return text
+
+
 def printed_field(text):
     """A decision log field as the report prints it: each character that does not print (a newline, an escape) written
     as its Python escape, so a record stays one line and draws nothing; cut at PRINTED_FIELD_MAX, the cut shown by …."""
