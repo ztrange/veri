@@ -89,11 +89,11 @@ def main(argv):
     if len(argv) != 1 or idle_form and not (argv[0].isdecimal() and int(argv[0])):
         return entry.refuse(usage=USAGE)
     default = git.required_default_branch() if idle_form else None
+    if idle_form:
+        return idle(argv[0], f"origin/{default}", 400)
     limits, refusal = declared_limits()
     if refusal:
         return entry.refuse(refusal)
-    if idle_form:
-        return idle(argv[0], f"origin/{default}", limits[2])
     found = 0
     left_out = recorded(argv[0]) if unrecorded else set()
     for old, name in listed(argv[0]):
