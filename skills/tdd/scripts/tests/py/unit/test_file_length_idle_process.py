@@ -98,3 +98,22 @@ def test_main_given_idle_prints_the_files_longest_first_whatever_the_order_of_th
     code, out, err = run_cli(file_length, ["--idle", "7"], cwd=str(repo))
 
     assert (code, out) == (1, "test_b.py 1001 1000\nz.py 404 400\na.py 402 400\n"), err
+
+
+@pytest.mark.process("file-length --idle's git calls in shallow clones of a repository built by repo_builder")
+def test_main_given_idle_exits_2_saying_the_clone_is_shallow_only_when_its_history_does_not_reach_back_those_days(
+        tmp_path, run_cli, monkeypatch):
+    file_length = importlib.import_module("veri.file_length")
+    origin = repo_builder.new_repo(tmp_path / "origin")
+    for days_ago, name, lines in ((40, "idle.py", 401), (30, "old.py", 1), (3, "new.py", 1)):
+        for variable in ("GIT_AUTHOR_DATE", "GIT_COMMITTER_DATE"):
+            monkeypatch.setenv(variable, f"@{int(time.time()) - days_ago * 86400} +0000")
+        repo_builder.commit_all(origin, "dated", **{name: "x\n" * lines})
+    for depth, clone in ((1, "cut"), (2, "deep")):
+        repo_builder.git(tmp_path, "clone", "-q", "--depth", str(depth), f"file://{origin}", clone)
+
+    code, out, err = run_cli(file_length, ["--idle", "7"], cwd=str(tmp_path / "cut"))
+
+    assert (code, out) == (2, ""), err
+    assert "shallow" in err and "usage:" not in err, err
+    assert run_cli(file_length, ["--idle", "7"], cwd=str(tmp_path / "deep"))[:2] == (1, "idle.py 401 400\n")
