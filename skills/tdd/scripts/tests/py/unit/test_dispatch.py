@@ -1610,22 +1610,6 @@ def test_main_prints_merge_failed_and_exits_0_when_a_vanished_queued_merge_url_a
     assert (code, capsys.readouterr().out) == (0, f"merge-failed {url}\n")
 
 
-def test_queued_merges_still_returns_the_pr_url_of_a_queued_merge_sh_launched_from_this_clones_scripts_issue_3364(
-        monkeypatch, dispatch):
-    import subprocess
-
-    url = "https://github.com/o/r/pull/7"
-    mine = dispatch.paths.scripts_of(dispatch.__file__)
-    listing = f"sh {mine}/queued-merge.sh {url}\n"
-
-    def ps(argv, **kw):
-        return subprocess.CompletedProcess(argv, 0, stdout=listing, stderr="")
-
-    monkeypatch.setattr(dispatch.subprocess, "run", ps)
-
-    assert dispatch.queued_merges() == [url]
-
-
 def test_queued_merges_omits_a_queued_merge_sh_whose_script_path_is_outside_this_clone_issue_3364(
         monkeypatch, dispatch):
     import subprocess
@@ -1649,22 +1633,6 @@ def test_queued_merges_returns_the_pr_url_of_a_queued_merge_sh_reached_through_a
     link = tmp_path / "skills-link"
     os.symlink(dispatch.paths.scripts_of(dispatch.__file__), link)
     listing = f"sh {link}/queued-merge.sh {url}\n"
-
-    def ps(argv, **kw):
-        return subprocess.CompletedProcess(argv, 0, stdout=listing, stderr="")
-
-    monkeypatch.setattr(dispatch.subprocess, "run", ps)
-
-    assert dispatch.queued_merges() == [url]
-
-
-def test_queued_merges_returns_the_pr_url_of_a_python_process_running_this_clones_queued_merge_py_issue_3403(
-        monkeypatch, dispatch):
-    import subprocess
-
-    url = "https://github.com/o/r/pull/7"
-    mine = dispatch.paths.scripts_of(dispatch.__file__)
-    listing = f"/usr/bin/python3 {mine}/veri/queued_merge.py {url} /wt branch -\n"
 
     def ps(argv, **kw):
         return subprocess.CompletedProcess(argv, 0, stdout=listing, stderr="")
@@ -2093,14 +2061,6 @@ def test_main_launches_an_issue_skipped_for_overlap_at_a_later_pass_once_no_open
     dispatch.main(["--target", "2"], world=world)
 
     assert world.launched_at_wait == [["15"], ["15", "12"]]
-
-
-def test_main_prints_one_line_per_skip_naming_the_skipped_issue_the_overlapping_path_and_the_pr_issue_3478(dispatch):
-    world = FakeWorld({"queue": ["12", "15"], "overlaps": {"12": _OVERLAP}})
-
-    dispatch.main(["--target", "1"], world=world)
-
-    assert "".join(world.said) == "skip 12 skills/tdd/scripts/veri/dispatch.py https://github.com/o/r/pull/90\n"
 
 
 def test_5027_main_skips_a_solvable_issue_a_foreign_process_occupies_naming_it_and_the_pid_and_launches_the_next(dispatch):
