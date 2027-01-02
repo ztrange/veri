@@ -374,6 +374,7 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 
 ## setting
 - `FILE`: the file's name, `veri.toml`.
+- `read(path)`: the file's bytes; raises OSError. `detect_test_command` reads the project's files with it.
 - `value_of(root, table, key)`: the value `<root>`'s `veri.toml` gives, or None; the one reader of that file, and what `setting.sh <table>.<key> [repo-root]` prints, except that in a run's worktree with a recorded branch base it prints what the file at that base gives, since a run reads the file there.
 - `value_in(text, table, key)`: what `value_of` gives, from the bytes of a `veri.toml`; `detect-test-command.sh` reads the one a run's branch base holds with it.
 - `held_at_base(root, path)`: `path`'s bytes at the recorded branch base in a run's worktree, else `None`.
