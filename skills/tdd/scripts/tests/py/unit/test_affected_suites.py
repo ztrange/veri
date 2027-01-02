@@ -421,3 +421,20 @@ def test_a_changed_module_lists_no_file_of_a_module_whose_name_it_prefixes_6883(
     files = {veri + "verify_branch.py": "", **own, **other}
 
     assert selected_for(fake_processes, run_cli, affected, tmp_path, veri + "verify.py", files) == sorted(own)
+
+
+def test_a_changed_module_lists_a_split_file_fitting_a_longer_module_whose_docstring_names_it_6883(
+        fake_processes, run_cli, affected, tmp_path):
+    def cases(docstring, loads="verify_gates"):
+        return '"""%s"""\nimportlib.import_module("veri.%s")\n' % (docstring, loads)
+
+    veri = SCRIPTS_REL + "veri/"
+    own = {PY + "unit/test_verify.py": cases("In-process cases for veri/verify.py.", "verify"),
+           PY + "unit/test_verify_gates.py": cases("In-process cases for veri/verify.py: the phase gates' own functions.")}
+    other = {PY + "unit/test_verify_gates_refusals.py": cases("In-process cases for veri/verify_gates.py.")
+             + "# called by veri/verify.py\n",
+             PY + "test_verify_gates_compiled.py": cases("In-process cases over veri/verify.pyc files."),
+             PY + "test_verify_gates_vendored.py": cases("In-process cases for oldveri/verify.py.")}
+    files = {veri + "verify_gates.py": "", **own, **other}
+
+    assert selected_for(fake_processes, run_cli, affected, tmp_path, veri + "verify.py", files) == sorted(own)
