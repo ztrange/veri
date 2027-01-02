@@ -25,6 +25,7 @@ RED = "red"
 GREEN = "green"
 ROUTE = "route"
 LAUNCH = "launch"
+RECORD = "record"
 STAGE = named_stage.Stage(VERIFY)
 USAGE = "usage: reroute.sh <n> <report>"
 SPEC = run_dir.spec("", "%s")
@@ -192,12 +193,12 @@ def finish(step_at, values, red):
     """The step's frozen tests re-recorded over every test path, the step's own Red case checked (RRT2); exit 1, a
     deleted case named in `.tdd/verify-red.reason`, is a verify-red REJECT (RRT5)."""
     wt, n, step = step_at
-    code = fused.call(fused.script("tests-frozen.sh"), "record", "--step", step, "--red-case", values["own"],
+    code = fused.call(fused.script("tests-frozen.sh"), RECORD, "--step", step, "--red-case", values["own"],
                       *values["paths"], cwd=wt, out=red_half.RED_REASON)[0]
     if code == 1:
         revise_red(step_at, red, values)
     if code != 0:
-        raise fused.Stop("record", fused.label("tests-frozen.sh", "record", "--step", step) + " exit %d" % code, code)
+        raise fused.Stop(RECORD, fused.label("tests-frozen.sh", RECORD, "--step", step) + " exit %d" % code, code)
     answered(wt, n)
     return 0
 
