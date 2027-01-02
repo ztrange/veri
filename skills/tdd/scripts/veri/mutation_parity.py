@@ -114,7 +114,7 @@ def unmutated_failures(pair):
     except SuiteDied:
         return [f"suite {pair.suite} did not run to completion"]
     bad = []
-    if named(pair.old, failed) and not pair.suite.endswith("_test.go"):
+    if named(pair.old, failed):
         bad.append(f"old case {pair.old}")
     if replacement_fails(pair, failed) and not pair.suite.endswith("_test.go"):
         bad.append(f"replacement {pair.kept}")
