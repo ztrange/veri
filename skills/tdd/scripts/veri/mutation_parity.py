@@ -79,7 +79,7 @@ def failed_nodes(suite, target):
 def node_fails(node):
     path, _, case = node.partition("::")
     if path.endswith("_test.go"):
-        return captured(["go", "test", "-run", f"^{case}$", "."], cwd=os.path.dirname(path)).returncode != 0
+        return captured(["go", "test", "-run", f"^{case}$", "."], cwd=os.path.dirname(path) or ".").returncode != 0
     return pytest(node).returncode != 0
 
 

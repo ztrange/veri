@@ -113,3 +113,40 @@ def test_6903_a_covered_row_of_a_go_test_file_is_proven_by_running_each_case_alo
     assert refused == []
     assert (code, out, err) == (0, f"{old}\t{kept}\tsum.patch\tproven\n", "")
     assert ran == {(old_run, False), (kept_run, False), (old_run, True), (kept_run, True)}
+
+
+def test_6903_a_covered_row_of_a_go_test_file_at_the_repository_root_is_proven_by_running_each_case_alone_in_that_root(tmp_path, monkeypatch, run_cli):
+    mutation_parity = importlib.import_module("veri.mutation_parity")
+    old = "sum_test.go::TestSum"
+    kept = "total_test.go::TestSumOfTwo"
+    for node in (old, kept):
+        (tmp_path / node.split("::")[0]).write_text("package p\n")
+    old_run = ("go", "test", "-run", "^TestSum$", ".")
+    kept_run = ("go", "test", "-run", "^TestSumOfTwo$", ".")
+    patched = []
+    ran = set()
+    refused = []
+
+    def fake_run(command, **kwargs):
+        if command[:2] == ["git", "apply"]:
+            patched[:] = [] if "-R" in command else [True]
+            return SimpleNamespace(stdout="", stderr="", returncode=0)
+        cwd = kwargs.get("cwd")
+        if cwd == "":
+            raise FileNotFoundError(2, "No such file or directory", cwd)
+        call = tuple(command)
+        if call not in (old_run, kept_run) or os.path.realpath(cwd or ".") != os.path.realpath(tmp_path):
+            refused.append((call, cwd))
+            return SimpleNamespace(stdout="", stderr="", returncode=2)
+        ran.add((call, bool(patched)))
+        return SimpleNamespace(stdout="FAIL\n" if patched else "ok\n", stderr="", returncode=1 if patched else 0)
+
+    monkeypatch.setattr(mutation_parity, "subprocess", SimpleNamespace(run=fake_run, DEVNULL=-3))
+    table = tmp_path / "pairs.tsv"
+    table.write_text(f"sum_test.go\t{old}\tcovered\t{kept}\tsum.patch\n")
+
+    code, out, err = run_cli(mutation_parity, [str(table)], cwd=tmp_path)
+
+    assert refused == []
+    assert (code, out, err) == (0, f"{old}\t{kept}\tsum.patch\tproven\n", "")
+    assert ran == {(old_run, False), (kept_run, False), (old_run, True), (kept_run, True)}
