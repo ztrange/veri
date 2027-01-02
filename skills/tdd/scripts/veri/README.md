@@ -1252,6 +1252,7 @@ The issue writes a run queues while GitHub is down or refuses them, in `.tdd/git
 ## pointer_comment
 - `mirror(issue, pushed_at=None)`: post or edit issue `issue`'s one `### 📍 Run state` comment from the current directory's branch, ledger and journal; `pushed_at` is the push just made, else the comment keeps its last one. Never changes its caller's exit code.
 - `after_push()`: `mirror` for the issue the current branch `tdd/<n>-<slug>` names, stamped with the time now; nothing on another branch.
+- `name_session(issue)`: rewrite the `session:` line of the held comment to name this session, every other line unchanged; nothing when the environment names no session.
 
 ## solvable_issues
 - `solvable(label, priority="priority", repo=None)`: `(exit code, issue numbers)` in selection order; code 2 when the listing is unreadable.

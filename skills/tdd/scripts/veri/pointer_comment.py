@@ -67,10 +67,31 @@ def machine():
     return named if named else UNNAMED
 
 
+def session_id():
+    return (os.environ.get("CLAUDE_CODE_REMOTE_SESSION_ID") or os.environ.get("VERI_DEV_SESSION")
+            or os.environ.get("CLAUDE_CODE_SESSION_ID"))
+
+
+def held_comments(issue):
+    login = author_trust.login_once_per_run()
+    return [c for c in github.issue_comments(issue)
+            if (c.get("body") or "").startswith(HEADING) and (c.get("user") or {}).get("login") == login]
+
+
+def name_session(issue):
+    """Have the held comment's `session:` line name this session; nothing when the environment names none."""
+    session = session_id()
+    if not session:
+        return
+    for comment in held_comments(issue):
+        body = "\n".join("session: " + session if line.startswith("session: ") else line
+                         for line in comment["body"].split("\n"))
+        github.gh_comment_edit(comment["id"], github.published(body))
+
+
 def render(issue, pushed_at):
     name = branch()
-    session = (os.environ.get("CLAUDE_CODE_REMOTE_SESSION_ID") or os.environ.get("VERI_DEV_SESSION")
-               or os.environ.get("CLAUDE_CODE_SESSION_ID"))
+    session = session_id()
     return "\n".join([
         HEADING,
         "",
@@ -111,9 +132,7 @@ def write(issue, pushed_at=None):
     try:
         if pushed_at and os.path.exists(remembered) and edit_remembered(issue, pushed_at, remembered):
             return 0
-        login = author_trust.login_once_per_run()
-        held = [c for c in github.issue_comments(issue)
-                if (c.get("body") or "").startswith(HEADING) and (c.get("user") or {}).get("login") == login]
+        held = held_comments(issue)
         body = render(issue, pushed_at or last_push(held[0]["body"] if held else ""))
         if held:
             written_id = held[0]["id"]

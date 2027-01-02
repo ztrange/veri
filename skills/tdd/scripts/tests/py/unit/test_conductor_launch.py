@@ -16,6 +16,7 @@ import time
 import types
 
 import pytest
+from test_pointer_comment import FakeIssue
 
 SCRIPTS = pathlib.Path(__file__).resolve().parents[3]
 for path in (SCRIPTS, SCRIPTS / "veri"):
@@ -823,3 +824,32 @@ def test_6604_conduct_never_writes_the_turn_lines_queued_behind_one_it_gave_up_o
 
     assert [(row["event"], row.get("num_turns")) for row in journalled(main_tree)
             if row["event"] in ("conductor-turn", "usage")] == [("conductor-turn", "1"), ("usage", "3")]
+
+
+@pytest.mark.parametrize("session, named", [
+    ("cse_6802new", "cse_6802new"),
+    (None, "cse_6802dead"),
+], ids=["names-a-session", "names-none"])
+def test_6802_a_launch_names_the_launching_session_in_the_pointer_comment_before_claude_starts(
+        launching, main_tree, monkeypatch, fake_processes, hub, signals_restored, session, named):
+    for name in ("CLAUDE_CODE_REMOTE_SESSION_ID", "CLAUDE_CODE_SESSION_ID", "VERI_DEV_SESSION"):
+        monkeypatch.delenv(name, raising=False)
+    if session:
+        monkeypatch.setenv("CLAUDE_CODE_REMOTE_SESSION_ID", session)
+    (main_tree / "SKILL.md").write_text("# skill\n")
+    held = ["### 📍 Run state", "", "Branch: tdd/4242-slug", "PR: https://github.com/o/r/pull/9", "Step: 2/5",
+            "Phase: red", "Last push: 2001-02-03T04:05:06+00:00", "Machine: lab-1", "session: cse_6802dead",
+            "Resume: $S/run-conductor.sh 4242"]
+    seen = []
+
+    def claude(line, **kwargs):
+        seen.append([body.splitlines() for body in issue.bodies()])
+        return 0, "", ""
+
+    issue = FakeIssue(fake_processes, comments=["\n".join(held) + "\n"], branch="main",
+                      extra={"claude": claude, "git": (0, "", "")})
+
+    code = launching.launch(str(main_tree), "4242", None)
+
+    expected = [line if not line.startswith("session: ") else "session: " + named for line in held]
+    assert (code, seen) == (0, [[expected]])
