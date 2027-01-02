@@ -18,14 +18,20 @@ import ast
 FILES_RUNNING_GIT_INIT = (
     "test_grade_prose_process.py",
     "test_install_links_process.py",
+    "test_issue_worktree_process.py",
+    "test_mutation_parity_process.py",
     "test_parallel_conductors.py",
+    "test_preflight_process.py",
+    "test_queued_merge_process.py",
     "test_rebase_onto_default_appends_not_reapplied_process.py",
     "test_rebase_onto_default_kept_appends_process.py",
     "test_rebase_onto_default_ownership_process.py",
     "test_rebase_onto_default_process.py",
     "test_rebase_onto_default_row_ids_process.py",
     "test_rebase_onto_default_set_aside_process.py",
+    "test_run_conductor_process.py",
     "test_skill_leaf_env.py",
+    "test_supervise_process.py",
 )
 
 EXEMPT = ("repo_builder.py",)

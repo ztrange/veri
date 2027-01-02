@@ -8,8 +8,6 @@ import time
 
 import pytest
 
-from repo_builder import new_repo
-
 MODULE = "skills/tdd/scripts/veri/gate.py"
 SUITE = """#!/bin/sh
 cd "$(dirname "$0")/../skills/tdd/scripts/veri" || exit 2
@@ -546,7 +544,7 @@ def git_in(tmp_path, *args):
 
 def committed_scratch(tmp_path, monkeypatch, suites=()):
     mp = scratch_with(tmp_path, monkeypatch, suites=suites)
-    new_repo(tmp_path)
+    git_in(tmp_path, "init", "-q", "-b", "main")
     git_in(tmp_path, "add", "-A")
     git_in(tmp_path, "commit", "-qm", "init")
     return mp
