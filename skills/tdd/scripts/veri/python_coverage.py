@@ -93,7 +93,7 @@ def recorded_by_path(scratch, name):
     by_path = {}
     with open(os.path.join(scratch, name)) as recorded:
         for path, *call in map(json.loads, recorded):
-            by_path.setdefault(path, set()).add(tuple(call))
+            by_path.setdefault(os.path.realpath(path), set()).add(tuple(call))
     return by_path
 
 
