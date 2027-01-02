@@ -14,8 +14,11 @@ def main(argv):
         return entry.refuse(usage=USAGE)
     table, key = argv[0].split(".")
     root = argv[1] if len(argv) > 1 else "."
-    with open(os.path.join(root, "veri.toml"), "rb") as source:
-        value = tomllib.load(source).get(table, {}).get(key)
+    try:
+        with open(os.path.join(root, "veri.toml"), "rb") as source:
+            value = tomllib.load(source).get(table, {}).get(key)
+    except FileNotFoundError:
+        return 3
     if value is None:
         return 3
     print(value)

@@ -46,3 +46,19 @@ def test_main_prints_nothing_and_exits_3_when_veri_toml_is_there_and_does_not_ho
 
     assert key_absent == (3, "", "")
     assert table_absent == (3, "", "")
+
+
+def test_main_prints_nothing_and_exits_3_when_the_repo_root_holds_no_veri_toml(run_cli, tmp_path):
+    setting = importlib.import_module("veri.setting")
+    root = tmp_path / "project"
+    root.mkdir()
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    for other in (tmp_path, elsewhere):
+        (other / "veri.toml").write_text("[commands]\nfast = 'make unit'\n", encoding="utf-8")
+
+    named_root = run_cli(setting, ["commands.fast", str(root)], cwd=elsewhere)
+    default_root = run_cli(setting, ["commands.fast"], cwd=root)
+
+    assert named_root == (3, "", "")
+    assert default_root == (3, "", "")
