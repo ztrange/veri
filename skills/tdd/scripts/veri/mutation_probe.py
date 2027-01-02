@@ -40,7 +40,11 @@ def run_in_own_group(command, timeout, **kwargs):
                 signal.raise_signal(signal.SIGTERM)
             out, err = process.communicate(timeout=timeout)
         except BaseException:
-            os.killpg(process.pid, signal.SIGKILL)
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except SystemExit:
+                os.killpg(process.pid, signal.SIGKILL)
+                raise
             raise
     return subprocess.CompletedProcess(command, process.returncode, out, err)
 
