@@ -31,12 +31,13 @@ USAGE = "usage: reroute.sh <n> <report>"
 SPEC = run_dir.spec("", "%s")
 LEDGER = run_dir.ledger("", "%s")
 REASON = ".tdd/verify-%s.reason"
+TESTS_FROZEN = "tests-frozen.sh"
 AT_LEAF = "leaf"
 
 # The $S/ scripts this call makes, in the order each is first made.
 CALLS = ("wrong-test-route.sh", "event.sh", "build-develop-prompt.sh", "restore-production.sh", "stop-requested.sh",
          "detach-leaf.sh", "supervise.sh", "run-leaf.sh", "wait-leaf.sh", "step-cost.sh", "step-budget.sh",
-         "extract-result.sh", "run-verdict.sh", "tests-frozen.sh")
+         "extract-result.sh", "run-verdict.sh", TESTS_FROZEN)
 # The answers this stage runs (S12) -> the rerouted red's prompt phase, its leaf being `develop-<phase>`.
 RUNS = {RED: "red-contradicted", REPAIR: "red-repair", "supersede": "red-supersede"}
 
@@ -177,7 +178,7 @@ def verify(step_at, settled, values):
     run-verdict.sh arguments (RRT10). The leaf launched; None with `red` switched off, the skip marked as Red's
     *Switched off* marks it (RRT7, ADR-0033)."""
     wt, n, step = step_at
-    STAGE.at(fused.checked, fused.script("tests-frozen.sh"), "check-earlier", LEDGER % n, "--step", step,
+    STAGE.at(fused.checked, fused.script(TESTS_FROZEN), "check-earlier", LEDGER % n, "--step", step,
              *[arg for case in values["cases"] for arg in ("--except", case)], cwd=wt)
     if fused_step.verify_switched_off(wt, n, RED):
         STAGE.at(fused_step.skip_verdict, fused_step.StepRun(n, wt, step, values), RED)
@@ -194,12 +195,12 @@ def finish(step_at, values, red):
     deleted case named in `.tdd/verify-red.reason`, is a verify-red REJECT (RRT5)."""
     wt, n, step = step_at
     record = "record"
-    code = fused.call(fused.script("tests-frozen.sh"), record, "--step", step, "--red-case", values["own"],
+    code = fused.call(fused.script(TESTS_FROZEN), record, "--step", step, "--red-case", values["own"],
                       *values["paths"], cwd=wt, out=red_half.RED_REASON)[0]
     if code == 1:
         revise_red(step_at, red, values)
     if code != 0:
-        raise fused.Stop(record, fused.label("tests-frozen.sh", record, "--step", step) + " exit %d" % code, code)
+        raise fused.Stop(record, fused.label(TESTS_FROZEN, record, "--step", step) + " exit %d" % code, code)
     answered(wt, n)
     return 0
 
