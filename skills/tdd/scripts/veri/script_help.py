@@ -6,8 +6,6 @@ import sys
 
 USAGE = "usage: script-help.sh <name> [--full]"
 CODE_SPAN = re.compile(r"`[^`]*`")
-NUMBER = r"(?<!\w)[0-3](?!\w|\.\d)"
-EXIT_WORD = r"[Ee]xit"
 
 
 def entry_for(name):
@@ -23,6 +21,8 @@ def entry_for(name):
 
 
 def states_exit_code(sentence):
+    NUMBER = r"(?<!\w)[0-3](?!\w|\.\d)"
+    EXIT_WORD = r"[Ee]xit"
     if re.search(NUMBER, CODE_SPAN.sub(" ", sentence)):
         return True
     return bool("non-zero" in sentence or re.search(EXIT_WORD, sentence) and re.search(NUMBER, sentence))
