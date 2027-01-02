@@ -57,3 +57,15 @@ def test_list_entries_appends_each_wanted_line_onto_the_bytes_already_there(tmp_
     link_exclude.list_entries(str(tmp_path), ["/z/second-by-name", "/a/first-by-name"])
 
     assert exclude.read_bytes() == b"*.log /z/second-by-name\n/a/first-by-name\n"
+
+
+def test_list_entries_does_not_add_again_an_entry_already_listed_as_a_whole_line(tmp_path):
+    from veri import link_exclude
+    exclude = tmp_path / "info" / "exclude"
+    exclude.parent.mkdir()
+    listed = b"*.log\n/a/listed\n/b/longer-entry\n# /c/commented\n"
+    exclude.write_bytes(listed)
+
+    link_exclude.list_entries(str(tmp_path), ["/a/listed", "/b/longer", "/c/commented"])
+
+    assert exclude.read_bytes() == listed + b"/b/longer\n/c/commented\n"
