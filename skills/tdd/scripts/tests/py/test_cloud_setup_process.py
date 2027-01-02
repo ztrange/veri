@@ -8,7 +8,7 @@ import sys
 import pytest
 
 from conftest import SCRIPTS
-from repo_builder import commit_all, git, new_repo
+from repo_builder import commit_all, git, new_repo, origin_head_at
 from stub_script import write_stub
 
 
@@ -74,3 +74,34 @@ def test_6495_in_a_cloud_session_it_keeps_a_clones_set_origin_head_when_origins_
 
     assert code == 0, err
     assert git(clone, "for-each-ref", "--format=%(symref)", "refs/remotes/origin/HEAD") == "refs/remotes/origin/trunk"
+
+
+@pytest.mark.process("real git: a target repository's clone of an origin, and a second repository standing in for veri's")
+@pytest.mark.parametrize("ref", ["missing", "set"])
+def test_6801_in_a_cloud_session_run_from_another_repository_it_leaves_that_repositorys_origin_head_naming_trunk(
+        tmp_path, run_cli, monkeypatch, ref):
+    cloud_setup = importlib.import_module("veri.cloud_setup")
+    origin, target = new_repo(tmp_path / "origin", "trunk"), tmp_path / "target"
+    veri, venv = new_repo(tmp_path / "veri"), tmp_path / "venv"
+    commit_all(origin, "base", allow_empty=True)
+    git(origin, "branch", "other")
+    git(tmp_path, "clone", "-q", str(origin), str(target))
+    git(target, "checkout", "-q", "-b", "work")
+    if ref == "missing":
+        git(target, "symbolic-ref", "--delete", "refs/remotes/origin/HEAD")
+    else:
+        git(origin, "symbolic-ref", "HEAD", "refs/heads/other")
+    lock = "pytest\n"
+    commit_all(veri, "lock", **{"requirements-dev.txt": lock})
+    origin_head_at(veri)
+    venv.mkdir()
+    (venv / ".veri-lock-sha256").write_text(hashlib.sha256(lock.encode()).hexdigest())
+    monkeypatch.setattr(cloud_setup, "ROOT", str(veri))
+    monkeypatch.setattr(os, "geteuid", lambda: 1000)
+    monkeypatch.delenv("CLAUDE_ENV_FILE", raising=False)
+
+    code, out, err = run_cli(cloud_setup, [], env={"CLAUDE_CODE_REMOTE": "true", "VERI_VENV": str(venv)},
+                             cwd=target)
+
+    assert code == 0, err
+    assert git(target, "for-each-ref", "--format=%(symref)", "refs/remotes/origin/HEAD") == "refs/remotes/origin/trunk"

@@ -29,9 +29,10 @@ def main(argv):
     code = _build(venv)
     if code:
         return code
-    if git.default_branch(cwd=ROOT, remote=False) is None:
-        if git.network("remote", "set-head", "origin", "--auto", cwd=ROOT).returncode:
-            return entry.refuse("cloud-setup: could not set refs/remotes/origin/HEAD")
+    for repo in [ROOT] + ([os.getcwd()] if git.ok("remote", "get-url", "origin") else []):
+        if git.default_branch(cwd=repo, remote=False) is None:
+            if git.network("remote", "set-head", "origin", "--auto", cwd=repo).returncode:
+                return entry.refuse("cloud-setup: could not set refs/remotes/origin/HEAD")
     if os.geteuid() == 0:
         try:
             pwd.getpwnam("veri")
