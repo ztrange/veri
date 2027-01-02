@@ -175,7 +175,7 @@ def verify(step_at, settled, values):
     STAGE.at(fused.checked, fused.script("tests-frozen.sh"), "check-earlier", LEDGER % n, "--step", step,
              *[arg for case in values["cases"] for arg in ("--except", case)], cwd=wt)
     if fused_step.verify_switched_off(wt, n, "red"):
-        fused_step.skip_verdict("verifx", fused_step.StepRun(n, wt, step, values), "red")
+        STAGE.at(fused_step.skip_verdict, fused_step.StepRun(n, wt, step, values), "red")
         return None
     path, target = values["verify"][0]
     STAGE.at(red_half.launch_verdict, fused_step.StepRun(n, wt, step, {"test_path": path, "target_test": target}),
