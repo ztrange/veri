@@ -1,10 +1,10 @@
-"""PRD 016.2: every skill but vinstall and vish (#4201) carries an .on-demand marker."""
+"""PRD 016.2: every skill but vinstall, vish (#4201) and vreview (#6736) carries an .on-demand marker."""
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[6]
-USER_LEVEL = ("vinstall", "vish")  # installed once, user-level, never linked per project
+USER_LEVEL = ("vinstall", "vish", "vreview")  # installed once, user-level, never linked per project
 
 
 @pytest.mark.tree_audit("every directory under skills/")
