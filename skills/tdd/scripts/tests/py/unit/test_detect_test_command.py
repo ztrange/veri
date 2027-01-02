@@ -225,7 +225,7 @@ def test_main_with_a_tier_answers_from_its_claude_md_marker_and_falls_back_to_th
     issue_all_only = repo("tiered-issue-all-only", {"Makefile": makefile, "CLAUDE.md": "# demo\n\nveri: all tests: bin/all-suite --every -v\n"})
     body = tmp_path / "tiered-issue-body.md"
     body.write_text('## Notes\n\nTest command: bin/issue-suite --only "this run" -q\n')
-    veri = str(SCRIPTS.parents[2])
+    veri = repo("veri-copy", {"CLAUDE.md": (ROOT / "CLAUDE.md").read_text()})
 
     cases = {
         ("both", "fast"): (["--tier", "fast", both], 'bin/fast-suite  --only "unit tier" -q'),
@@ -393,19 +393,6 @@ def test_cli_tier_all_without_an_all_tests_line_and_an_issue_command_equal_to_th
     assert (fast, allt) == ((0, "make unit\n", ""), (0, "make test\n", ""))
 
 
-def test_cli_issue_2766_test_command_line_governs_the_full_tier_and_never_the_fast_tier(tmp_path, run_cli, detect):
-    repo = tmp_path / "repo"
-    repo.mkdir()
-    (repo / "CLAUDE.md").write_text("# notes\n\nveri: fast tests: `make unit`\nveri: all tests: `make everything`\n")
-    body = tmp_path / "body.md"
-    body.write_text("## Notes\n\nTest command: make test\n")
-
-    fast = cli(run_cli, detect, "--tier", "fast", "--issue", str(body), str(repo))
-    allt = cli(run_cli, detect, "--tier", "all", "--issue", str(body), str(repo))
-
-    assert (fast, allt) == ((0, "make unit\n", ""), (0, "make test\n", ""))
-
-
 def test_cli_issue_3038_tier_all_with_an_issue_command_that_is_the_all_tests_command_plus_a_tests_selector_prints_the_all_tests_command(tmp_path, run_cli, detect):
     repo = tmp_path / "repo"
     repo.mkdir()
@@ -453,8 +440,10 @@ def test_cli_tier_one_test_file_without_a_claude_md_line_exits_3_even_with_a_mak
     assert cli(run_cli, detect, "--tier", "one test file", str(repo)) == (3, "", "")
 
 
-def test_cli_tier_one_test_file_on_the_veri_repository_root_prints_make_test_tests_dollar_1(run_cli, detect):
-    assert cli(run_cli, detect, "--tier", "one test file", str(ROOT)) == (0, 'make test TESTS="$1"\n', "")
+def test_cli_tier_one_test_file_on_the_veri_repository_root_prints_make_test_tests_dollar_1(tmp_path, run_cli, detect):
+    (tmp_path / "CLAUDE.md").write_bytes((ROOT / "CLAUDE.md").read_bytes())
+
+    assert cli(run_cli, detect, "--tier", "one test file", str(tmp_path)) == (0, 'make test TESTS="$1"\n', "")
 
 
 def test_cli_tier_one_test_file_ignores_the_issues_test_command_and_exits_3_without_a_claude_md_line(tmp_path, run_cli, detect):
@@ -593,3 +582,74 @@ def test_issue_4335_tier_quiet_test_files_exits_3_when_jest_runs_under_a_script_
     (repo / "package.json").write_text('{\n  "scripts": {\n    "test": "mocha",\n    "lint": "jest"\n  }\n}\n')
 
     assert cli(run_cli, detect, "--tier", "quiet test files", str(repo)) == (3, "", "")
+
+
+def test_cli_each_tier_takes_its_command_from_veri_toml_then_claude_md_then_inference_and_no_tier_stays_as_today(
+        tmp_path, run_cli, detect):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "pytest.ini").write_text("")
+    (repo / "CLAUDE.md").write_text("# notes\n\nveri: fast tests: `bin/md-fast`\nveri: all tests: `bin/md-all`\n")
+    toml = "[other]\nfast = 'bin/other-table'\n\n[commands]\nfast = \"bin/toml-fast -k \\\"unit\\\"\"  # comment\n"
+    (repo / "veri.toml").write_text(toml)
+
+    def answers(*tiers):
+        return [cli(run_cli, detect, *(["--tier", tier] if tier else []), str(repo)) for tier in tiers]
+
+    assert answers("fast", "all", "quiet test files", None) == [
+        (0, 'bin/toml-fast -k "unit"\n', ""),
+        (0, "bin/md-all\n", ""),
+        (0, "pytest -q --no-header -rf\n", ""),
+        (0, "pytest -q\n", ""),
+    ]
+
+    (repo / "veri.toml").write_text(toml + "all = 'bin/toml-all'\n")
+
+    assert answers(None) == [(0, "pytest -q\n", "")]
+
+
+def test_cli_veri_toml_gives_the_all_one_test_file_quiet_lint_and_branch_checks_tiers_ahead_of_claude_md_and_the_issue_still_leads_all(
+        tmp_path, run_cli, detect):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "CLAUDE.md").write_text("# notes\n\nveri: all tests: `bin/md-all`\nveri: one test file: `bin/md-one \"$1\"`\n"
+                                    "veri: quiet test files: `bin/md-quiet`\nveri: lint: `bin/md-lint`\n"
+                                    "veri: branch checks: `bin/md-branch`\n")
+    (repo / "veri.toml").write_text("[commands]\nall = 'bin/toml-all'\none_file = 'bin/toml-one \"$1\"'\n"
+                                    "quiet = 'bin/toml-quiet'\nlint = 'bin/toml-lint'\n"
+                                    "branch_checks = 'bin/toml-branch'\n")
+    body = tmp_path / "body.md"
+    body.write_text("## Notes\n\nTest command: bin/issue-suite\n")
+    tiers = ("all", "one test file", "quiet test files", "lint", "branch checks")
+
+    got = {tier: cli(run_cli, detect, "--tier", tier, str(repo)) for tier in tiers}
+    got["all, with an issue"] = cli(run_cli, detect, "--tier", "all", "--issue", str(body), str(repo))
+
+    assert got == {
+        "all": (0, "bin/toml-all\n", ""),
+        "one test file": (0, 'bin/toml-one "$1"\n', ""),
+        "quiet test files": (0, "bin/toml-quiet\n", ""),
+        "lint": (0, "bin/toml-lint\n", ""),
+        "branch checks": (0, "bin/toml-branch\n", ""),
+        "all, with an issue": (0, "bin/issue-suite\n", ""),
+    }
+
+
+def test_cli_tier_all_with_an_issue_command_that_is_veri_tomls_all_command_plus_a_tests_selector_prints_the_all_command(
+        tmp_path, run_cli, detect):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "veri.toml").write_text("[commands]\nall = 'bin/toml-all'\n")
+    body = tmp_path / "body.md"
+
+    def answer(command):
+        body.write_text("## Notes\n\nTest command: %s\n" % command)
+        return cli(run_cli, detect, "--tier", "all", "--issue", str(body), str(repo))
+
+    commands = ('bin/toml-all TESTS="path/to/one_file.py"', "bin/toml-all PY_SELECT=slow", "bin/other TESTS=foo")
+
+    assert [answer(command) for command in commands] == [
+        (0, "bin/toml-all\n", ""),
+        (0, "bin/toml-all PY_SELECT=slow\n", ""),
+        (0, "bin/other TESTS=foo\n", ""),
+    ]

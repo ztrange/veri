@@ -32,6 +32,9 @@
 #              no detect-test-command.sh of its own to ask. It is a command the conductor
 #              detected, never anything the developer leaf wrote.
 #
+# The lint command in a lint-repair step's diff prompt is taken from `[commands]` of veri.toml, then the CLAUDE.md
+# `veri: lint:` line, nothing inferred; a run reads both files at its recorded branch base, handed in as --branch-base.
+#
 # Prints the assembled prompt on stdout (feed it to run-leaf.sh). Exit 2 on an unknown
 # phase, a missing template/spec file, a green, refactor or diff call without --fast-cmd, or a
 # refactor call without --step-green.

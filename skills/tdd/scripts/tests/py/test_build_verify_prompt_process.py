@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from repo_builder import git, new_repo
+from repo_builder import commit_all, git, new_repo
 
 SCRIPTS = Path(__file__).resolve().parents[2]
 SPEC_TEXT = 'slugify("Hello & World/Foo") must return "hello-world-foo" — see {ref}\\n done.\n'
@@ -101,3 +101,31 @@ def test_test_change_prompt_finds_the_locked_body_and_its_helper_in_the_history_
     before, _, after = section.partition("Body at HEAD:")
     assert (code, [re.findall(r"def check_6484\(total\):\n    assert total == (\d+)", half)
                    for half in (before, after)]) == (0, [["6111"], ["6333"]])
+
+
+@pytest.mark.process("git init and commit run for real in a scratch repository, then the diff prompt built at commits of it")
+def test_a_lint_repair_diff_prompt_names_the_lint_command_of_the_veri_toml_the_branch_base_holds_6840(tmp_path, run_cli):
+    def files(prefix):
+        return {"veri.toml": "[commands]\nlint = '%s-toml'\n" % prefix,
+                "CLAUDE.md": "veri: lint: `%s-claude`\n" % prefix}
+
+    build_verify_prompt = importlib.import_module("veri.build_verify_prompt")
+    repo = new_repo(tmp_path / "repo")
+    line_only = commit_all(repo, "a lint line", **{"CLAUDE.md": files("base")["CLAUDE.md"]})
+    both = commit_all(repo, "both lint commands", **files("base"))
+    commit_all(repo, "the branch's own lint commands", **files("branch"))
+    for name, text in files("uncommitted").items():
+        (repo / name).write_text(text)
+    spec = tmp_path / "spec.md"
+    spec.write_text("the spec\n")
+    commands = ["%s-%s" % (prefix, source) for prefix in ("base", "branch", "uncommitted")
+                for source in ("toml", "claude")]
+    seen = {}
+    for label, base in (("both", both), ("line only", line_only)):
+        code, out, _ = run_cli(build_verify_prompt,
+                               ["--step", "s ⟦diff-checked⟧ ⟦lint-repair⟧", "--fast-cmd", "make unit",
+                                "--branch-base", base, "diff", str(spec), both],
+                               cwd=repo)
+        seen[label] = (code, [command for command in commands if command in out])
+
+    assert seen == {"both": (0, ["base-toml"]), "line only": (0, ["base-claude"])}

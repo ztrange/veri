@@ -464,6 +464,7 @@ def test_main_answers_what_the_bash_contract_cases_before_the_out_of_scope_class
 def test_main_answers_what_the_bash_contract_cases_from_the_out_of_scope_class_to_the_over_budget_reason_asserted(
         tmp_path, capsysbinary, monkeypatch, build_develop_prompt):
     monkeypatch.delenv("VERI_REFACTOR_BUDGET", raising=False)
+    monkeypatch.chdir(tmp_path)
     build_verify_prompt = importlib.import_module("veri.build_verify_prompt")
     spec = tmp_path / "spec.md"
     spec_bytes = b'zorblat("Frob & Nitz/Quux") must return "frob-nitz-quux" \xe2\x80\x94 see {ref}\\n done.\n'

@@ -21,7 +21,7 @@ about twelve lines.
 # Groups
 
 - **Foundations**: What every module stands on: the one `__main__` path and exit contract, script paths, the `VERI_*` tunables, git, starting a process detached, the bash and Python floors, the session environment, JSON/Markdown reading, the reading of a leaf report's `KEY:` lines and the reading of test and requirements sources, version tag names, and the `bypassPermissions` probe and the permission settings it reads.
-- **Run state and journal**: Where a run lives on disk, its journal of events and its pin files, the redaction of secrets from text veri hands GitHub, whether it is live, stuck or ended, and how it is stopped.
+- **Run state and journal**: Where a run lives on disk, its journal of events and its pin files, the redaction of secrets from text veri hands GitHub, whether it is live, stuck or ended, how it is stopped, and the reading of a project's `veri.toml`, at a run's recorded branch base.
 - **Ledger and plan**: The ledger of a run: reading its steps and finding the next one to do, growing, dropping and reordering them, the replaces-case steps, and checks of the plan itself. Ticking a step is in Frozen tests and case history (`tick_ledger` imports `tests_frozen`, which this group may not).
 - **Leaf launch and supervision**: How a leaf is launched through the supervisor, detached, waited for and timed, and how its stream log is read.
 - **Prompts and leaf reports**: What a leaf is told (the prompt builders) and what it answers (the `KEY: value` report and the readers of each leaf's report), and the test cases a diff step deleted or a run pinned.
@@ -348,7 +348,7 @@ Every key of `TUNABLES`, its `default(name)` (`""` is the empty string, after wh
 
 # Run state and journal
 
-Where a run lives on disk, its journal of events and its pin files, whether it is live, stuck or ended, and how it is stopped. Builds on Foundations only.
+Where a run lives on disk, its journal of events and its pin files, whether it is live, stuck or ended, how it is stopped, and the reading of a project's `veri.toml`, at a run's recorded branch base. Builds on Foundations only.
 
 - `bail.sh`: bail a run in one call, `BAIL.md` sub-steps 1–7, printing sub-step 8's report.
 - `classify-bail.sh`: label a bail as a process or a system failure.
@@ -370,6 +370,15 @@ Where a run lives on disk, its journal of events and its pin files, whether it i
 - `stop-reason.sh`: why a run stopped.
 - `stop-requested.sh`: whether a stop is requested.
 - `stop-run.sh`: request a run's stop.
+- `setting.sh`: the value a repository's `veri.toml` gives one setting.
+
+## setting
+- `FILE`: the file's name, `veri.toml`.
+- `value_of(root, table, key)`: the value `<root>`'s `veri.toml` gives, or None; the one reader of that file, and what `setting.sh <table>.<key> [repo-root]` prints, except that in a run's worktree with a recorded branch base it prints what the file at that base gives, since a run reads the file there.
+- `value_in(text, table, key)`: what `value_of` gives, from the bytes of a `veri.toml`; `detect-test-command.sh` reads the one a run's branch base holds with it.
+- `COMMANDS`: the name of the `veri.toml` table that gives a project's commands; `detect_test_command` and `fails_at_base` read it.
+- `held_at_base(root, path)`: `path`'s bytes at the recorded branch base in a run's worktree, else `None`.
+- `held_at(root, commit, path)`, `names_commit(root, commit)`: the bytes a commit holds at `path`, and whether git resolves `commit` to one; `detect-test-command.sh --at` reads a commit's files with them.
 
 ## classify_bail
 - `CATEGORIES`: dict from a bail cause to `"system"` or `"process"`; an absent cause is unclassified.
@@ -740,7 +749,7 @@ What a leaf is told (the prompt builders) and what it answers (the `KEY: value` 
 - `build-adjudicate-prompt.sh`: render the adjudicator leaf's prompt.
 - `build-develop-prompt.sh`: render a developer leaf's prompt (red, green, refactor, revise); a ⟦retire-pins⟧ step's `diff` and `revise diff` prompts alone carry `_develop-diff-retire-pins.md` (delete every pin, since a pin is a test written after its code; a use nobody notices is run once more against the test files naming the caller not run yet, and each one still unnoticed is built again by two added steps), an `⟦early-code⟧` step's alone `_develop-diff-early-code.md` (delete the code of the named behaviour that no existing test needs, adding no test), and an extra-code step's alone `_develop-diff-extra-code.md` (a `NEEDED:` or `NOT_NEEDED:` line per named behaviour, plus a `NEEDED:` line for a behaviour of the branch base the step does not name where a named one could not go without added code), followed by the behaviours the run has already removed, without their reasons, when there are any.
 - `develop_arguments`: `build-develop-prompt.sh`'s argument checks.
-- `build-verify-prompt.sh`: render the blind verifier's prompt; a ⟦retire-pins⟧ step's `diff` prompt is a plain ⟦diff-checked⟧ step's and lists no pin, since every pin is deleted (a pin is a test written after its code; a break nobody notices is run once more and then built again by two added steps, `caller_breaks`); an `⟦early-code⟧` step's alone carries `_verify-diff-early-code.md`; an extra-code step's alone carries `_verify-diff-extra-code.md` (which judges the `NEEDED:` line for a behaviour the step does not name too), followed by the behaviours the run has already removed, without their reasons, when there are any.
+- `build-verify-prompt.sh`: render the blind verifier's prompt; a ⟦retire-pins⟧ step's `diff` prompt is a plain ⟦diff-checked⟧ step's and lists no pin, since every pin is deleted (a pin is a test written after its code; a break nobody notices is run once more and then built again by two added steps, `caller_breaks`); an `⟦early-code⟧` step's alone carries `_verify-diff-early-code.md`; an extra-code step's alone carries `_verify-diff-extra-code.md` (which judges the `NEEDED:` line for a behaviour the step does not name too), followed by the behaviours the run has already removed, without their reasons, when there are any; a `⟦lint-repair⟧` step's names the lint command, taken from `[commands]` of `veri.toml`, then the `CLAUDE.md` `veri: lint:` line, nothing inferred, both files read at the run's recorded branch base, handed in as `--branch-base`.
 - `case_deletions`: the diff step's search for test cases it deleted, or renamed and changed, and for the pins the Surround steps added, which verify.sh lets a ⟦retire-pins⟧ step delete and `retire_pins` holds it to deleting.
 - `cover-outcome.sh`: read a cover leaf's report on stdin.
 - `legacy-functions.sh`: record the functions of the `develop-legacy` leaf's report whose breaks all stay green.
@@ -952,13 +961,22 @@ Choosing and running the suites of the project veri works on: finding its test c
 - `WORKFLOW_LOOKUP_REFUSAL`: the text (`cannot find the pull_request workflow`) `ci_wait_bound` opens its workflow-lookup refusal with; `queued_merge` keeps the merge lock on a `wait-ci.sh` exit 2 whose stderr holds it.
 
 ## detect_test_command
-- `resolved(tier, issue, root, claude_md=None)`: the test command for a tier, `None` when none is found; `claude_md`, when given, is the CLAUDE.md text read instead of `root`'s file, and only a line it declares answers (no tier is inferred from `root`'s other files).
+A tier's command is taken from `[commands]` of `veri.toml`, then the `CLAUDE.md` line, then inference where there is one; a run reads both files at its recorded branch base.
+
+- `resolved(tier, issue, root)`: the test command for a tier, `None` when none is found; `root` is a path or a `Project`, whose `claude_md`, when given, is the CLAUDE.md text read instead of the one `claude_md_of` gives, and only a line it declares, or `veri.toml` gives, answers (no tier is inferred from `root`'s other files); its `veri_toml`, when given, is the veri.toml text read instead of the one `toml_command` reads.
+- `declared_command(tier, root)`: the command `veri.toml` gives a tier, else the one its CLAUDE.md line declares, `None` when neither does (never inferred); `root` is a path or a `Project`, whose `claude_md` and `veri_toml`, when given, are the bytes read instead of the root's (at a run's recorded branch base, else its working tree's). `run_line.run_lines` reads the one-test-file command through it.
+- `Project(root, claude_md=None, veri_toml=None)`, `project_of(root)`: a root and the bytes of its two files handed in as one value, which `run_line` builds from a branch base, and the `Project` a path or a `Project` stands for.
 - `issue_line(root)`: an issue body's `Test command:` line, with its blank line before it, for `root`'s all-tests command; empty when none is found.
 - `Answer(command)`: the exception that carries a found command out of the search; `answer_from_file(path, marker)` raises it from a file's lines.
 - `declared_in(path, marker)`: the command the first line of `path` declares after `marker`, `None` when none does.
 - `declares(path, pattern)`: True when `path` is a file with a line matching `pattern` (bytes, multiline), False when it is not; `file_length` reads it to refuse a `veri: file length:` line with no value.
 - `unwrapped(text)`, `SPACE`: the command a marker's rest names (a leading backtick span unwrapped), and the whitespace stripped before it; `answer_from(line, marker)`: raises `Answer` with the command one line declares after `marker`. `record_test_commands` reads a CLAUDE.md line as the detector does.
 - `CLAUDE_MD`: the name of the file a repository declares its `veri:` lines in.
+- `toml_command(root, key, text=None)`: the command `veri.toml` gives `key` under `[commands]`, read at the recorded branch base in a run's worktree, or from `text` when given; `declared_in_text(text, marker)`: `declared_in` over bytes already read. `worktree_setup` reads the setup command through `toml_command` and `declared_in_text`.
+- `claude_md_of(root, path=None)`: the CLAUDE.md bytes `root`'s lines are read from (`setting.held_at_base`'s, else the working tree's, opened as `path` when given), `None` when there are none; `run_line.quiet_prefix` reads the quiet line through it, and `worktree_setup` the setup line.
+- `ALL_TIER`: the name of the all-tests tier; `run_line.full_line` and `run_line.run_lines` pass it to `resolved`.
+- `QUIET_TIER`: the name of the quiet test files tier; `run_line.quiet_prefix` passes it to `declared_command`.
+- `ONE_FILE_TIER`: the name of the one test file tier; `run_line.run_lines` passes it to `declared_command`.
 
 ## green_record
 - `lock(top)`: the sha256 of the main checkout's `requirements-dev.txt`, `None` when it has none.
@@ -977,16 +995,18 @@ Choosing and running the suites of the project veri works on: finding its test c
 - `load_failure(ran)`: why a red run is no answer because its tests never loaded, `None` otherwise.
 
 ## run_line
+Each command is taken from `[commands]` of `veri.toml`, then the `CLAUDE.md` line, then inference where there is one; a run reads both files at its recorded branch base, `branch_base` when handed in.
+
 - `OWN`: the `(changed, one)` lines `run_lines` gives in veri's own tree; `UNDECLARED`: the line it gives when the repo declares no test command. `green_half` reads both to build verify-green's `changed` pre-run.
 - `NO_RUNNER`: the words that open the line `no runner owns <path>`, which `rerun_alone` looks for in a red target's output.
 - `NO_RESULT`: the line a `changed` run over several paths prints when no path had a runner.
 - `own_tree(root=".")`: whether `root` is veri's own tree (`skills/tdd/scripts/tests/py` is a directory there).
 - `own_tree_at(commit, root=".")`: whether `commit` is veri's own tree (it holds `skills/tdd/scripts/tests/py` as a directory); what `affected-suites.sh` decides by, at its range's base, and `run_lines` at its `branch_base` (#4263).
-- `base_claude_md(root=".", branch_base="")`: `CLAUDE.md`'s bytes at `branch_base` (`b""` when that commit holds none), or `None` when nothing is read there; where `build-verify-prompt.sh` reads a lint-repair step's `veri: lint:` line (#4263).
-- `full_line(root=".", branch_base="")`: the full test command a verifier is given (`{{FULL_CMD}}`): the repo's all-tier command, read as `run_lines` reads its lines, or `the test command` when it declares none (#4263).
-- `run_lines(root=".", branch_base="")`: `(changed, one)` as bytes, the commands a leaf prompt gives for the test files `affected-suites.sh` printed and for a single test file: today's `make test TESTS="…"` text in veri's own tree, elsewhere the repo's `veri: one test file:` command once per path through `sh -c`, or its fast command when it declares none, its all-tier command only when it declares neither; a declared `veri: quiet test files:` command replaces the changed one, run over all paths at once. Either declared command says no runner owns a path by exiting 2 and printing the line `no runner owns <path>`; the `changed` run then reports the path as skipped and takes its exit code from the files that ran, exiting 2 when none had a runner, any other refusal still red, and a quiet run is run again over the paths not refused. With `branch_base` (a hex commit name) and a `.git` in `root`, the CLAUDE.md lines, the quiet one included, are read as that commit holds them, never from the working tree, and only declared lines count, and whether `root` is veri's own tree is decided at that commit too (#4263); `BaseUnresolved` when git resolves no such commit.
+- `lint_command(root=".", branch_base="")`: the lint command as bytes, `None` when none is declared: at `branch_base`, the `lint` command of that commit's `veri.toml`, else its `veri: lint:` line, and with no `branch_base` as `detect-test-command.sh` resolves it; what `build-verify-prompt.sh` gives a lint-repair step (#4263).
+- `full_line(root=".", branch_base="")`: the full test command a verifier is given (`{{FULL_CMD}}`): the repo's all-tier command, read as `run_lines` reads its lines, or `the test command` when it declares none (#4263); in veri's own tree with no `branch_base`, `make test`, no file read.
+- `run_lines(root=".", branch_base="")`: `(changed, one)` as bytes, the commands a leaf prompt gives for the test files `affected-suites.sh` printed and for a single test file: today's `make test TESTS="…"` text in veri's own tree, elsewhere the repo's one-test-file command (`one_file`, else the `veri: one test file:` line) once per path through `sh -c`, or its fast command when it declares none, its all-tier command only when it declares neither; a declared quiet command (`quiet`, else the `veri: quiet test files:` line) replaces the changed one, run over all paths at once. Either declared command says no runner owns a path by exiting 2 and printing the line `no runner owns <path>`; the `changed` run then reports the path as skipped and takes its exit code from the files that ran, exiting 2 when none had a runner, any other refusal still red, and a quiet run is run again over the paths not refused. With `branch_base` (a hex commit name) and a `.git` in `root`, the CLAUDE.md lines, the quiet one included, are read as that commit holds them, never from the working tree, and only declared commands count, the one-test-file, fast, all and quiet commands of the `veri.toml` that commit holds coming ahead of their lines, and whether `root` is veri's own tree is decided at that commit too (#4263); `BaseUnresolved` when git resolves no such commit.
 - `wrap_fast(command)`: the fast command as a prompt gives it: `sh -c '<command>'` (shlex-quoted) when it contains `&&`, `;`, `|` or a newline, so `timed-test-run.sh` records every part; any other command unchanged.
-- `quiet_prefix(root=".", claude_md=None)`: the argv prefix `["sh", "-c", <script>, "sh"]` running the command the tree's `CLAUDE.md` declares as `veri: quiet test files: <quiet>` over the paths appended to it (the command says no runner owns a path by exiting 2 and printing the line `no runner owns <path>`; a run exiting 2 is repeated over the paths not refused so, until none is newly refused; the last run gives the exit code, so any other refusal is still red, and the last line names those skipped; when every path is skipped so, it exits 2 and the last line says there is no result); `None` when it declares none (never the inferred default) or in veri's own tree. Given `claude_md` (a branch base's `CLAUDE.md` bytes, as `run_lines` reads it at `branch_base`), that text is read in place of the file (#4263).
+- `quiet_prefix(root=".")`: the argv prefix `["sh", "-c", <script>, "sh"]` running the command the tree's `veri.toml` gives as `quiet`, else its `CLAUDE.md` declares as `veri: quiet test files: <quiet>`, over the paths appended to it (the command says no runner owns a path by exiting 2 and printing the line `no runner owns <path>`; a run exiting 2 is repeated over the paths not refused so, until none is newly refused; the last run gives the exit code, so any other refusal is still red, and the last line names those skipped; when every path is skipped so, it exits 2 and the last line says there is no result); `None` when it declares none (never the inferred default) or in veri's own tree. Given a `Project` as `root` with `claude_md` (a branch base's `CLAUDE.md` bytes, as `run_lines` reads it at `branch_base`), that text is read in place of the file (#4263), and with `veri_toml` (the same commit's `veri.toml` bytes), that one in place of the file's.
 - `argv(line)`: the argv running the command line `line` (a str): `["sh", "-c", line]` when its split words hold a bare shell control operator such as `&&`, else `shlex.split(line)`. `green_half.run_ahead` hands verify-green's fast pre-run to `timed-test-run.sh` through it, `green_half.changed_command` builds verify-green's changed pre-run's argv with it, and `diff_step.fast_tier_clean` runs the preflight's fast command through it (#5083).
 
 ## rerun_alone
@@ -1312,7 +1332,7 @@ Worktrees, pushing a branch, readying and merging the pull request, waiting for 
 - `issue_claims`: `issue-worktree.sh`'s asking of origin and GitHub who holds an issue, and its refusals of a claimed one.
 - `stack_cuts`: `issue-worktree.sh`'s cut from the stack branch, origin's or during an outage the local one, and the record of the run's base.
 - `worktree_git`: the git reads and `git worktree add` of `issue_worktree` and `stack_cuts` (refs, origin's URL, the default branch), and what `issue_claims` shares with them: the refusal prefix, `refs/heads/` and a branch's issue number.
-- `lint-repair.sh`: compose the redacted repair step a red lint gets.
+- `lint-repair.sh`: compose the redacted repair step a red lint gets. The lint command it names is taken from `[commands]` of `veri.toml`, then the `CLAUDE.md` `veri: lint:` line, nothing inferred; a run reads both files at its recorded branch base.
 - `merge-lock.sh`: take, release and gate on the merge lock.
 - `merge_common`: the merge call, the settle-window read (`VERI_MERGE_SETTLE_READS`, `VERI_MERGE_SETTLE_SLEEP`) and the CI wait a landing makes, each taking the call it makes so the caller keeps its own process seam; the merge call's optional `driver` is used instead of `VERI_GH_DRIVER`, so a caller can demand `gh pr merge <pr> --rebase --match-head-commit <head>`.
 - `stack_live`: what keeps the stack live, for `stack_land`: the open pull requests onto it, else the living conductors.
@@ -1341,8 +1361,8 @@ Worktrees, pushing a branch, readying and merging the pull request, waiting for 
 - `stack-tag.sh`: cut the tags of a landed slice, one annotated `vN.M` per issue whose commits in it include a `feat` or `fix`, on that issue's last commit on the default branch.
 - `unwired.sh`: the non-test files a range adds that no other non-test file names, the gate before a pull request is readied.
 - `wait-ci.sh`: wait for a pull request's CI.
-- `worktree-setup.sh`: set up a worktree.
-- `fails-at-base.sh`: whether a case fails with the production files at the run's recorded branch base.
+- `worktree-setup.sh`: set up a worktree. The setup command is taken from `[commands]` of `veri.toml`, then the `CLAUDE.md` `veri: setup:` line, nothing inferred; a run reads both files at its recorded branch base.
+- `fails-at-base.sh`: whether a case fails with the production files at the run's recorded branch base. The setup and one-test-file commands are taken from `[commands]` of `veri.toml`, then the `CLAUDE.md` `veri: setup:` and `veri: one test file:` lines, nothing inferred; a run reads both files at its recorded branch base.
 
 ## ci_checks
 - `pr_head(repo, pr, on_limit=None)`: `(mergeable, head, draft)` of the pull request. `sha_state(repo, sha, on_limit=None, collected=None)`: the state of a head's checks, its non-passing check names and whether all are queued. The state is `unstarted` when the only failures are jobs GitHub never started (`cancelled` checks may sit beside them), every check run completed and every commit status is `success`; GitHub's message for each never-started job looked at goes to `collected.messages` (a `Collected`, whose `cancelled` takes the check runs of a `cancelled` head), which a state other than `unstarted` can fill too. Both hand a refused read's stderr to `on_limit`.

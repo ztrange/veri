@@ -1,4 +1,8 @@
-"""worktree-setup.sh's computations, run in-process."""
+"""worktree-setup.sh's computations, run in-process.
+
+The setup command is `setup` of `[commands]` in veri.toml, else the CLAUDE.md `veri: setup:` line, nothing inferred;
+a run reads both files at its recorded branch base.
+"""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import os
 import subprocess
@@ -18,13 +22,13 @@ def main(argv):
     if len(argv) != 1:
         sys.stderr.write("usage: worktree-setup.sh <n>\n")
         return 2
-    if not os.path.isfile("CLAUDE.md"):
-        return 3
-    declared = detect.declared_in("CLAUDE.md", MARKER)
-    if declared is None:
-        return 3
+    command = detect.toml_command(".", "setup")
+    if command is None:
+        declared = detect.declared_in_text(detect.claude_md_of(".", detect.CLAUDE_MD) or b"", MARKER)
+        if declared is None:
+            return 3
+        command = declared.decode()
     done = run_dir.issue_file(".", argv[0], "-setup-done")
-    command = declared.decode()
     if os.path.exists(done) and open(done).read() == command:
         return 3
     code = subprocess.run(command, shell=True).returncode

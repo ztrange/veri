@@ -1,4 +1,8 @@
-"""fails-at-base.sh: whether a case fails with the production files at the run's recorded branch base (PRD 050.3b)."""
+"""fails-at-base.sh: whether a case fails with the production files at the run's recorded branch base (PRD 050.3b).
+
+The setup and one-test-file commands are taken from `[commands]` of veri.toml, then the CLAUDE.md line, nothing
+inferred; a run reads both files at its recorded branch base.
+"""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import os
 import re
@@ -14,6 +18,7 @@ import entry
 import git
 import ledger
 import run_dir
+import setting
 import worktree_setup
 
 USAGE = "usage: fails-at-base.sh <n> '<case-id>'"
@@ -57,15 +62,18 @@ def uncommitted_tests(top, wt):
 
 
 def run_setup(wt):
-    """Run the `veri: setup:` line of <wt>'s CLAUDE.md in <wt>: None when it ends 0 or there is none,
-    else the refusal's exit code."""
-    try:
-        command = detect.declared_in(os.path.join(wt, "CLAUDE.md"), worktree_setup.MARKER)
-    except OSError:
-        return None
+    """Run in <wt> its veri.toml `setup` command, else its CLAUDE.md `veri: setup:` line: None when it ends 0 or
+    there is none, else the refusal's exit code."""
+    command = setting.value_of(wt, setting.COMMANDS, "setup")
     if command is None:
-        return None
-    code = subprocess.run(command.decode(), shell=True, cwd=wt, stdin=subprocess.DEVNULL,
+        try:
+            declared = detect.declared_in(os.path.join(wt, "CLAUDE.md"), worktree_setup.MARKER)
+        except OSError:
+            return None
+        if declared is None:
+            return None
+        command = declared.decode()
+    code = subprocess.run(command, shell=True, cwd=wt, stdin=subprocess.DEVNULL,
                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
     if code != 0:
         return entry.refuse("fails-at-base: the setup command ended with %d, no answer" % code)

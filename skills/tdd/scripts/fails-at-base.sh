@@ -3,7 +3,9 @@
 # veri/fails_at_base.py.
 #
 # Usage:   fails-at-base.sh <n> '<case-id>'
-#          The `veri: one test file:` command gets as $1 a pytest case id (its file ends `.py`) whole, else the file's
+#          The setup and one-test-file commands come from `[commands]` of veri.toml, else the CLAUDE.md `veri: setup:`
+#          and `veri: one test file:` lines, both files read as the run's recorded branch base holds them.
+#          The one-test-file command gets as $1 a pytest case id (its file ends `.py`) whole, else the file's
 #          path alone.
 # Writes:  .tdd/fails-at-base.record of the worktree: the open step's text, the case id and the exit code, a line each.
 # Exit:    0 the case fails at the base; 1 it passes there; 2 no answer.

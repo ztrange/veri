@@ -1,10 +1,13 @@
-"""build-verify-prompt.sh's argument checks and rendering, run in-process."""
+"""build-verify-prompt.sh's argument checks and rendering, run in-process.
+
+The lint command in a lint-repair step's diff prompt is taken from `[commands]` of veri.toml, then the CLAUDE.md
+`veri: lint:` line, nothing inferred; a run reads both files at its recorded branch base, handed in as --branch-base.
+"""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import os
 import sys
 from dataclasses import dataclass
 
-import detect_test_command
 import early_code
 import entry
 import event_log
@@ -259,7 +262,7 @@ def _diff_paragraphs(request):
     if request.phase != "diff" or not carries_mark(markers, "lint-repair"):
         return ((supersede_slot, supersede), (step_kind_slot, b"")), None
     root = request.root
-    lint = detect_test_command.resolved("lint", "", root, run_line.base_claude_md(root, request.branch_base))
+    lint = run_line.lint_command(root, request.branch_base)
     if lint is None:
         return None, _cannot("build-verify-prompt: a lint-repair step needs the repo's declared lint command, and its"
                              " CLAUDE.md declares no `veri: lint:` line")

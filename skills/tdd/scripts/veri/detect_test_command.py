@@ -1,14 +1,30 @@
-"""detect-test-command.sh's computations, run in-process."""
+"""detect-test-command.sh's computations, run in-process.
+
+A tier's command is taken from `[commands]` of veri.toml, then the CLAUDE.md line, then inference where there is one.
+A run reads both files at its recorded branch base (setting.held_at_base).
+"""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import collections
 import glob
 import os
 import re
 import sys
 
+import setting
+
 SPACE = b" \t\n\v\f\r"
 CLAUDE_MD = "CLAUDE.md"
 PACKAGE_JSON = "package.json"
 QUIET_TIER = "quiet test files"
+ONE_FILE_TIER = "one test file"
+BRANCH_CHECKS_TIER = "branch checks"
+ALL_TIER = "all"
+# A root, with the bytes of its CLAUDE.md and veri.toml; one left None is read at the root.
+Project = collections.namedtuple("Project", "root claude_md veri_toml", defaults=(None, None))
+
+
+def project_of(root):
+    return root if isinstance(root, Project) else Project(root)
 
 
 class Answer(Exception):
@@ -51,12 +67,24 @@ def answer_from_file(path, marker):
         answer_from(line, marker)
 
 
-def declared_in(path, marker):
+def answered(call, *args):
     try:
-        answer_from_file(path, marker)
+        call(*args)
     except Answer as found:
         return found.command
     return None
+
+
+def declared_in_text(text, marker):
+    def scan():
+        for line in text.split(b"\n"):
+            answer_from(line, marker)
+
+    return answered(scan)
+
+
+def declared_in(path, marker):
+    return declared_in_text(read(path), marker)
 
 
 def declares(path, pattern):
@@ -66,16 +94,16 @@ def declares(path, pattern):
 
 
 def selects_subset(command, root):
-    if not os.path.isfile(root + "/" + CLAUDE_MD):
-        return False
-    declared = declared_in(root + "/" + CLAUDE_MD, b"veri: all tests:")
+    declared = toml_command(root, ALL_TIER)
+    if declared is not None:
+        declared = os.fsencode(declared)
+    else:
+        declared = declared_in_text(claude_md_of(root) or b"", b"veri: all tests:")
     return declared is not None and command.startswith(declared + b" TESTS=")
 
 
-# The tiers a repo declares only in its CLAUDE.md, as `veri: <tier>: <command>`: never inferred, never from the issue.
-DECLARED_ONLY = ("one test file", "lint", "branch checks")
-# The tiers whose CLAUDE.md marker ends in a bare colon, `veri: <tier>: <command>`, not ` tests:`.
-COLON_MARKED = DECLARED_ONLY + (QUIET_TIER,)
+# The tiers a repo only declares, in veri.toml or its CLAUDE.md: never inferred, never from the issue.
+DECLARED_ONLY = (ONE_FILE_TIER, "lint", BRANCH_CHECKS_TIER)
 # The tiers an issue's `Test command:` never answers.
 NEVER_FROM_ISSUE = ("fast", QUIET_TIER) + DECLARED_ONLY
 
@@ -114,21 +142,51 @@ def infer(root):
         raise Answer(b"python3 -m unittest discover -q")
 
 
-def decide(tier, issue, root, claude_md=None):
+def toml_command(root, key, text=None):
+    if text is None:
+        text = setting.held_at_base(root, setting.FILE)
+    if text is None:
+        return setting.value_of(root, setting.COMMANDS, key)
+    return setting.value_in(text, setting.COMMANDS, key)
+
+
+def claude_md_of(root, path=None):
+    """The CLAUDE.md bytes <root>'s lines are read from: held_at_base's, else its working tree's, else None."""
+    path = path or at(root, CLAUDE_MD)
+    text = setting.held_at_base(root, CLAUDE_MD)
+    return read(path) if text is None and os.path.isfile(path) else text
+
+
+def declared_command(tier, root):
+    project = project_of(root)
+    toml_keys = {ONE_FILE_TIER: "one_file", QUIET_TIER: "quiet", BRANCH_CHECKS_TIER: "branch_checks"}
+    declared = toml_command(project.root, toml_keys.get(tier, tier), project.veri_toml)
+    if declared is not None:
+        return os.fsencode(declared)
+    if not tier:
+        return None
+    claude_md = claude_md_of(project.root) if project.claude_md is None else project.claude_md
+    if claude_md is None:
+        return None
+    # The tiers whose CLAUDE.md marker ends in a bare colon, `veri: <tier>: <command>`, not ` tests:`.
+    colon_marked = DECLARED_ONLY + (QUIET_TIER,)
+    suffix = b":" if tier in colon_marked else b" tests:"
+    return declared_in_text(claude_md, b"veri: " + os.fsencode(tier) + suffix)
+
+
+def decide(tier, issue, root):
+    project = project_of(root)
+    root = project.root
     if tier not in NEVER_FROM_ISSUE and issue and os.path.isfile(issue):
         try:
             answer_from_file(issue, b"Test command:")
         except Answer as found:
             if found.command != resolved("fast", issue, root) and not selects_subset(found.command, root):
                 raise
-    declared_only = tier in DECLARED_ONLY or claude_md is not None
-    if tier and claude_md is None and has(root, CLAUDE_MD):
-        claude_md = read(at(root, CLAUDE_MD))
-    if tier and claude_md is not None:
-        suffix = b":" if tier in COLON_MARKED else b" tests:"
-        for line in claude_md.split(b"\n"):
-            answer_from(line, b"veri: " + os.fsencode(tier) + suffix)
-    if declared_only:
+    declared = declared_command(tier, project)
+    if declared is not None:
+        raise Answer(declared)
+    if tier in DECLARED_ONLY or project.claude_md is not None:
         return
     if tier == QUIET_TIER:
         if pytest_configured(root):
@@ -139,33 +197,27 @@ def decide(tier, issue, root, claude_md=None):
     infer(root)
 
 
-def resolved(tier, issue, root, claude_md=None):
-    try:
-        decide(tier, issue, root, claude_md)
-    except Answer as found:
-        return found.command
-    return None
+def resolved(tier, issue, root):
+    return answered(decide, tier, issue, root)
 
 
 def issue_line(root):
-    command = resolved("all", "", root)
+    command = resolved(ALL_TIER, "", root)
     return "" if command is None else "\nTest command: %s\n" % os.fsdecode(command)
 
 
-def option(args, flag):
-    if args[:1] != [flag]:
-        return "", args
-    if len(args) < 2:
-        return None, args
-    return args[1], args[2:]
+def options(args):
+    given = {}
+    for flag in ("--tier", "--issue", "--at"):
+        if args[:1] == [flag]:
+            if len(args) < 2:
+                return None
+            given[flag], args = args[1], args[2:]
+    return given, args
 
 
 USAGE = ('usage: detect-test-command.sh [--tier fast|all|"one test file"|"quiet test files"|lint|"branch checks"]'
          ' [--issue <body-file>] [--at <commit>] [repo-root]')
-# Every file decide() reads at a root, besides the tests/ directory's test_*.py files.
-READ_AT = (CLAUDE_MD, PACKAGE_JSON, "pnpm-lock.yaml", "yarn.lock", "Makefile", "pytest.ini", "pyproject.toml",
-           "setup.cfg", "go.mod", "Cargo.toml")
-
 
 class Unresolved(Exception):
     """<commit> names no commit git resolves in <root>."""
@@ -179,34 +231,35 @@ def at_commit(tier, issue, root, commit):
 
     import git
 
-    if not git.ok("rev-parse", "--verify", "--quiet", commit + "^{commit}", cwd=root):
+    if not setting.names_commit(root, commit):
         raise Unresolved(commit)
+    # Every file decide() reads at a root, besides the tests/ directory's test_*.py files.
+    read_at = (setting.FILE, CLAUDE_MD, PACKAGE_JSON, "pnpm-lock.yaml", "yarn.lock", "Makefile", "pytest.ini",
+               "pyproject.toml", "setup.cfg", "go.mod", "Cargo.toml")
     with tempfile.TemporaryDirectory() as snapshot:
         os.mkdir(os.path.join(snapshot, "tests"))
-        listed = git.git("ls-tree", "-z", commit, "--", *READ_AT, "tests/", cwd=root, capture_output=True).stdout
+        listed = git.git("ls-tree", "-z", commit, "--", *read_at, "tests/", cwd=root, capture_output=True).stdout
         for entry in filter(None, listed.split(b"\0")):
             meta, path = entry.split(b"\t", 1)
-            _, kind, blob = meta.split()
+            _, kind, _ = meta.split()
             if kind != b"blob":
                 continue
+            held = setting.held_at(root, commit, path)
+            if held is None:
+                continue
             with open(os.path.join(snapshot, os.fsdecode(path)), "wb") as f:
-                f.write(git.git("cat-file", "blob", os.fsdecode(blob), cwd=root, capture_output=True).stdout)
+                f.write(held)
         return resolved(tier, issue, snapshot)
 
 
 def main(argv):
-    tier, args = option(list(argv), "--tier")
-    if tier is None:
+    parsed = options(list(argv))
+    if parsed is None:
         return 2
-    issue, args = option(args, "--issue")
-    if issue is None:
-        return 2
-    pinned = args[:1] == ["--at"]
-    commit, args = option(args, "--at")
-    if commit is None:
-        return 2
+    given, args = parsed
+    tier, issue, commit = given.get("--tier", ""), given.get("--issue", ""), given.get("--at")
     root = args[0] if args and args[0] else "."
-    if pinned:
+    if commit is not None:
         try:
             command = at_commit(tier, issue, root, commit)
         except Unresolved:
