@@ -84,3 +84,10 @@ def test_on_a_repository_other_than_veris_own_it_exits_3_with_one_line_and_write
     assert said.count("\n") == 1
     assert "no hook is needed" in said and "veri's repository" in said and "attached beside" in said
     assert list(tmp_path.iterdir()) == []
+
+
+def test_on_a_repository_other_than_veris_own_its_line_goes_to_stderr(tmp_path, run_cli, cloud_install):
+    code, out, err = run_cli(cloud_install, [str(tmp_path)])
+
+    assert (code, out) == (3, "")
+    assert err.count("\n") == 1 and "no hook is needed" in err

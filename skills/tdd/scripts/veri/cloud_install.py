@@ -15,7 +15,8 @@ def main(argv):
     root = argv[0] if argv else os.getcwd()
     real_root = os.path.realpath(root)
     if real_root != os.path.realpath(os.path.join(SCRIPTS, "..", "..", "..")):
-        print("cloud-install: no hook is needed here; veri's repository must be attached beside this one")
+        print("cloud-install: no hook is needed here; veri's repository must be attached beside this one",
+              file=sys.stderr)
         return 3
     setup = '"$CLAUDE_PROJECT_DIR"/' + os.path.relpath(os.path.join(SCRIPTS, "cloud-setup.sh"), real_root)
     command = '[ "$CLAUDE_CODE_REMOTE" != true ] || ' + setup
