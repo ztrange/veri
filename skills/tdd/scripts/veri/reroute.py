@@ -20,6 +20,7 @@ import run_dir
 from ledger import handed_out
 
 NAME = "reroute"
+EVENT = "reroute"
 VERIFY = "verify"
 RED = "red"
 REPAIR = "repair"
@@ -217,7 +218,7 @@ def revise_test_text(step_at, route, cited):
     it to revise.sh <n> red and no attempt of Green's REVISE_BUDGET is spent."""
     wt, n, step = step_at
     report, _, red = route
-    fused.mark(ROUTE, wt, n, step, "reroute", "kind=test-text", "case=" + cited)
+    fused.mark(ROUTE, wt, n, step, EVENT, "kind=test-text", "case=" + cited)
     shutil.copyfile(os.path.join(wt, report), os.path.join(wt, red_half.RED_REASON))
     reject(step_at, "red-half", red_half.VERDICT_RED, red)
     raise Revise(RED)
@@ -270,7 +271,7 @@ def launch(step_at, settled, route):
     report, own, red = route
     at_launch = "launch"
     kind, rest = routed(step_at, route)
-    fused.mark(ROUTE, wt, n, step, "reroute", "kind=" + kind, "case=" + rest)
+    fused.mark(ROUTE, wt, n, step, EVENT, "kind=" + kind, "case=" + rest)
     phase = RUNS[kind]
     leaf = "develop-" + phase
     fast = settled["fast_cmd"]
