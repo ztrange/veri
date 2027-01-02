@@ -29,6 +29,7 @@ FILES_WITH_A_LOCAL_PROCESS_FAKE = {
     "test_event.py": "not inventoried",
     "test_issue_worktree_process.py": "8 cases put a fake in front of a real git (routed = subprocess.run / real_run passthrough)",
     "test_parallel_conductors.py": "git faked, the rest runs real; fake_processes has no passthrough and refuses Popen",
+    "test_parallel_conductors_real_launch.py": "git faked, the rest runs real; fake_processes has no passthrough and refuses Popen",
     "test_run_conductor_process.py": "os and subprocess boundary, sleep recorded",
     "test_run_leaf_cli_env_process.py": "not inventoried",
     "test_run_leaf_exit_status_process.py": "not inventoried",
@@ -44,6 +45,9 @@ FILES_WITH_A_LOCAL_PROCESS_FAKE = {
     "unit/test_dispatch.py": "not inventoried",
     "unit/test_dispatch_issue_states.py": "not inventoried",
     "unit/test_event_journal.py": "not inventoried",
+    "unit/test_parallel_conductors_context_budget.py": "git faked, the rest runs real; fake_processes has no passthrough and refuses Popen",
+    "unit/test_parallel_conductors_report.py": "git faked, the rest runs real; fake_processes has no passthrough and refuses Popen",
+    "unit/test_parallel_conductors_schedule.py": "git faked, the rest runs real; fake_processes has no passthrough and refuses Popen",
     "unit/test_report_cache.py": "3 cases answer gh and pass git through to a real process (real_run)",
 }
 
