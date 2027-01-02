@@ -24,10 +24,7 @@ def main(argv):
         return 2
     command = detect.toml_command(".", "setup")
     if command is None:
-        text = detect.held_at_base(".", detect.CLAUDE_MD)
-        if text is None:
-            text = detect.read(detect.CLAUDE_MD) if os.path.isfile(detect.CLAUDE_MD) else b""
-        declared = detect.declared_in_text(text, MARKER)
+        declared = detect.declared_in_text(detect.claude_md_of(".", detect.CLAUDE_MD) or b"", MARKER)
         if declared is None:
             return 3
         command = declared.decode()

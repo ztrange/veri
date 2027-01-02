@@ -185,10 +185,11 @@ def toml_command(root, key, text=None):
     return setting.value_in(text, "commands", key)
 
 
-def claude_md_of(root):
+def claude_md_of(root, path=None):
     """The CLAUDE.md bytes <root>'s lines are read from: held_at_base's, else its working tree's, else None."""
+    path = path or at(root, CLAUDE_MD)
     text = held_at_base(root, CLAUDE_MD)
-    return read(at(root, CLAUDE_MD)) if text is None and has(root, CLAUDE_MD) else text
+    return read(path) if text is None and os.path.isfile(path) else text
 
 
 def declared_command(tier, root, texts=UNREAD):
