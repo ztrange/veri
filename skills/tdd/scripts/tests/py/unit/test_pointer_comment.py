@@ -186,6 +186,19 @@ def test_6802_naming_a_new_session_redacts_the_local_paths_the_edited_comment_bo
                                              "Resume: <path>/run-conductor.sh 7", ""]
 
 
+def test_6802_naming_a_new_session_rewrites_only_the_first_of_two_held_run_state_comments(
+        tmp_path, monkeypatch, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE_SESSION_ID", "cse_6802resumed")
+    first = HEADING + "\n\nsession: cse_6802dead\n"
+    second = HEADING + "\n\nsession: cse_6802older\n"
+    issue = FakeIssue(fake_processes, comments=[first, second])
+
+    _module().name_session("7")
+
+    assert issue.bodies() == [HEADING + "\n\nsession: cse_6802resumed\n", second]
+
+
 def test_veri_machine_name_is_a_tunable_parsed_as_text_with_an_empty_default():
     tunables = importlib.import_module("veri.tunables")
     entry = tunables.TUNABLES.get("VERI_MACHINE_NAME")
