@@ -67,11 +67,28 @@ def declared_limits():
     return limits, None
 
 
+def idle(days, head, limit):
+    changed = set(git.out("log", "-z", "--name-only", "--format=", f"--since={days}.days.ago", head).split(NUL))
+    found = 0
+    for name in git.out("ls-tree", "-r", "-z", "--name-only", head).split(NUL):
+        if name in changed or not name.endswith(codebase_health.SOURCE_SUFFIXES):
+            continue
+        blob = git.git("cat-file", "blob", f"{head}:{name}", capture_output=True, check=True).stdout
+        length = len(io.BytesIO(blob).readlines())
+        if length > limit:
+            print(name, length, limit)
+            found = 1
+    return found
+
+
 def main(argv):
     if argv[:1] == ["--idle"]:
         if len(argv) == 2 and argv[1].isdecimal() and int(argv[1]):
-            git.required_default_branch()
-            return 0
+            default = git.required_default_branch()
+            limits, refusal = declared_limits()
+            if refusal:
+                return entry.refuse(refusal)
+            return idle(argv[1], f"origin/{default}", limits[2])
         return entry.refuse(usage=USAGE)
     unrecorded = argv[:1] == ["--unrecorded"]
     if unrecorded:
