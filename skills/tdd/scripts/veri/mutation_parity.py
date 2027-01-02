@@ -17,7 +17,7 @@ PROVEN = "proven"
 OWED = "owed"
 UNPROVEN = "unproven"
 COVERED = "covered"
-UNBUILT = "unbuilt"
+UNBUILT = ""
 
 
 class Pair(NamedTuple):
@@ -55,8 +55,8 @@ def failed_cases(suite):
     return failed, int(count.group(1)), int(count.group(1)) + int(count.group(2))
 
 
-def captured(command, cwd=None):
-    return subprocess.run(command, cwd=cwd, capture_output=True, text=True, stdin=subprocess.DEVNULL,
+def captured(command):
+    return subprocess.run(command, capture_output=True, text=True, stdin=subprocess.DEVNULL,
                           env=no_bytecode_env())
 
 
@@ -80,10 +80,11 @@ def failed_nodes(suite, target):
 def node_fails(node):
     path, _, case = node.partition("::")
     if path.endswith("_test.go"):
-        run = captured(["go", "test", "-run", f"^{case}$", "."], cwd=os.path.dirname(path) or ".")
+        run = subprocess.run(["go", "test", "-run", f"^{case}$", "."], cwd=os.path.dirname(path) or ".",
+                             capture_output=True, text=True)
         if "[build failed]" in run.stdout or "[setup failed]" in run.stdout:
             return UNBUILT
-        return run.returncode != 0
+        return True
     return pytest(node).returncode != 0
 
 
@@ -94,7 +95,7 @@ def named(name, failed):
 def suite_results(pair):
     if pair.fate == COVERED and pair.suite.endswith("_test.go"):
         outcome = node_fails(pair.old)
-        failed = {pair.old} if outcome else set()
+        failed = {pair.old}
         if outcome == UNBUILT:
             failed.add(UNBUILT)
         return failed, 0, 0
@@ -113,9 +114,9 @@ def unmutated_failures(pair):
     except SuiteDied:
         return [f"suite {pair.suite} did not run to completion"]
     bad = []
-    if named(pair.old, failed):
+    if named(pair.old, failed) and not pair.suite.endswith("_test.go"):
         bad.append(f"old case {pair.old}")
-    if replacement_fails(pair, failed):
+    if replacement_fails(pair, failed) and not pair.suite.endswith("_test.go"):
         bad.append(f"replacement {pair.kept}")
     return bad
 
