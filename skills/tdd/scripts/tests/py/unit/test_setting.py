@@ -104,3 +104,17 @@ def test_main_exits_2_on_a_veri_toml_whose_bytes_are_not_utf8_with_one_stderr_li
     assert len(err.splitlines()) == 1
     assert "veri.toml" in err
     assert str(refused.value) in err
+
+
+def test_main_prints_nothing_and_exits_3_when_veri_toml_gives_the_table_name_a_value_that_is_not_a_table(
+        run_cli, tmp_path):
+    setting = importlib.import_module("veri.setting")
+    (tmp_path / "veri.toml").write_text(
+        "number = 1\n"
+        "string = 'fast'\n"
+        "array = ['fast']\n",
+        encoding="utf-8",
+    )
+
+    for table in ("number", "string", "array"):
+        assert run_cli(setting, [f"{table}.fast", str(tmp_path)]) == (3, "", ""), table

@@ -16,11 +16,12 @@ def main(argv):
     root = argv[1] if len(argv) > 1 else "."
     try:
         with open(os.path.join(root, "veri.toml"), "rb") as source:
-            value = tomllib.load(source).get(table, {}).get(key)
+            section = tomllib.load(source).get(table)
     except FileNotFoundError:
         return 3
     except (tomllib.TOMLDecodeError, UnicodeDecodeError) as exc:
         return entry.refuse(f"veri.toml: {exc}")
+    value = section.get(key) if isinstance(section, dict) else None
     if value is None:
         return 3
     print(value)
