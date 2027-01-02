@@ -721,6 +721,12 @@ def kill_command_group(group, started):
             pass
 
 
+def window_fixture(tmp_path):
+    target = tmp_path / "target.txt"
+    target.write_text("keep alpha keep\n")
+    return target, tmp_path / "started.pid", tmp_path / "probe.err"
+
+
 SIGTERM_IN_THE_WINDOW = """
 import os, signal, subprocess, sys, time
 sys.path.insert(0, sys.argv[1])
@@ -757,10 +763,7 @@ sys.exit(mutation_probe.main(sys.argv[4:]))
 @pytest.mark.process("python running mutation_probe.main, sent SIGTERM by its own Popen, and the sh and sleep its command runs")
 @pytest.mark.parametrize("moment", ["before-popen-returns", "between-return-and-wait"])
 def test_6790_a_sigterm_before_the_probe_waits_for_its_command_leaves_no_process_of_the_commands_group_running(tmp_path, moment):
-    target = tmp_path / "target.txt"
-    target.write_text("keep alpha keep\n")
-    started = tmp_path / "started.pid"
-    log = tmp_path / "probe.err"
+    target, started, log = window_fixture(tmp_path)
     group = None
     try:
         with log.open("w") as err:
@@ -813,10 +816,7 @@ sys.exit(mutation_probe.main(sys.argv[3:]))
 
 @pytest.mark.process("python running mutation_probe.main, sent SIGTERM as it kills its timed-out command, and that sh and sleep")
 def test_6790_a_sigterm_after_a_timeout_and_before_the_kill_leaves_no_process_of_the_commands_group_running(tmp_path):
-    target = tmp_path / "target.txt"
-    target.write_text("keep alpha keep\n")
-    started = tmp_path / "started.pid"
-    log = tmp_path / "probe.err"
+    target, started, log = window_fixture(tmp_path)
     probe = group = None
     try:
         with log.open("w") as err:
