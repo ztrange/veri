@@ -54,13 +54,6 @@ def _read(path):
         return f.read().replace(b"\0", b"").rstrip(b"\n")
 
 
-def _frozen_test_text(reason, phase, revised_phase):
-    if (phase, revised_phase) not in (("revise", "green"), ("exhausted", "")):
-        return reason
-    return re.sub(rb"^TEST_TEXT:[ \t]*(.*)$", rb"Frozen test text, which you may not edit, so not yours to fix: \1",
-                  reason, flags=re.MULTILINE)
-
-
 def _without_test_command(spec):
     return b"\n".join(line for line in spec.split(b"\n") if not line.startswith(b"Test command:")).rstrip(b"\n")
 
@@ -308,15 +301,6 @@ class _Prompt:
         if phase == "green" and "REPLACES_CASE" in self.chosen.marked and len(args) > 6 and args[6]:
             addendum += b"\n\nStill owed for deletion: " + os.fsencode(args[6])
         return addendum
-
-    def _apply_rejection_reason(self):
-        """Rewords the rejection reason for the phase, and grants the test edit its `TEST_CHANGE:` lines call for."""
-        phase, revised_phase, values = self.parsed.phase, self.parsed.revised_phase, self.values
-        values["REJECTION_REASON"] = _frozen_test_text(values["REJECTION_REASON"], phase, revised_phase)
-        if (phase, revised_phase) == ("revise", "refactor") and re.search(
-                rb"^TEST_CHANGE:[ \t]*.+::.", values["REJECTION_REASON"], re.MULTILINE):
-            values["TEST_REWRITE"] += (b" You may edit the cases the `TEST_CHANGE:` lines of the rejection reason "
-                                       b"name, and the helpers they call, only to put the lost check back.")
 
     def _apply_step_addenda(self):
         """Adds the step's addenda to the values of the paragraphs they follow."""
