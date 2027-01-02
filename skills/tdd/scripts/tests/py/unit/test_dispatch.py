@@ -1874,15 +1874,17 @@ def test_main_does_not_report_stalled_when_events_are_older_than_the_stall_windo
     out.write_text("running suite\n")
     os.utime(out, (1002, 1002))
     waits = []
+    now = [1000]
 
     def wait():
         waits.append(1)
+        now[0] = 1003
         if len(waits) == 3:
             raise _StopWaiting
 
     monkeypatch.setenv("VERI_DISPATCH_STALL", "2")
     monkeypatch.setattr(dispatch.layout, "main_tree", lambda **_: str(tmp_path))
-    monkeypatch.setattr(dispatch, "clock", lambda: 1003, raising=False)
+    monkeypatch.setattr(dispatch, "clock", lambda: now[0], raising=False)
     monkeypatch.setattr(dispatch, "live_conductors", lambda: ["7"], raising=False)
     monkeypatch.setattr(dispatch, "queued_merges", lambda: [], raising=False)
     monkeypatch.setattr(dispatch, "solvable_issues", lambda: ["12"], raising=False)
@@ -1894,7 +1896,7 @@ def test_main_does_not_report_stalled_when_events_are_older_than_the_stall_windo
     except _StopWaiting:
         code = None
 
-    assert (code, capsys.readouterr().out) == (None, "")
+    assert (capsys.readouterr().out, code, now) == ("", None, [1003])
 
 
 def test_main_prints_stalled_and_exits_0_when_the_events_conductor_log_and_detached_command_output_are_all_older_than_the_stall_window_issue_3360(
