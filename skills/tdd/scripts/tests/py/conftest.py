@@ -267,6 +267,7 @@ CWD_OUTSIDE_REPOSITORY = {
     "test_affected_suites_process.py",
     "test_build_verify_prompt.py",
     "test_dispatch.py",
+    "test_dispatch_queueing.py",
     "test_event.py",
     "test_github_trust.py",
     "test_invisible_work.py",
