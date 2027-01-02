@@ -44,25 +44,36 @@ def logical_cwd():
     return os.getcwd()
 
 
-def step_costs(step, cwd):
+def _usage(cwd):
     log_path = event_log.path(cwd)
     if not os.access(log_path, os.R_OK):
         log = event_log.path("")
         sys.stderr.write("step-cost.sh: cannot read %s in %s — run from the run's worktree\n" % (log, cwd))
-        return 2, ""
+        return 2, []
     usage = event_log.events(cwd, "usage", skip_unreadable=True, errors="strict")
     usage = [e for e in usage if e.get("actor") != "conductor"]
-    if step not in (RUN_MODE, STEPS_MODE):
+    return 0 if usage else 3, usage
+
+
+def step_rows(cwd):
+    status, usage = _usage(cwd)
+    rows = {}
+    for e in usage:
+        s = e.get("step", "")
+        dollars, leaves = rows.get(s, (0.0, 0))
+        rows[s] = dollars + cost(e), leaves + 1
+    return status, rows
+
+
+def step_costs(step, cwd):
+    if step == STEPS_MODE:
+        status, rows = step_rows(cwd)
+        return status, "".join("%.2f %d\n" % row for row in rows.values())
+    status, usage = _usage(cwd)
+    if step != RUN_MODE:
         usage = [e for e in usage if e.get("step", "") == step]
     if not usage:
-        return 3, ""
-    if step == STEPS_MODE:
-        dollars, leaves = {}, {}
-        for e in usage:
-            s = e.get("step", "")
-            dollars[s] = dollars.get(s, 0.0) + cost(e)
-            leaves[s] = leaves.get(s, 0) + 1
-        return 0, "".join("%.2f %d\n" % (dollars[s], leaves[s]) for s in leaves)
+        return status or 3, ""
     return 0, "%.2f\n" % sum(cost(e) for e in usage)
 
 

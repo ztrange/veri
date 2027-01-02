@@ -24,17 +24,16 @@ def main(argv):
     if status:
         return _passed(status)
     ceiling = float(run_budget)
-    status, steps = step_cost.step_costs("--steps", step_cost.logical_cwd())
+    status, rows = step_cost.step_rows(step_cost.logical_cwd())
     status = _passed(status)
     if status:
         return status if status == 3 else 2
     spent = 0.0
     full = []
-    for line in sorted(steps.splitlines(), key=lambda line: (float(line.split()[0]), line)):
-        dollars, leaves = line.split()
-        spent += float(dollars)
-        if int(leaves) > 2:
-            full.append(float(dollars))
+    for dollars, leaves, step in sorted((float("%.2f" % d), n, s) for s, (d, n) in rows.items()):
+        spent += dollars
+        if step and leaves > 2:
+            full.append(dollars)
     if not full:
         return 3
     middle = len(full) // 2
