@@ -885,3 +885,31 @@ def test_6717_what_stops_an_unattended_command_at_600_seconds_writes_no_run_aliv
     events = tdd / "events.jsonl"
     journal = events.read_text() if events.exists() else ""
     assert (code, signals[0], journal.count("run-alive")) == (0, (signal.SIGTERM, 600), 0)
+
+
+def test_wait_judges_total_run_alive_and_its_own_limit_of_one_poll_by_one_clock_reading_6896(
+        tmp_path, monkeypatch, capsys, detach_command):
+    monkeypatch.chdir(tmp_path)
+    tdd = tmp_path / ".tdd"
+    tdd.mkdir()
+    (tdd / "x.pid").write_text("4242\n")
+    for name, value in (("VERI_RUN_ALIVE_INTERVAL", "590"), ("VERI_ISSUE", "42"), ("VERI_POLL", "1"),
+                        ("VERI_STOP_KILL_GRACE", "0")):
+        monkeypatch.setenv(name, value)
+    readings = iter([1000.0, 1001.0])
+    slept, signals = [], []
+
+    def fake_sleep(seconds):
+        if float(seconds):
+            slept.append(float(seconds))
+
+    monkeypatch.setattr(time, "time", lambda: next(readings, 1600.0))
+    monkeypatch.setattr(time, "sleep", fake_sleep)
+    monkeypatch.setattr(os, "kill", lambda pid, signum: None)
+    monkeypatch.setattr(os, "killpg", lambda pgid, signum: signals.append(signum))
+
+    code = detach_command.main(["wait", "x", "--total", "600"])
+
+    events = tdd / "events.jsonl"
+    journal = events.read_text() if events.exists() else ""
+    assert (code, slept, journal.count("run-alive"), signals) == (2, [1.0], 0, [signal.SIGTERM, signal.SIGKILL])
