@@ -137,8 +137,7 @@ def test_main_falls_back_to_the_remote_symref_only_when_the_local_read_fails_and
     for answer in [(0, f"{ONTO}\tHEAD\n"), (0, f"ref: refs/tags/v1\tHEAD\n{ONTO}\tHEAD\n")]:
         code, out, calls, _ = run(answer)
         assert symref in calls
-        assert names_a_default(calls) == []
-        assert code in range(0, 4)
+        assert (code, names_a_default(calls)) == (2, [])
 
     code, out, calls, _ = run((0, f"ref: refs/heads/origin/x\tHEAD\n{ONTO}\tHEAD\n"))
     assert names_a_default(calls) == ["git ls-remote origin refs/heads/origin/x",
