@@ -69,8 +69,12 @@ def machine():
     return named if named else UNNAMED
 
 
+def remote_session_id(env):
+    return env.get("CLAUDE_CODE_REMOTE_SESSION_ID")
+
+
 def session_id():
-    return (os.environ.get("CLAUDE_CODE_REMOTE_SESSION_ID")
+    return (remote_session_id(os.environ)
             or tunables.read("VERI_DEV_SESSION")
             or os.environ.get("CLAUDE_CODE_SESSION_ID"))
 
