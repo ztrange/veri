@@ -191,3 +191,48 @@ def test_at_a_commit_a_symlinked_veri_toml_or_claude_md_is_read_through_to_the_f
         return done.returncode, done.stdout, done.stderr
 
     assert [detect(both), detect(claude_only)] == [(0, "bin/base-toml\n", ""), (0, "bin/base-claude\n", "")]
+
+
+@pytest.mark.process("git init, commit, rm and worktree add run for real in a scratch repository, then detect-test-command.sh in it and in its linked worktrees")
+def test_a_symlink_leading_outside_the_tree_at_a_commit_or_branch_base_is_read_from_the_file_on_disk_6840(tmp_path):
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "AGENTS.md").write_text("veri: fast tests: bin/shared-claude\n")
+    (outside / "veri.toml").write_text("[commands]\nfast = 'bin/shared-toml'\n")
+    repo = new_repo(tmp_path / "repo")
+
+    def link(name, target):
+        (repo / name).unlink(missing_ok=True)
+        (repo / name).symlink_to(target)
+
+    link("CLAUDE.md", outside / "AGENTS.md")
+    link("veri.toml", "../outside/veri.toml")
+    both = commit_all(repo, "both links lead outside")
+    (repo / "veri.toml").unlink()
+    claude_only = commit_all(repo, "the CLAUDE.md link only")
+    link("veri.toml", outside / "no-such.toml")
+    (repo / "CLAUDE.md").unlink()
+    toml_nowhere = commit_all(repo, "a veri.toml link to no file", **{"CLAUDE.md": "veri: fast tests: bin/own-claude\n"})
+    (repo / "veri.toml").unlink()
+    link("CLAUDE.md", outside / "no-such.md")
+    claude_nowhere = commit_all(repo, "a CLAUDE.md link to no file", **{"Makefile": "test:\n\ttrue\n"})
+    runs = []
+    for number, base in (("7", claude_only), ("8", claude_nowhere)):
+        wt = repo / ".tdd" / "wt" / number
+        git(repo, "worktree", "add", "-q", "-b", "tdd/%s-x" % number, str(wt), base)
+        (wt / "CLAUDE.md").unlink()
+        (wt / "CLAUDE.md").write_text("veri: fast tests: bin/uncommitted\n")
+        (repo / ".tdd" / ("issue-%s-branch-base" % number)).write_text(base + "\n")
+        runs.append(wt)
+    (repo / "CLAUDE.md").unlink()
+    (repo / "CLAUDE.md").write_text("veri: fast tests: bin/uncommitted\n")
+    (repo / "veri.toml").write_text("[commands]\nfast = 'bin/uncommitted'\n")
+
+    def detect(cwd, *args):
+        done = subprocess.run([SHIM, "--tier", "fast", *args], capture_output=True, text=True, cwd=cwd)
+        return done.returncode, done.stdout
+
+    assert [detect(repo, "--at", both), detect(repo, "--at", claude_only), detect(repo, "--at", toml_nowhere),
+            detect(repo, "--at", claude_nowhere), detect(runs[0]), detect(runs[1])] == [
+        (0, "bin/shared-toml\n"), (0, "bin/shared-claude\n"), (0, "bin/own-claude\n"), (0, "make test\n"),
+        (0, "bin/shared-claude\n"), (0, "make test\n")]

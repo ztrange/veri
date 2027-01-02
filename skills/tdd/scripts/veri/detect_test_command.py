@@ -127,12 +127,17 @@ def infer(root):
 
 
 def held_at(root, commit, path):
-    """The bytes <commit> holds at <path>, a symlink read through to the file it points to."""
+    """The bytes <commit> holds at <path>, a symlink read through to the file it points to: one leading outside the
+    tree to the file on disk, None when there is no such file."""
     import git
 
     shown = git.git("cat-file", "--batch", "--follow-symlinks", cwd=root, capture_output=True, check=True,
                     input=os.fsencode(commit) + b":" + os.fsencode(path) + b"\n")
-    return shown.stdout.partition(b"\n")[2]
+    header, _, body = shown.stdout.partition(b"\n")
+    if header.startswith(b"symlink "):
+        target = os.path.join(root, os.fsdecode(body[:-1]))
+        return read(target) if os.path.isfile(target) else None
+    return body
 
 
 def claude_md_at_base(root):
@@ -146,7 +151,7 @@ def claude_md_at_base(root):
         base = run_pins.branch_base(run[2], run[1])
     except FileNotFoundError:
         return None
-    return held_at(root, base, CLAUDE_MD)
+    return held_at(root, base, CLAUDE_MD) or b""
 
 
 def claude_md_of(root):
@@ -233,8 +238,11 @@ def at_commit(tier, issue, root, commit):
             _, kind, _ = meta.split()
             if kind != b"blob":
                 continue
+            held = held_at(root, commit, path)
+            if held is None:
+                continue
             with open(os.path.join(snapshot, os.fsdecode(path)), "wb") as f:
-                f.write(held_at(root, commit, path))
+                f.write(held)
         return resolved(tier, issue, snapshot)
 
 
