@@ -32,8 +32,13 @@ class Answer(Exception):
         self.command = command
 
 
+def read(path):
+    with open(path, "rb") as f:
+        return f.read()
+
+
 def lines_of(path):
-    lines = setting.read(path).split(b"\n")
+    lines = read(path).split(b"\n")
     if lines[-1] == b"":
         lines.pop()
     return lines
@@ -79,13 +84,13 @@ def declared_in_text(text, marker):
 
 
 def declared_in(path, marker):
-    return declared_in_text(setting.read(path), marker)
+    return declared_in_text(read(path), marker)
 
 
 def declares(path, pattern):
     if not os.path.isfile(path):
         return False
-    return re.search(pattern, setting.read(path), re.M) is not None
+    return re.search(pattern, read(path), re.M) is not None
 
 
 def selects_subset(command, root):
@@ -119,7 +124,7 @@ def pytest_configured(root):
 
 def infer(root):
     if has(root, PACKAGE_JSON) and re.search(rb'"scripts":\{[^}]*"test":',
-                                              bytes(b for b in setting.read(at(root, PACKAGE_JSON)) if b not in SPACE)):
+                                              bytes(b for b in read(at(root, PACKAGE_JSON)) if b not in SPACE)):
         if has(root, "pnpm-lock.yaml"):
             raise Answer(b"pnpm test")
         if has(root, "yarn.lock"):
@@ -149,7 +154,7 @@ def claude_md_of(root, path=None):
     """The CLAUDE.md bytes <root>'s lines are read from: held_at_base's, else its working tree's, else None."""
     path = path or at(root, CLAUDE_MD)
     text = setting.held_at_base(root, CLAUDE_MD)
-    return setting.read(path) if text is None and os.path.isfile(path) else text
+    return read(path) if text is None and os.path.isfile(path) else text
 
 
 def declared_command(tier, root):

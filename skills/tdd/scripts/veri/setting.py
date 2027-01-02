@@ -15,7 +15,7 @@ FILE = "veri.toml"
 USAGE = "usage: setting.sh <table>.<key> [repo-root]"
 
 
-def read(path):
+def _read(path):
     with open(path, "rb") as source:
         return source.read()
 
@@ -30,7 +30,7 @@ def held_at(root, commit, path):
     header, _, body = shown.stdout.partition(b"\n")
     if header.startswith(b"symlink "):
         target = os.path.join(root, os.fsdecode(body[:-1]))
-        return read(target) if os.path.isfile(target) else None
+        return _read(target) if os.path.isfile(target) else None
     return body
 
 
@@ -60,7 +60,7 @@ def held_at_base(root, path):
 
 def value_of(root, table, key):
     try:
-        text = read(os.path.join(root, FILE))
+        text = _read(os.path.join(root, FILE))
     except FileNotFoundError:
         return None
     return value_in(text, table, key)
