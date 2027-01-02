@@ -4,7 +4,6 @@ import os
 import sys
 from dataclasses import dataclass
 
-import detect_test_command
 import early_code
 import entry
 import event_log
@@ -259,7 +258,7 @@ def _diff_paragraphs(request):
     if request.phase != "diff" or not carries_mark(markers, "lint-repair"):
         return ((supersede_slot, supersede), (step_kind_slot, b"")), None
     root = request.root
-    lint = detect_test_command.resolved("lint", "", root, run_line.base_claude_md(root, request.branch_base))
+    lint = run_line.lint_command(root, request.branch_base)
     if lint is None:
         return None, _cannot("build-verify-prompt: a lint-repair step needs the repo's declared lint command, and its"
                              " CLAUDE.md declares no `veri: lint:` line")

@@ -18,10 +18,11 @@ Interface:
                           None when it declares none (never the inferred default) or <root> is veri's own tree. With
                           <claude_md> (bytes, a branch base's CLAUDE.md) that text is read in place of the file, and
                           with <veri_toml> (bytes, the same commit's veri.toml) that one in place of the file's.
-  base_claude_md(root=".", branch_base="")
-                          CLAUDE.md's bytes as they stood at <branch_base> (b"" when that commit holds none), or None
-                          when nothing is read there (no <branch_base>, or <root> is no git tree). Raises BaseUnresolved
-                          as run_lines does. What build-verify-prompt.sh reads the `veri: lint:` line from.
+  lint_command(root=".", branch_base="")
+                          the lint command as bytes, or None when the repo declares none: at <branch_base>, the `lint`
+                          command of that commit's veri.toml, else its CLAUDE.md `veri: lint:` line; with nothing read
+                          there (no <branch_base>, or <root> is no git tree), as detect-test-command.sh resolves it.
+                          Raises BaseUnresolved as run_lines does.
   full_line(root=".", branch_base="")
                           the full test command a verifier runs, as bytes: the repo's all-tier command, read as
                           run_lines reads its lines (at <branch_base>, declared lines only, BaseUnresolved likewise),
@@ -120,8 +121,9 @@ def own_tree_at(commit, root="."):
     return kind.stdout.strip() == b"tree"
 
 
-def base_claude_md(root=".", branch_base=""):
-    return _at_base(branch_base, root)[0]
+def lint_command(root=".", branch_base=""):
+    claude_md, _, veri_toml = _at_base(branch_base, root)
+    return detect_test_command.resolved("lint", "", root, claude_md, veri_toml)
 
 
 def full_line(root=".", branch_base=""):
