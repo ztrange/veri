@@ -1,6 +1,7 @@
 """install-links.sh is the canonical /bin/sh shim over a veri/ module and holds no Python source."""
 import shutil
 from pathlib import Path
+from types import SimpleNamespace
 
 from shim_audit import shim_problems
 
@@ -23,3 +24,10 @@ def test_tdd_on_demand_marker_names_tdd_and_no_vfile_path():
     ]
     assert "vfile" not in text
     assert all(path.endswith("skills/tdd") for path in link_paths)
+
+
+def test_common_dir_of_an_exit_0_answer_is_the_path_git_printed_without_its_newline():
+    from veri import link_exclude
+    answer = SimpleNamespace(returncode=0, stdout="/srv/my repo/.git\n")
+
+    assert link_exclude.common_dir(answer, "/srv/linked worktree") == "/srv/my repo/.git"
