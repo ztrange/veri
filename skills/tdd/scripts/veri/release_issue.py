@@ -86,6 +86,36 @@ def _owe_delete(number):
     github.gh_issue_add_label(number, "veri-owed")
 
 
+def _write_labels(number, opt_in, taken, marked):
+    """Whether every label write of the release got an answer; the first that gets none is reported and ends them."""
+    # The marker comes off last: a write that gets no answer leaves the issue parked or bailed, so a
+    # re-run finds it again, and every earlier write is safe to repeat.
+    def add_opt_in():
+        return github.gh_issue_add_label(number, opt_in)
+    def remove_claim():
+        return github.gh_issue_remove_label(number, taken)
+    writes = [lambda: github.gh_label_ensure(opt_in)]
+    writes += [add_opt_in, remove_claim] if marked else [remove_claim, add_opt_in]
+    writes +=[lambda marker=marker: github.gh_issue_remove_label(number, marker) for marker in MARKERS]
+    for write in writes:
+        try:
+            write()
+        except github.NoAnswer:
+            sys.stderr.write("release-issue.sh: no answer from gh releasing #%s; re-run it\n" % number)
+            return False
+    return True
+
+
+def _delete_records(number):
+    # A released run's carried pin must not be honoured on another machine: its records go with the claim.
+    failed = run_records.delete(number, event.toplevel() or ".")
+    if failed and os.environ.get("CLAUDE_CODE_REMOTE") == "true":
+        _owe_delete(number)
+        sys.stderr.write("release-issue.sh: %s owed, recorded on #%s: %s\n" % (run_records.ref(number), number, failed))
+    elif failed:
+        sys.stderr.write("release-issue.sh: %s not deleted on origin: %s\n" % (run_records.ref(number), failed))
+
+
 def release(number, session=None):
     opt_in = tunables.get("VERI_LABEL")
     taken = tunables.taken_label(opt_in)
@@ -112,30 +142,11 @@ def release(number, session=None):
         sys.stderr.write("release-issue.sh: #%s carries %s, another lane's claim; not released\n"
                          % (number, ", ".join(foreign)))
         return 2
-    # The marker comes off last: a write that gets no answer leaves the issue parked or bailed, so a
-    # re-run finds it again, and every earlier write is safe to repeat.
-    def add_opt_in():
-        return github.gh_issue_add_label(number, opt_in)
-    def remove_claim():
-        return github.gh_issue_remove_label(number, taken)
-    writes = [lambda: github.gh_label_ensure(opt_in)]
-    writes += [add_opt_in, remove_claim] if marked else [remove_claim, add_opt_in]
-    writes +=[lambda marker=marker: github.gh_issue_remove_label(number, marker) for marker in MARKERS]
-    for write in writes:
-        try:
-            write()
-        except github.NoAnswer:
-            sys.stderr.write("release-issue.sh: no answer from gh releasing #%s; re-run it\n" % number)
-            return 2
+    if not _write_labels(number, opt_in, taken, marked):
+        return 2
     open(run_dir.issue_file(event.toplevel(), number, "-released"), "w").close()
     accept_unwired(run_dir.worktree(run_dir.main_tree_from_files(), number), number)
-    # A released run's carried pin must not be honoured on another machine: its records go with the claim.
-    failed = run_records.delete(number, event.toplevel() or ".")
-    if failed and os.environ.get("CLAUDE_CODE_REMOTE") == "true":
-        _owe_delete(number)
-        sys.stderr.write("release-issue.sh: %s owed, recorded on #%s: %s\n" % (run_records.ref(number), number, failed))
-    elif failed:
-        sys.stderr.write("release-issue.sh: %s not deleted on origin: %s\n" % (run_records.ref(number), failed))
+    _delete_records(number)
     return 0
 
 
