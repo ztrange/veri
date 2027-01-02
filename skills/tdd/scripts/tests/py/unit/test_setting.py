@@ -1,5 +1,8 @@
 """In-process cases for veri/setting.py, the module setting.sh is a shim over."""
 import importlib
+import tomllib
+
+import pytest
 
 
 def test_main_prints_the_string_veri_toml_gives_the_setting_as_toml_reads_it_the_root_defaulting_to_the_cwd(
@@ -62,3 +65,26 @@ def test_main_prints_nothing_and_exits_3_when_the_repo_root_holds_no_veri_toml(r
 
     assert named_root == (3, "", "")
     assert default_root == (3, "", "")
+
+
+def test_main_exits_2_on_a_veri_toml_that_is_not_toml_with_one_stderr_line_naming_it_and_the_readers_reason(
+        run_cli, tmp_path):
+    setting = importlib.import_module("veri.setting")
+    broken = {
+        "no_equals": "[commands]\nfast 'make unit'\n",
+        "twice": "[commands]\nfast = 'make unit'\nfast = 'make test'\n",
+    }
+
+    for name, text in broken.items():
+        with pytest.raises(tomllib.TOMLDecodeError) as refused:
+            tomllib.loads(text)
+        root = tmp_path / name
+        root.mkdir()
+        (root / "veri.toml").write_text(text, encoding="utf-8")
+
+        code, out, err = run_cli(setting, ["commands.fast", str(root)])
+
+        assert (code, out) == (2, "")
+        assert len(err.splitlines()) == 1
+        assert "veri.toml" in err
+        assert str(refused.value) in err

@@ -19,6 +19,8 @@ def main(argv):
             value = tomllib.load(source).get(table, {}).get(key)
     except FileNotFoundError:
         return 3
+    except tomllib.TOMLDecodeError as exc:
+        return entry.refuse(f"veri.toml: {exc}")
     if value is None:
         return 3
     print(value)
