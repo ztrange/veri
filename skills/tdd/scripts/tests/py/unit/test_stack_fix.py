@@ -155,6 +155,9 @@ def test_pushes_the_fix_worktrees_head_to_the_stack_under_the_merge_lock_leased_
     names = [call[:2] for call in world.scripts]
     assert names.index(("merge-lock.sh", "take")) < names.index(("stack-red.sh",)) and names[-1] == (
         "merge-lock.sh", "release")
+    steps = [" ".join([argv[0].rsplit("/", 1)[-1], *(a for a in argv[1:] if a in ("take", "release", "push"))])
+             for argv in world.processes.argvs]
+    assert steps.index("merge-lock.sh take") < steps.index("git push") < steps.index("merge-lock.sh release")
 
 
 def test_a_red_sha_that_is_not_the_commit_stack_red_prints_is_exit_1_naming_the_commit_red_now_nothing_pushed(
