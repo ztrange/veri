@@ -5,6 +5,7 @@ import subprocess
 
 import pytest
 
+from repo_builder import commit_all, git, new_repo
 from stub_script import write_stub
 
 
@@ -77,6 +78,33 @@ def test_6123_changed_run_with_no_path_any_runner_owns_answers_as_no_result(tmp_
     assert ran.returncode == 2, ran.stdout
     last = ran.stdout.splitlines()[-1]
     assert "no result" in last and "no path had a runner" in last, ran.stdout
+
+
+@pytest.mark.process("git init, commit and worktree add run for real in a scratch repository, then quiet_prefix over its linked worktrees")
+def test_in_a_runs_worktree_the_quiet_command_is_the_one_the_two_files_give_at_the_recorded_branch_base_6840(tmp_path):
+    def files(prefix):
+        return {"veri.toml": "[commands]\nquiet = '%s-toml'\n" % prefix,
+                "CLAUDE.md": "veri: quiet test files: %s-claude\n" % prefix}
+
+    main = new_repo(tmp_path / "main")
+    neither = commit_all(main, "no quiet command", **{"CLAUDE.md": "# notes\n"})
+    line_only = commit_all(main, "a quiet line", **{"CLAUDE.md": files("base")["CLAUDE.md"]})
+    both = commit_all(main, "both quiet commands", **files("base"))
+    run_line = importlib.import_module("veri.run_line")
+    commands = ["%s-%s" % (prefix, source) for prefix in ("base", "branch", "uncommitted")
+                for source in ("toml", "claude")]
+    seen = {}
+    for number, base in (("7", both), ("8", line_only), ("9", neither)):
+        wt = main / ".tdd" / "wt" / number
+        git(main, "worktree", "add", "-q", "-b", "tdd/%s-x" % number, str(wt), base)
+        commit_all(wt, "the branch's own quiet commands", **files("branch"))
+        for name, text in files("uncommitted").items():
+            (wt / name).write_text(text)
+        (main / ".tdd" / ("issue-%s-branch-base" % number)).write_text(base + "\n")
+        prefix = run_line.quiet_prefix(str(wt))
+        seen[number] = prefix and [command for command in commands if command in prefix[2]]
+
+    assert seen == {"7": ["base-toml"], "8": ["base-claude"], "9": None}
 
 
 @pytest.mark.process("the changed command run by a real sh over a stub quiet test files command")
