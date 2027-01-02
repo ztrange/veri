@@ -1,20 +1,22 @@
 ### 📊 Metrics — issue 6768
 
-Wall time for the issue: 12628 s, summed over the run's launches, without the time between them.
-Seconds the machine was not running inside that span: 1 s, excluded from it.
-Steps done: 25 of 25 planned.
-GitHub calls: 388; largest kinds: GET repos/{owner}/{repo}/issues/{n} 68, GET repos/{owner}/{repo}/issues/{n}/comments?per_page={v}&page={v} 49, GET repos/{owner}/{repo}/pulls?state={v}&per_page={v}&head={v}&page={v} 48
+Wall time for the issue: 17383 s, summed over the run's launches, without the time between them.
+Seconds the machine was not running inside that span: 2 s, excluded from it.
+Steps done: 28 of 28 planned.
+GitHub calls: 516; largest kinds: GET repos/{owner}/{repo}/issues/{n} 80, GET repos/{owner}/{repo}/issues/{n}/comments?per_page={v}&page={v} 60, GET repos/{owner}/{repo}/pulls?state={v}&per_page={v}&head={v}&page={v} 58
 Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/6850.
 Lane: ready-for-agent
-Codebase health: commit=e5d4a22bdebf75c93298e1ad22823a5f0e9e2cd4 cores=4 unit_tests=15880 total_tests=19144 unit_seconds=97 functions=4239 functions_tested=4035 code_files=616 code_lines=61986 test_files=1421 test_lines=309861 code_files_over=5 test_files_over=4 build_bytes=20523788 dependencies=10 dependencies_direct=5 full_seconds=340 full_source=ci
-Rework: rejected=3.29 repairs=3.02 lost=0.00 conductor=3.25 total=19.19
+Codebase health: commit=598a131cf3515e25aec90ed383478b3be87ab0f9 cores=4 unit_tests=15886 total_tests=19157 unit_seconds=85 functions=4239 functions_tested=4035 code_files=617 code_lines=62003 test_files=1450 test_lines=310535 code_files_over=4 test_files_over=1 build_bytes=20572393 dependencies=10 dependencies_direct=5 full_seconds=430 full_source=run
+Rework: rejected=3.67 repairs=4.76 lost=0.00 conductor=4.98 total=24.60
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $6.53 over 141 turns, in 4 sessions, on opus (estimate).
+Conductor own spending: $9.13 over 195 turns, in 6 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
 Conductor context: first turn 20980 tokens, largest 134248 tokens
 Conductor context: first turn 20980 tokens, largest 134671 tokens
 Conductor context: first turn 20980 tokens, largest 138861 tokens
-Conductor context: first turn 20980 tokens, largest 87509 tokens
+Conductor context: first turn 20980 tokens, largest 104997 tokens
+Conductor context: first turn 20981 tokens, largest 138399 tokens
+Conductor context: first turn 20981 tokens, largest 73294 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
@@ -110,20 +112,55 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 | 87 | $0.04 | 134900 |
 | 88 | $0.06 | 137652 |
 | 89 | $0.05 | 138861 |
-| 90 | $0.13 | 20980 |
-| 91 | $0.02 | 22481 |
-| 92 | $0.11 | 35158 |
-| 93 | $0.08 | 44580 |
-| 94 | $0.10 | 55646 |
-| 95 | $0.04 | 58835 |
-| 96 | $0.05 | 63138 |
-| 97 | $0.10 | 74665 |
-| 98 | $0.04 | 77550 |
-| 99 | $0.06 | 83394 |
-| 100 | $0.02 | 84031 |
-| 101 | $0.04 | 86616 |
-| 102 | $0.02 | 87015 |
-| 103 | $0.02 | 87509 |
+| 90 | $0.14 | 20980 |
+| 91 | $0.03 | 22481 |
+| 92 | $0.12 | 35158 |
+| 93 | $0.09 | 44580 |
+| 94 | $0.11 | 55646 |
+| 95 | $0.05 | 58835 |
+| 96 | $0.06 | 63138 |
+| 97 | $0.11 | 74665 |
+| 98 | $0.05 | 77550 |
+| 99 | $0.08 | 83394 |
+| 100 | $0.03 | 84031 |
+| 101 | $0.05 | 86616 |
+| 102 | $0.03 | 87015 |
+| 103 | $0.03 | 87509 |
+| 104 | $0.09 | 94805 |
+| 105 | $0.04 | 96356 |
+| 106 | $0.04 | 97120 |
+| 107 | $0.07 | 102137 |
+| 108 | $0.05 | 104997 |
+| 109 | $0.14 | 20981 |
+| 110 | $0.04 | 23724 |
+| 111 | $0.10 | 33421 |
+| 112 | $0.10 | 44480 |
+| 113 | $0.04 | 46523 |
+| 114 | $0.05 | 50384 |
+| 115 | $0.03 | 51454 |
+| 116 | $0.06 | 55217 |
+| 117 | $0.19 | 76174 |
+| 118 | $0.22 | 100531 |
+| 119 | $0.05 | 103168 |
+| 120 | $0.11 | 112178 |
+| 121 | $0.06 | 115116 |
+| 122 | $0.05 | 118039 |
+| 123 | $0.05 | 119793 |
+| 124 | $0.11 | 128138 |
+| 125 | $0.04 | 128934 |
+| 126 | $0.04 | 129715 |
+| 127 | $0.07 | 133212 |
+| 128 | $0.07 | 137120 |
+| 129 | $0.05 | 138399 |
+| 130 | $0.00 | 20981 |
+| 131 | $0.03 | 23676 |
+| 132 | $0.05 | 29127 |
+| 133 | $0.10 | 41014 |
+| 134 | $0.02 | 42764 |
+| 135 | $0.03 | 45289 |
+| 136 | $0.13 | 59824 |
+| 137 | $0.03 | 62176 |
+| 138 | $0.10 | 73294 |
 
 #### Conductor comments, by family
 
@@ -148,22 +185,26 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 82 | 5.09 |
+| between | 111 | 6.97 |
 | plan | 4 | 0.62 |
-| untimed | 38 | 0.00 |
+| untimed | 57 | 0.00 |
 | verify-green | 1 | 0.03 |
 | refactor-loop | 5 | 0.32 |
 | structural | 6 | 0.29 |
 | develop-cover | 1 | 0.04 |
-| verify-branch | 4 | 0.15 |
+| verify-branch | 6 | 0.58 |
+| preflight | 1 | 0.11 |
+| verify-plan | 1 | 0.03 |
+| develop-green | 1 | 0.05 |
+| develop-refactor | 1 | 0.10 |
 
 #### Conductor by kind of turn (estimated)
 
 | kind | turns | output tokens | $ |
 | --- | ---: | ---: | ---: |
-| other | 99 | 54184 | 6.20 |
+| other | 134 | 77390 | 8.80 |
 | read | 4 | 2651 | 0.33 |
-| unseen | 38 | 0 | 0.00 |
+| unseen | 57 | 0 | 0.00 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-6, claude-sonnet-5-5, claude-sonnet-5-6.
 
@@ -171,23 +212,24 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| contradiction | 4 | 0 | 0 | 0 | 38 | 29 | 4 | 8 | 3949 | 2596 | 32925 | 0.12 |
+| contradiction | 6 | 0 | 0 | 0 | 53 | 40 | 6 | 12 | 5334 | 3894 | 50043 | 0.18 |
 | legacy | 1 | 0 | 0 | 0 | 17 | 11 | 4 | 8 | 1472 | 58672 | 30585 | 0.10 |
-| plan | 5 | 3 | 2 | 0 | 267 | 228 | 46 | 54 | 33771 | 1318478 | 351620 | 1.35 |
-| diff | 20 | 8 | 1 | 0 | 2227 | 439 | 138 | 238 | 62491 | 2355111 | 501328 | 2.52 |
-| red | 34 | 13 | 1 | 0 | 1646 | 618 | 247 | 398 | 94497 | 3865530 | 694320 | 3.18 |
-| green | 28 | 13 | 1 | 0 | 1709 | 416 | 163 | 292 | 61333 | 2664806 | 501157 | 2.23 |
-| refactor | 14 | 1 | 0 | 0 | 334 | 226 | 65 | 110 | 32835 | 998525 | 322267 | 1.23 |
+| plan | 7 | 5 | 2 | 0 | 311 | 257 | 59 | 72 | 38126 | 1739857 | 474515 | 1.74 |
+| diff | 23 | 9 | 1 | 0 | 2521 | 519 | 167 | 278 | 73187 | 2832841 | 608684 | 3.15 |
+| red | 38 | 15 | 1 | 0 | 1891 | 705 | 280 | 456 | 107999 | 4590639 | 792673 | 3.64 |
+| green | 32 | 15 | 1 | 0 | 1911 | 456 | 183 | 328 | 67322 | 2946132 | 558395 | 2.46 |
+| refactor | 16 | 1 | 0 | 0 | 364 | 253 | 71 | 122 | 36722 | 1102975 | 378844 | 1.42 |
 | pin | 6 | 6 | 0 | 0 | 115 | 67 | 20 | 40 | 9804 | 275374 | 91337 | 0.35 |
 | prose | 4 | 0 | 0 | 0 | 62 | 56 | 4 | 8 | 8877 | 16628 | 46915 | 0.21 |
 | skill-edit | 1 | 0 | 0 | 0 | 77 | 26 | 8 | 12 | 4053 | 160078 | 34636 | 0.14 |
 | trace-rows | 1 | 0 | 0 | 0 | 14 | 12 | 4 | 8 | 1677 | 54947 | 13900 | 0.06 |
 | test-quality | 1 | 0 | 0 | 0 | 22 | 20 | 6 | 6 | 2925 | 51980 | 27450 | 0.10 |
-| branch | 3 | 1 | 2 | 0 | 1933 | 148 | 32 | 46 | 22481 | 649153 | 226555 | 0.86 |
+| branch | 5 | 2 | 3 | 0 | 3392 | 253 | 53 | 78 | 38169 | 1130439 | 392268 | 1.48 |
 | predicate | 1 | 0 | 0 | 0 | 8 | 6 | 3 | 6 | 697 | 34792 | 9039 | 0.03 |
 | cover | 1 | 0 | 0 | 0 | 29 | 10 | 4 | 8 | 1567 | 52905 | 11534 | 0.05 |
 | structural | 1 | 0 | 0 | 0 | 25 | 11 | 5 | 10 | 1712 | 89497 | 17100 | 0.07 |
 | transform | 1 | 1 | 0 | 0 | 78 | 10 | 5 | 10 | 1464 | 70645 | 11115 | 0.05 |
+| rebase | 2 | 1 | 0 | 0 | 544 | 37 | 15 | 28 | 5784 | 241326 | 60652 | 0.23 |
 
 #### REJECT outcomes
 
@@ -197,15 +239,15 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | diff | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | red | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
 | green | 1 | 1 | 0 | 0 | 0 | 0 | 0 |
-| branch | 2 | 2 | 0 | 0 | 0 | 0 | 0 |
+| branch | 3 | 3 | 0 | 0 | 0 | 0 | 0 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| developer | claude-sonnet-5-6 | 57 | 0 | 0 | 0 | 2827 | 1014 | 369 | 646 | 151180 | 6307821 | 1228106 | 5.43 |
-| verifier | claude-sonnet-5-6 | 54 | 46 | 7 | 0 | 5041 | 1064 | 329 | 516 | 159139 | 5447888 | 1375568 | 5.58 |
-| developer | claude-opus-5-6 | 6 | 0 | 0 | 0 | 556 | 144 | 44 | 72 | 18407 | 784706 | 205633 | 1.18 |
+| developer | claude-sonnet-5-6 | 64 | 0 | 0 | 0 | 3193 | 1147 | 419 | 742 | 171449 | 7389270 | 1407284 | 6.19 |
+| verifier | claude-sonnet-5-6 | 64 | 55 | 8 | 0 | 7298 | 1277 | 393 | 614 | 191090 | 6726360 | 1781183 | 7.04 |
+| developer | claude-opus-5-6 | 8 | 0 | 0 | 0 | 751 | 203 | 67 | 102 | 26088 | 1157391 | 289624 | 1.71 |
 
 #### Revise-green, by model
 
@@ -234,6 +276,7 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | cover | 0 | 0.00 | 0 | 0.00 |
 | structural | 0 | 0.00 | 0 | 0.00 |
 | transform | 0 | 0.00 | 0 | 0.00 |
+| rebase | 0 | 0.00 | 0 | 0.00 |
 
 #### By step
 
@@ -261,7 +304,10 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 | delete the extra code of what verify-branch rejected: UNPINNED: FZ8: `--idle` prints a long idle source file that sits in a subdirectory (`ls-tree -r`); UNPINNED: FZ8: `--idle` counts a last line with no newline in a file's length, so such a file one line over the limit is printed; UNPINNED: FZ8: `--idle` does not print a long file with a non-ASCII name that the default branch changed within those days (`log -z`) ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 2⟧ | 3 | 1 | 0 | 0 | 0 | 0 | 65 | 22 | 34 | 8487 | 363812 | 104686 | 0.56 | unknown | 1/2 | unknown | unknown |  |  | full |
 | fix what verify-branch rejected: UNPINNED: FZ8: `--idle` prints a long idle source file that sits in a subdirectory (`ls-tree -r`) ⟦branch-repair⟧ ⟦criterion 2⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 56 | 27 | 48 | 8655 | 423185 | 91046 | 0.36 | unknown | unknown | 0/5 | nothing-left |  |  | full |
 | fix what verify-branch rejected: UNPINNED: FZ8: `--idle` counts a last line with no newline in a file's length, so such a file one line over the limit is printed ⟦branch-repair⟧ ⟦criterion 2⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 60 | 30 | 50 | 8840 | 440789 | 102558 | 0.39 | unknown | unknown | 0/5 | nothing-left |  |  | full |
-| fix what verify-branch rejected: UNPINNED: FZ8: `--idle` does not print a long file with a non-ASCII name that the default branch changed within those days (`log -z`) ⟦branch-repair⟧ ⟦criterion 2⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 64 | 26 | 48 | 9584 | 457474 | 107491 | 0.41 | unknown | unknown | 0/5 | nothing-left |  |  | full |
+| fix what verify-branch rejected: UNPINNED: FZ8: `--idle` does not print a long file with a non-ASCII name that the default branch changed within those days (`log -z`) ⟦branch-repair⟧ ⟦criterion 2⟧ | 7 | 3 | 0 | 0 | 0 | 0 | 101 | 41 | 76 | 15368 | 698800 | 168143 | 0.64 | unknown | unknown | 0/5 | nothing-left |  |  | full |
+| delete the extra code of what verify-branch rejected: UNPINNED: FZ8: `--idle` takes its list of files from the default branch, not from the checkout, so a long file that exists only on the checked-out branch is ignored and one removed there is still printed (`ls-tree … head`); UNPINNED: FZ8: `--idle` judges whether a shallow clone reaches back `<days>` days on the default branch's history, not the checked-out branch's (`rev-list --max-parents=0 … head`) ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 2⟧ | 3 | 1 | 0 | 0 | 0 | 0 | 80 | 29 | 40 | 10696 | 477730 | 107356 | 0.62 | 346 | 1/2 | unknown | unknown |  |  | full |
+| fix what verify-branch rejected: UNPINNED: FZ8: `--idle` takes its list of files from the default branch, not from the checkout, so a long file that exists only on the checked-out branch is ignored and one removed there is still printed (`ls-tree … head`) ⟦branch-repair⟧ ⟦criterion 2⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 73 | 28 | 52 | 11062 | 547861 | 106293 | 0.43 | 397 | unknown | 0/5 | nothing-left |  |  | full |
+| fix what verify-branch rejected: UNPINNED: FZ8: `--idle` judges whether a shallow clone reaches back `<days>` days on the default branch's history, not the checked-out branch's (`rev-list --max-parents=0 … head`) ⟦branch-repair⟧ ⟦criterion 2⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 81 | 31 | 54 | 12316 | 563024 | 105875 | 0.44 | 402 | unknown | 0/5 | nothing-left |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -281,6 +327,8 @@ The figure comparable across runs is turns, the same measurement on any model; d
 | fix what verify-branch rejected: UNPINNED: FZ8: `--idle` prints a long idle source file that sits in a subdirectory (`ls-tree -r`) ⟦branch-repair⟧ ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 17 | 0.09 |
 | fix what verify-branch rejected: UNPINNED: FZ8: `--idle` counts a last line with no newline in a file's length, so such a file one line over the limit is printed ⟦branch-repair⟧ ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 21 | 0.12 |
 | fix what verify-branch rejected: UNPINNED: FZ8: `--idle` does not print a long file with a non-ASCII name that the default branch changed within those days (`log -z`) ⟦branch-repair⟧ ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 15 | 0.09 |
+| fix what verify-branch rejected: UNPINNED: FZ8: `--idle` takes its list of files from the default branch, not from the checkout, so a long file that exists only on the checked-out branch is ignored and one removed there is still printed (`ls-tree … head`) ⟦branch-repair⟧ ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 16 | 0.10 |
+| fix what verify-branch rejected: UNPINNED: FZ8: `--idle` judges whether a shallow clone reaches back `<days>` days on the default branch's history, not the checked-out branch's (`rev-list --max-parents=0 … head`) ⟦branch-repair⟧ ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 14 | 0.10 |
 
 #### Structural pass
 
@@ -302,35 +350,40 @@ Stopped: nothing-structural
 | fix what verify-branch rejected: UNPINNED: FZ8: `--idle` prints a long idle source file that sits in a subdirectory (`ls-tree -r`) ⟦branch-repair⟧ ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
 | fix what verify-branch rejected: UNPINNED: FZ8: `--idle` counts a last line with no newline in a file's length, so such a file one line over the limit is printed ⟦branch-repair⟧ ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
 | fix what verify-branch rejected: UNPINNED: FZ8: `--idle` does not print a long file with a non-ASCII name that the default branch changed within those days (`log -z`) ⟦branch-repair⟧ ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
-| issue | 13 | ? | ? | nothing-left 12, nothing-structural 1 |
+| fix what verify-branch rejected: UNPINNED: FZ8: `--idle` takes its list of files from the default branch, not from the checkout, so a long file that exists only on the checked-out branch is ignored and one removed there is still printed (`ls-tree … head`) ⟦branch-repair⟧ ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
+| fix what verify-branch rejected: UNPINNED: FZ8: `--idle` judges whether a shallow clone reaches back `<days>` days on the default branch's history, not the checked-out branch's (`rev-list --max-parents=0 … head`) ⟦branch-repair⟧ ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
+| issue | 15 | ? | ? | nothing-left 14, nothing-structural 1 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s | run 71 s | run 72 s | run 73 s | run 74 s | run 75 s | run 76 s | run 77 s | run 78 s | run 79 s | run 80 s | run 81 s | run 82 s | run 83 s | run 84 s | run 85 s | run 86 s | run 87 s | run 88 s | run 89 s | run 90 s | run 91 s | run 92 s | run 93 s | run 94 s | run 95 s | run 96 s | run 97 s | run 98 s | run 99 s | run 100 s | run 101 s | run 102 s | run 103 s | run 104 s | run 105 s | run 106 s | run 107 s | run 108 s | run 109 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| fast | 51 | 48 | 49 | 51 | 0 | 49 | 52 | 0 | 50 | 50 | 49 | 52 | 0 | 50 | 54 | 0 | 53 | 55 | 56 | 53 | 54 | 59 | 54 | 51 | 52 | 0 | 50 | 51 | 0 | 51 | 54 | 0 | 51 | 55 | 0 | 59 | 53 | 58 | 0 | 60 | 53 | 54 | 60 | 0 | 54 | 51 | 55 | 54 | 55 | 54 | 53 | 51 | 55 | 0 | 56 | 53 | 55 | 55 | 55 | 56 | 0 | 54 | 54 | 0 | 56 | 63 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
-| changed | 5 | 5 | 8 | 7 | 3 | 3 | 27 | 27 | 0 | 3 | 3 | 6 | 7 | 0 | 3 | 3 | 4 | 3 | 7 | 6 | 7 | 6 | 7 | 7 | 0 | 8 | 8 | 3 | 4 | 31 | 4 | 3 | 9 | 31 | 6 | 8 | 31 | 3 | 3 | 6 | 7 | 0 | 3 | 3 | 6 | 6 | 0 | 3 | 3 | 6 | 7 | 0 | 5 | 4 | 7 | 7 | 0 | 4 | 4 | 4 | 7 | 8 | 7 | 0 | 4 | 4 | 31 | 3 | 4 | 4 | 9 | 7 | 0 | 29 | 30 | 4 | 36 | 7 | 6 | 9 | 31 | 4 | 4 | 8 | 6 | 0 | 15 | 10 | 8 | 7 | 8 | 4 | 9 | 19 | 4 | 4 | 7 | 6 | 0 | 4 | 4 | 7 | 7 | 0 | 5 | 4 | 6 | 7 | 7 |
-| target | 3 | 0 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 4 | 3 | 3 | 3 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s | run 24 s | run 25 s | run 26 s | run 27 s | run 28 s | run 29 s | run 30 s | run 31 s | run 32 s | run 33 s | run 34 s | run 35 s | run 36 s | run 37 s | run 38 s | run 39 s | run 40 s | run 41 s | run 42 s | run 43 s | run 44 s | run 45 s | run 46 s | run 47 s | run 48 s | run 49 s | run 50 s | run 51 s | run 52 s | run 53 s | run 54 s | run 55 s | run 56 s | run 57 s | run 58 s | run 59 s | run 60 s | run 61 s | run 62 s | run 63 s | run 64 s | run 65 s | run 66 s | run 67 s | run 68 s | run 69 s | run 70 s | run 71 s | run 72 s | run 73 s | run 74 s | run 75 s | run 76 s | run 77 s | run 78 s | run 79 s | run 80 s | run 81 s | run 82 s | run 83 s | run 84 s | run 85 s | run 86 s | run 87 s | run 88 s | run 89 s | run 90 s | run 91 s | run 92 s | run 93 s | run 94 s | run 95 s | run 96 s | run 97 s | run 98 s | run 99 s | run 100 s | run 101 s | run 102 s | run 103 s | run 104 s | run 105 s | run 106 s | run 107 s | run 108 s | run 109 s | run 110 s | run 111 s | run 112 s | run 113 s | run 114 s | run 115 s | run 116 s | run 117 s | run 118 s | run 119 s | run 120 s | run 121 s | run 122 s | run 123 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| fast | 51 | 48 | 49 | 51 | 0 | 49 | 52 | 0 | 50 | 50 | 49 | 52 | 0 | 50 | 54 | 0 | 53 | 55 | 56 | 53 | 54 | 59 | 54 | 51 | 52 | 0 | 50 | 51 | 0 | 51 | 54 | 0 | 51 | 55 | 0 | 59 | 53 | 58 | 0 | 60 | 53 | 54 | 60 | 0 | 54 | 51 | 55 | 54 | 55 | 54 | 53 | 51 | 55 | 0 | 56 | 53 | 55 | 55 | 55 | 56 | 0 | 54 | 54 | 0 | 56 | 63 | 0 | 57 | 57 | 57 | 61 | 61 | 0 | 56 | 58 | 0 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| changed | 5 | 5 | 8 | 7 | 3 | 3 | 27 | 27 | 0 | 3 | 3 | 6 | 7 | 0 | 3 | 3 | 4 | 3 | 7 | 6 | 7 | 6 | 7 | 7 | 0 | 8 | 8 | 3 | 4 | 31 | 4 | 3 | 9 | 31 | 6 | 8 | 31 | 3 | 3 | 6 | 7 | 0 | 3 | 3 | 6 | 6 | 0 | 3 | 3 | 6 | 7 | 0 | 5 | 4 | 7 | 7 | 0 | 4 | 4 | 4 | 7 | 8 | 7 | 0 | 4 | 4 | 31 | 3 | 4 | 4 | 9 | 7 | 0 | 29 | 30 | 4 | 36 | 7 | 6 | 9 | 31 | 4 | 4 | 8 | 6 | 0 | 15 | 10 | 8 | 7 | 8 | 4 | 9 | 19 | 4 | 4 | 7 | 6 | 0 | 4 | 4 | 7 | 7 | 0 | 5 | 4 | 6 | 7 | 7 | 4 | 3 | 12 | 17 | 4 | 4 | 8 | 7 | 0 | 5 | 5 | 8 | 8 | 0 |
+| target | 3 | 0 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 4 | 3 | 3 | 3 | 3 | 3 | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| all | 55 | 430 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 4 | 4 | 0 | 0 | 0 | 0 | 404 |
-| baseline | 4 | 4 | 0 | 0 | 0 | 0 | 285 |
+| preflight | 6 | 6 | 0 | 0 | 0 | 0 | 1075 |
+| baseline | 6 | 6 | 0 | 0 | 0 | 0 | 890 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 87 |
-| push | 47 | 47 | 0 | 0 | 0 | 0 | 79 |
+| push | 57 | 57 | 0 | 0 | 0 | 0 | 93 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 13 | 6 | 0 | 5 | 2 | 0 | 31 |
-| refactor-loop | 13 | 13 | 0 | 0 | 0 | 0 | 511 |
-| branch-checks | 4 | 4 | 0 | 0 | 0 | 0 | 227 |
+| rebase | 21 | 8 | 1 | 9 | 3 | 0 | 45 |
+| refactor-loop | 15 | 15 | 0 | 0 | 0 | 0 | 591 |
+| branch-checks | 6 | 6 | 0 | 0 | 0 | 0 | 330 |
 | structural | 1 | 1 | 0 | 0 | 0 | 0 | 199 |
+| ready | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
+| ci-wait | 1 | 1 | 0 | 0 | 0 | 0 | 371 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 885 | 1442 | 401991 | 20485091 | 3301129 | 19.19 (estimate) |
+| total | 1083 | 1750 | 486829 | 26228687 | 4220973 | 24.60 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -347,10 +400,10 @@ Green rejects by check: 3 1, unnamed 0
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| grader | claude-sonnet-5-5 | 8 | 79840 | 19224 | 16 |
-| developer | claude-sonnet-5-6 | 58 | 549637 | 376941 | 116 |
-| verifier | claude-sonnet-5-6 | 54 | 581027 | 366268 | 108 |
-| developer | claude-opus-5-6 | 5 | 73922 | 0 | 10 |
+| grader | claude-sonnet-5-5 | 10 | 96958 | 20522 | 20 |
+| developer | claude-sonnet-5-6 | 66 | 629857 | 423232 | 132 |
+| verifier | claude-sonnet-5-6 | 64 | 729102 | 432398 | 128 |
+| developer | claude-opus-5-6 | 6 | 87841 | 0 | 12 |
 | author | claude-sonnet-5-6 | 1 | 20346 | 5078 | 2 |
 
 Gradings: 2, PASS 1, REJECT 1, cost $0.16, efforts default
