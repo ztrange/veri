@@ -700,6 +700,17 @@ def test_5157_a_before_state_probe_whose_group_is_sent_sigterm_leaves_no_command
         probe.wait(timeout=10)
 
 
+def group_still_running(group, seconds):
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        try:
+            os.killpg(group, 0)
+            time.sleep(0.05)
+        except ProcessLookupError:
+            return False
+    return True
+
+
 SIGTERM_IN_THE_WINDOW = """
 import os, signal, subprocess, sys, time
 sys.path.insert(0, sys.argv[1])
@@ -748,14 +759,7 @@ def test_6790_a_sigterm_before_the_probe_waits_for_its_command_leaves_no_process
                  str(target), "alpha", "beta", "--", "sh", "-c", 'sleep 20 & echo $$ > "$1"; wait', "sh", str(started)],
                 cwd=tmp_path, stdout=subprocess.DEVNULL, stderr=err, timeout=15)
         group = int(started.read_text())
-        deadline = time.monotonic() + 5
-        running = True
-        while running and time.monotonic() < deadline:
-            try:
-                os.killpg(group, 0)
-                time.sleep(0.05)
-            except ProcessLookupError:
-                running = False
+        running = group_still_running(group, 5)
         assert (probe.returncode, running) == (128 + signal.SIGTERM, False), log.read_text()
     finally:
         if group is None and started.exists() and started.read_text().strip().isdigit():
@@ -821,14 +825,7 @@ def test_6790_a_sigterm_after_a_timeout_and_before_the_kill_leaves_no_process_of
         except subprocess.TimeoutExpired:
             pass
         group = int(started.read_text())
-        deadline = time.monotonic() + 2
-        running = True
-        while running and time.monotonic() < deadline:
-            try:
-                os.killpg(group, 0)
-                time.sleep(0.05)
-            except ProcessLookupError:
-                running = False
+        running = group_still_running(group, 2)
         assert (probe.poll(), running) == (128 + signal.SIGTERM, False), log.read_text()
     finally:
         if group is None and started.exists() and started.read_text().strip().isdigit():
