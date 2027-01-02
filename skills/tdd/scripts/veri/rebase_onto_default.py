@@ -18,6 +18,7 @@ import stack_branch
 from git import git
 
 USAGE = "usage: rebase-onto-default.sh [--graded-only] | --resolved <onto-sha>"
+IS_ANCESTOR = "--is-ancestor"
 refuse = functools.partial(entry.refuse, prefix="rebase-onto-default: ")
 
 
@@ -91,8 +92,8 @@ def branch_base(onto):
         recorded = recorded_base()
     except OSError:
         recorded = ""
-    if recorded and git("merge-base", "--is-ancestor", recorded, "HEAD", text=True,
-                        stderr=subprocess.DEVNULL).returncode == 0:
+    if recorded and git("merge-base", IS_ANCESTOR, recorded, "HEAD", text=True,
+                    stderr=subprocess.DEVNULL).returncode == 0:
         return recorded
     return output("merge-base", "HEAD", onto)
 
@@ -160,7 +161,7 @@ def resolved(args):
     onto = args[0]
     if not re.fullmatch(r"[0-9a-f]{7,40}", onto):
         return refuse(f"--resolved {onto} is not a hex commit name")
-    if git("merge-base", "--is-ancestor", onto, "HEAD", text=True).returncode != 0:
+    if git("merge-base", IS_ANCESTOR, onto, "HEAD", text=True).returncode != 0:
         return refuse(f"HEAD does not contain {onto}; nothing to re-record")
     # The replaced base, printed so a reset to the pre-rebase sha can put it back.
     try:
@@ -309,7 +310,7 @@ def rebase(argv):
     refused = reapply_set_aside(saved)
     if refused:
         return refused
-    if git("merge-base", "--is-ancestor", onto, "HEAD", text=True).returncode == 0:
+    if git("merge-base", IS_ANCESTOR, onto, "HEAD", text=True).returncode == 0:
         # Up to date still re-records: a rebase whose record write failed must not leave the old base behind.
         return record_branch_base(onto, 3)
     pre = output("rev-parse", "HEAD")
