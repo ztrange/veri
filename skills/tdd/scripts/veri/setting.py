@@ -1,5 +1,6 @@
 """setting.sh's entry point: the one reader of a project's veri.toml."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import json
 import os
 import sys
 import tomllib
@@ -25,7 +26,7 @@ def main(argv):
     value = section.get(key) if isinstance(section, dict) else None
     if value is None:
         return 3
-    print(value)
+    print(value if isinstance(value, str) else json.dumps(value))
     return 0
 
 

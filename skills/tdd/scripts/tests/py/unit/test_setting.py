@@ -129,3 +129,33 @@ def test_main_refuses_a_name_that_is_not_table_dot_key_or_a_third_argument_with_
 
     for argv in (["commands", root], ["commands.", root], [".fast", root], ["commands.fast", root, "extra"]):
         assert run_cli(setting, argv) == refused, argv
+
+
+def test_main_prints_a_value_that_is_not_a_string_as_json_on_one_line(run_cli, tmp_path):
+    setting = importlib.import_module("veri.setting")
+    (tmp_path / "veri.toml").write_text(
+        "[repo]\n"
+        "ci_on_pull_requests = false\n"
+        "\n"
+        "[file_length]\n"
+        "new = [\n"
+        "  300,\n"
+        "  500,\n"
+        "]\n"
+        "\n"
+        "[time_limits]\n"
+        "step = 1800\n"
+        "\n"
+        "[other]\n"
+        "mixed = ['src', true]\n",
+        encoding="utf-8",
+    )
+    printed = {
+        "repo.ci_on_pull_requests": "false\n",
+        "file_length.new": "[300, 500]\n",
+        "time_limits.step": "1800\n",
+        "other.mixed": '["src", true]\n',
+    }
+
+    for name, out in printed.items():
+        assert run_cli(setting, [name, str(tmp_path)]) == (0, out, ""), name

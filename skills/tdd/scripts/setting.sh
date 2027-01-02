@@ -1,5 +1,5 @@
 #!/bin/sh
-# setting.sh — print the string veri.toml at a repo root gives one setting: a shim over veri/setting.py.
+# setting.sh — print the value veri.toml at a repo root gives one setting: a shim over veri/setting.py.
 #
 # usage: setting.sh <table>.<key> [repo-root]
 #        (repo-root defaults to the current directory)
