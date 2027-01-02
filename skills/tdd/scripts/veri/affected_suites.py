@@ -179,7 +179,7 @@ def docstring_names(path, name):
     return re.search(r"(?<!\w)veri/%s\.py(?!\w)" % name, docstring) is not None
 
 
-def loads(path, name):
+def text_names(path, name):
     return re.search(rb"veri\.%s(?!\w)" % name.encode(), stem_walk.read(path)) is not None
 
 
@@ -190,7 +190,7 @@ def split_of(path, name, longer):
             return True
     except SyntaxError:
         return True
-    return loads(path, name) and not any(docstring_names(path, m) or loads(path, m) for m in fitting)
+    return text_names(path, name) and not any(docstring_names(path, m) or text_names(path, m) for m in fitting)
 
 
 def pytest_files_of(name):
