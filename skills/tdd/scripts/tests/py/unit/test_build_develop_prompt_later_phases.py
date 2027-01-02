@@ -265,9 +265,9 @@ def test_main_6326_renders_a_legacy_prompt_with_the_shared_rules_the_spec_the_wh
 def test_6326_cli_legacy_given_an_unreadable_ledger_exits_2_with_no_stdout(tmp_path, run_cli, build_develop_prompt):
     ledger = str(tmp_path / "absent-ledger.md")
 
-    code, out, _ = run_cli(build_develop_prompt, ["legacy", _spec(tmp_path), "make test", ledger])
+    code, out, err = run_cli(build_develop_prompt, ["legacy", _spec(tmp_path), "make test", ledger])
 
-    assert (code, out) == (2, "")
+    assert (code, out, ledger in err) == (2, "", True)
 
 
 def test_6326_cli_legacy_short_of_its_ledger_file_exits_2_saying_legacy_needs_4_arguments_got_3(
