@@ -172,6 +172,20 @@ def test_6802_in_a_cloud_session_its_own_remote_session_id_wins_over_an_inherite
     assert (code, lines) == (0, ["session: cse_6802own"])
 
 
+def test_6802_naming_a_new_session_redacts_the_local_paths_the_edited_comment_body_held(
+        tmp_path, monkeypatch, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE_SESSION_ID", "cse_6802resumed")
+    held = "\n".join([HEADING, "", "session: cse_6802dead", "Worktree: %s/notes.txt" % tmp_path,
+                      "Resume: /home/someone-else/veri/run-conductor.sh 7", ""])
+    issue = FakeIssue(fake_processes, comments=[held])
+
+    _module().name_session("7")
+
+    assert issue.bodies()[0].split("\n") == [HEADING, "", "session: cse_6802resumed", "Worktree: <repo>/notes.txt",
+                                             "Resume: <path>/run-conductor.sh 7", ""]
+
+
 def test_veri_machine_name_is_a_tunable_parsed_as_text_with_an_empty_default():
     tunables = importlib.import_module("veri.tunables")
     entry = tunables.TUNABLES.get("VERI_MACHINE_NAME")
