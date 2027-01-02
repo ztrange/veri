@@ -17,6 +17,7 @@ PROVEN = "proven"
 OWED = "owed"
 UNPROVEN = "unproven"
 COVERED = "covered"
+UNBUILT = "unbuilt"
 
 
 class Pair(NamedTuple):
@@ -79,7 +80,10 @@ def failed_nodes(suite, target):
 def node_fails(node):
     path, _, case = node.partition("::")
     if path.endswith("_test.go"):
-        return captured(["go", "test", "-run", f"^{case}$", "."], cwd=os.path.dirname(path) or ".").returncode != 0
+        run = captured(["go", "test", "-run", f"^{case}$", "."], cwd=os.path.dirname(path) or ".")
+        if "[build failed]" in run.stdout or "[setup failed]" in run.stdout:
+            return UNBUILT
+        return run.returncode != 0
     return pytest(node).returncode != 0
 
 
@@ -156,6 +160,9 @@ def check(pair):
         if failed_cases(pair.suite)[2] != 1:
             raise died
         return OWED
+    if caught == UNBUILT:
+        print(f"the package does not build under the patch: {pair.kept}", file=sys.stderr)
+        return UNPROVEN
     if named(pair.old, failed) and (passed > 0 or total == 1 or pair.fate == COVERED):
         if caught:
             return PROVEN

@@ -150,3 +150,33 @@ def test_6903_a_covered_row_of_a_go_test_file_at_the_repository_root_is_proven_b
     assert refused == []
     assert (code, out, err) == (0, f"{old}\t{kept}\tsum.patch\tproven\n", "")
     assert ran == {(old_run, False), (kept_run, False), (old_run, True), (kept_run, True)}
+
+
+def test_6903_a_covered_row_of_a_go_test_file_whose_patch_stops_the_package_building_is_unproven_saying_so_and_exits_1(tmp_path, monkeypatch, run_cli):
+    mutation_parity = importlib.import_module("veri.mutation_parity")
+    markers = {"built": "[build failed]", "setup": "[setup failed]"}
+    for directory in markers:
+        (tmp_path / directory).mkdir()
+        (tmp_path / directory / "sum_test.go").write_text("package p\n")
+    patched = []
+
+    def fake_run(command, **kwargs):
+        if command[:2] == ["git", "apply"]:
+            patched[:] = [] if "-R" in command else [True]
+            return SimpleNamespace(stdout="", stderr="", returncode=0)
+        if not patched:
+            return SimpleNamespace(stdout="ok  \texample.com/p\t0.002s\n", stderr="", returncode=0)
+        marker = markers[os.path.basename(os.path.realpath(kwargs["cwd"]))]
+        return SimpleNamespace(stdout=f"FAIL\texample.com/p {marker}\nFAIL\n",
+                               stderr="# example.com/p\n./sum.go:3:9: undefined: x\n", returncode=1)
+
+    monkeypatch.setattr(mutation_parity, "subprocess", SimpleNamespace(run=fake_run, DEVNULL=-3))
+    rows = [(f"{d}/sum_test.go", f"{d}/sum_test.go::TestSum", f"{d}/sum_test.go::TestSumOfTwo", f"{d}.patch")
+            for d in markers]
+    table = tmp_path / "pairs.tsv"
+    table.write_text("".join(f"{suite}\t{old}\tcovered\t{kept}\t{patch}\n" for suite, old, kept, patch in rows))
+
+    code, out, err = run_cli(mutation_parity, [str(table)], cwd=tmp_path)
+
+    assert (code, out) == (1, "".join(f"{old}\t{kept}\t{patch}\tunproven\n" for _, old, kept, patch in rows))
+    assert err.count("does not build under the patch") == len(rows)
