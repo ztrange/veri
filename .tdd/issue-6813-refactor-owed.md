@@ -22,3 +22,4 @@ applied | 1af6b9baf1a93807f2293f50c9551fdcbadf293a | Long Parameter List: Introd
 taken | Long Parameter List: Introduce Parameter Object — `_changed_line` in `tests_frozen_check_earlier.py` takes 5 parameters (`step, frozen, owner, nows, unheld`)
 applied | 89e84466db965365b8fbe5b1ec1ef405812a9260 | Long Parameter List: Introduce Parameter Object — `_changed_line` in `tests_frozen_check_earlier.py` takes 5 parameters (`step, frozen, owner, nows, unheld`)	refactor: Introduce Parameter Object, _ChangedCase for _changed_line (#6813)
 taken | Flag Argument: Remove Flag Argument — the boolean `unheld` of `_changed_line` decides whether the case can be left to verify-green
+applied | 8ba56e88dfa7202b07651b5e486fe74133493513 | Flag Argument: Remove Flag Argument — the boolean `unheld` of `_changed_line` decides whether the case can be left to verify-green	refactor: Remove Flag Argument, split _changed_line from _line_unless_left (#6813)
