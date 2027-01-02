@@ -213,7 +213,7 @@ def finish(n, wt, settled):
              "model_revise_green=" + models[1], "model_verify_green=" + models[2], "timeout=" + timeout.strip(),
              "run=" + CARRIED["run"], *carried_lines()]
     text = "\n".join(lines) + "\n"
-    with open(run_dir.issue_file(wt, n, "-preflight"), "w") as f:
+    with open(run_dir.issue_file(wt, n, run_dir.PREFLIGHT_SUFFIX), "w") as f:
         f.write(text)
     sys.stdout.write(text)
     return 0

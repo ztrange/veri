@@ -29,6 +29,7 @@ class NoMainTree(Exception):
 _RAISE = object()
 REBASE_LEASE = "rebase-lease"
 SPEC_SUFFIX = "-spec.md"
+PREFLIGHT_SUFFIX = "-preflight"
 STATE_DIR = ".tdd"
 DOT_GIT = ".git"
 

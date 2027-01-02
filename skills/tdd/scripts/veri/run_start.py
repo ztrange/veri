@@ -23,8 +23,8 @@ CALLS = ("leaf-timeout.sh", "capture-spec.sh", "ensure-run-state-ignored.sh", "p
 def preflight_file(n):
     """The settled file preflight.sh wrote for issue <n>: in its worktree under the main tree this is called from, or
     in this directory's .tdd/ when called from the worktree."""
-    under_main = run_dir.issue_file(run_dir.worktree("", n), n, "-preflight")
-    return under_main if os.path.exists(under_main) else run_dir.issue_file(".", n, "-preflight")
+    under_main = run_dir.issue_file(run_dir.worktree("", n), n, run_dir.PREFLIGHT_SUFFIX)
+    return under_main if os.path.exists(under_main) else run_dir.issue_file(".", n, run_dir.PREFLIGHT_SUFFIX)
 
 
 def mark_cause(wt, n, spec):
