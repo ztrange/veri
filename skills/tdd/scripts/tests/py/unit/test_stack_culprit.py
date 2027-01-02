@@ -237,9 +237,12 @@ def test_at_the_first_red_issue_end_prints_the_red_sha_its_issue_that_commit_the
 def test_the_first_fail_line_carries_no_local_path_of_the_worktree_or_the_home_directory(
         run_cli, culprit, stacked, tmp_path):
     home = __import__("os").path.expanduser("~")
-    path = "%s/.tdd/stack-culprit-%d" % (tmp_path, __import__("os").getpid())
-    stacked(["feat: a (#1)"], alone=(2, "collected 1\nFAILED %s - %s/g and %s/f missing\n" % (
-            X, path, home)))
+
+    def alone():
+        yield 2
+        yield "collected 1\nFAILED %s - %s/g and %s/f missing\n" % (X, world.steps[0][1], home)
+
+    world = stacked(["feat: a (#1)"], alone=alone())
 
     _, out, _ = run_cli(culprit, [sha(1)])
 
