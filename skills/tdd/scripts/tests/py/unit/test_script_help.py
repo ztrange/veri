@@ -1,5 +1,6 @@
 """In-process cases for veri/script_help.py, the module script-help.sh is a shim over."""
 import importlib
+import os
 import pathlib
 import re
 
@@ -255,15 +256,6 @@ def test_main_without_full_prints_each_kept_sentence_on_its_own_line_6809(
     assert cut == ["`$S/many.sh` reads.", *many[26:]]
 
 
-def _sentences(entry):
-    masked = re.sub(r"`[^`]*`", lambda span: "`" * len(span[0]), entry)
-    gaps = [gap.span() for gap in re.finditer(r"(?:(?<=\.)|(?<=\.\*)|(?<=\.\*\*))\s+", masked)
-            if not masked[gap.end():gap.end() + 1].islower()]
-    starts = [0, *(end for _, end in gaps)]
-    ends = [*(start for start, _ in gaps), len(entry)]
-    return [" ".join(entry[start:end].split()) for start, end in zip(starts, ends, strict=True)]
-
-
 def _is_exit_codes_line(line):
     head = "  Exit codes: "
     parts = [re.fullmatch(r"([0-3]) \S.*", part) for part in line.removeprefix(head).split("; ")]
@@ -292,7 +284,15 @@ def test_main_without_full_prints_the_last_sentence_of_each_own_exit_code_of_eve
             end = next((i for i in range(start + 1, len(lines)) if lines[i][:1] != " "), len(lines))
             name = line.removeprefix("- `$S/").split()[0].split("`")[0]
             entries.setdefault(name, "".join(lines[start:end]).rstrip("\n"))
-    named = {"run-step.sh", "red-half.sh", "green-half.sh", "preflight.sh", "verify.sh", "revise.sh"}
+    first_sentence_ends = {
+        "run-step.sh": "own scripts directory, in the worktree `.tdd/issue-<n>-preflight` names.",
+        "red-half.sh": "`next-unchecked.sh` would print, in the worktree `.tdd/issue-<n>-preflight` names.",
+        "green-half.sh": "one `record-refreshed` event per rewritten key.",
+        "preflight.sh": "passes the ledger to `requirements-preflight.sh`.",
+        "verify.sh": "parse the verdict.",
+        "revise.sh": "k taken from the open step's `revise` events for the phase.",
+    }
+    named = set(first_sentence_ends)
 
     failures = {}
     for name, entry in entries.items():
@@ -303,10 +303,19 @@ def test_main_without_full_prints_the_last_sentence_of_each_own_exit_code_of_eve
         if not _is_exit_codes_line(own):
             failures[name] = (code, [f"no exit codes line, but {own!r}"])
             continue
-        wanted = [("first sentence", _sentences(entry)[0]), ("exit codes line", " ".join(own.split()))]
-        wrong = list(_not_printed_in_order(" ".join(out.split()), wanted))
+        verbatim = os.path.commonprefix([out, entry])
+        call = re.match(r"- `[^`]*`", entry)[0]
+        wrong = [] if "." in verbatim[len(call):] else ["first sentence"]
+        first = verbatim.rstrip()
+        if name in named:
+            ending = first_sentence_ends[name]
+            first = entry[:entry.find(ending) + len(ending)]
+            if ending not in entry or not out.startswith(first + "\n"):
+                wrong.append("first sentence on its own")
+        wanted = [("exit codes line", " ".join(own.split()))]
+        wrong += _not_printed_in_order(" ".join(out.split()), wanted)
         closing = out.rstrip("\n").rpartition("\n")[2]
-        alone = "\n".join([*(sentence for _, sentence in wanted), closing]) + "\n"
+        alone = "\n".join([first, *(sentence for _, sentence in wanted), closing]) + "\n"
         if len(out) > 3000 and (name in named or len(alone) <= 3000):
             wrong.append(f"{len(out)} characters")
         if code != 0 or wrong:
