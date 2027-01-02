@@ -56,29 +56,64 @@ REPO = os.path.realpath(os.path.join(os.path.dirname(__file__), "..", "..", ".."
 TINY = "def test_red():\n    assert 0\n\n\ndef test_green():\n    pass\n"
 
 
-@pytest.mark.process("veri's own `veri: one test file:` command (make test TESTS=\"$1\") run for real on a tiny test file, in a directory holding veri's Makefile and CLAUDE.md and a link to its skills")
-@pytest.mark.timeout(300)
-def test_on_veris_own_one_test_file_command_a_failing_case_is_red_a_passing_one_not_and_a_missing_id_absent(
-        tmp_path, monkeypatch):
-    import importlib
-    culprit = importlib.import_module("veri.stack_culprit")
+def tiny_clone(tmp_path):
+    """A clone whose stack holds one commit on trunk, which adds t/test_tiny.py; trunk holds veri's own Makefile and
+    CLAUDE.md (a stack branch line added) and links to the scripts `make test` runs. No prompts are among them: its
+    prose check counts only tracked files, and would fail every run on prompts reached through a link. The clone and
+    that commit's sha."""
+    origin, work = tmp_path / "origin.git", tmp_path / "work"
+    new_bare_repo(origin, "trunk")
+    new_repo(work, "trunk")
     for name in ("Makefile", "CLAUDE.md"):
-        (tmp_path / name).write_text(open(os.path.join(REPO, name), encoding="utf-8").read())
-    (tmp_path / "skills").symlink_to(os.path.join(REPO, "skills"))
-    (tmp_path / "t").mkdir()
-    (tmp_path / "t" / "test_tiny.py").write_text(TINY)
-    command = culprit._one_file_command(str(tmp_path))
-    monkeypatch.setenv("VERI_TIMEOUT", "600")
-    monkeypatch.setenv("VERI_PYTEST_WORKERS", "1")
+        with open(os.path.join(REPO, name), encoding="utf-8") as own:
+            (work / name).write_text(own.read() + ("\nveri: stack branch: stack\n" if name == "CLAUDE.md" else ""))
+    scripts = work / "skills" / "tdd" / "scripts"
+    scripts.mkdir(parents=True)
+    for name in ("lib", "prose-owed.sh", "tests", "veri"):
+        (scripts / name).symlink_to(os.path.join(REPO, "skills", "tdd", "scripts", name))
+    (work / ".gitignore").write_text(".tdd/\n")
+    git(work, "add", "-A")
+    git(work, "commit", "-q", "-m", "docs: name the stack (#10)")
+    git(work, "remote", "add", "origin", str(origin))
+    git(work, "push", "-q", "origin", "trunk")
+    git(work, "checkout", "-q", "-b", "stack")
+    (work / "t").mkdir()
+    (work / "t" / "test_tiny.py").write_text(TINY)
+    git(work, "add", "-A")
+    git(work, "commit", "-q", "-m", "feat: tiny (#11)")
+    git(work, "push", "-q", "origin", "stack")
+    return work, git(work, "rev-parse", "HEAD")
+
+
+@pytest.mark.process("veri's own `veri: one test file:` command (make test TESTS=\"$1\") run for real on a tiny test file by stack-culprit.sh, in a clone of a local bare origin holding veri's Makefile and CLAUDE.md and links to its scripts, with a stub gh on PATH")
+@pytest.mark.timeout(300)
+def test_on_veris_own_one_test_file_command_a_failing_case_is_red_a_passing_one_not_and_a_missing_id_absent(tmp_path):
+    work, red = tiny_clone(tmp_path)
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    write_stub(str(bin_dir / "gh"), GH)
+    (bin_dir / "runs").write_text(json.dumps({"total_count": 1, "workflow_runs": [
+        {"head_sha": red, "html_url": "https://github.com/o/r/actions/runs/42", "status": "completed",
+         "conclusion": "failure", "created_at": "2026-11-16T10:00:00Z", "repository": {"full_name": "o/r"},
+         "head_repository": {"full_name": "o/r"}, "run_attempt": 1, "workflow_id": 7}]}))
+    env = {**os.environ, "PATH": "%s:%s" % (bin_dir, os.environ["PATH"]), "VERI_TIMEOUT": "600",
+           "VERI_PYTEST_WORKERS": "1"}
 
     said = {}
     for name in ("test_red", "test_green", "test_nope"):
         case = "t/test_tiny.py::" + name
-        code, output = culprit._run_alone(str(tmp_path), command, case)
-        said[name] = (code, culprit.verdict(code, output, case))
+        (bin_dir / "log").write_text("tests\tRun\t\ufeff2026-11-16T10:00:00.1Z FAILED %s - red\n" % case)
+        said[name] = subprocess.run([SHIM, red], cwd=str(work), env=env, capture_output=True, text=True,
+                                    stdin=subprocess.DEVNULL, timeout=200)
 
-    assert (command, said) == ('make test TESTS="$1"', {"test_red": (2, True), "test_green": (0, False),
-                                                        "test_nope": (2, culprit.ABSENT)}), said
+    failing, passing, missing = said["test_red"], said["test_green"], said["test_nope"]
+    assert (failing.returncode, [line.split("\t")[0] for line in failing.stdout.splitlines()]) == (0, [
+        "red: " + red, "issue: 11", "commit: " + red, "before: origin/trunk", "case: t/test_tiny.py::test_red"
+    ]), failing.stderr
+    assert (passing.returncode, passing.stdout,
+            "turns a case red; cases run: t/test_tiny.py::test_green" in passing.stderr) == (3, "", True), passing.stderr
+    assert (missing.returncode, missing.stdout,
+            "t/test_tiny.py::test_nope is absent at %s itself" % red in missing.stderr) == (2, "", True), missing.stderr
 
 
 @pytest.mark.process("stack-culprit.sh run as its /bin/sh shim in a clone of a local bare origin holding a stack, with a stub gh on PATH, adding and removing a real worktree")
