@@ -172,8 +172,8 @@ def verify(step_at, settled, values):
     run-verdict.sh arguments (RRT10). The leaf launched; None with `red` switched off, the skip marked as Red's
     *Switched off* marks it (RRT7, ADR-0033)."""
     wt, n, step = step_at
-    STAGE.at(fused.checked, fused.script("tests-frozen.sh"), "check-earlier", LEDGER % n, "--step", step,
-             *[arg for case in values["cases"] for arg in ("--except", case)], cwd=wt)
+    fused.checked("verifx", fused.script("tests-frozen.sh"), "check-earlier", LEDGER % n, "--step", step,
+                  *[arg for case in values["cases"] for arg in ("--except", case)], cwd=wt)
     if fused_step.verify_switched_off(wt, n, "red"):
         STAGE.at(fused_step.skip_verdict, fused_step.StepRun(n, wt, step, values), "red")
         return None
