@@ -378,3 +378,36 @@ def test_6903_a_covered_row_of_a_go_test_file_whose_package_does_not_build_on_th
 
     assert (code, out, err) == (1, "".join(f"{old}\t{kept}\t{patch}\tunproven\n" for _, old, kept, patch in rows),
                                 "".join(want_err))
+
+
+def test_6903_each_go_test_run_of_a_covered_row_gets_the_environment_without_the_runs_veri_and_claude_variables(tmp_path, monkeypatch, run_cli):
+    mutation_parity = importlib.import_module("veri.mutation_parity")
+    old = "old/sum_test.go::TestSum"
+    kept = "kept/sum_test.go::TestSumOfTwo"
+    for role in ("old", "kept"):
+        (tmp_path / role).mkdir()
+        (tmp_path / role / "sum_test.go").write_text("package p\n")
+    patched = []
+    seen = []
+
+    def fake_run(command, **kwargs):
+        if command[:2] == ["git", "apply"]:
+            patched[:] = [] if "-R" in command else [True]
+            return SimpleNamespace(stdout="", stderr="", returncode=0)
+        env = os.environ if kwargs.get("env") is None else kwargs["env"]
+        seen.append((os.path.basename(os.path.realpath(kwargs["cwd"])), bool(patched),
+                     {name: value for name, value in env.items() if name.startswith(("VERI_", "CLAUDE_"))},
+                     env.get("GOFLAGS"), env.get("PATH") == os.environ["PATH"]))
+        return SimpleNamespace(stdout="FAIL\n" if patched else "ok\n", stderr="", returncode=1 if patched else 0)
+
+    monkeypatch.setattr(mutation_parity, "subprocess", SimpleNamespace(run=fake_run, DEVNULL=-3))
+    table = tmp_path / "pairs.tsv"
+    table.write_text(f"old/sum_test.go\t{old}\tcovered\t{kept}\tsum.patch\n")
+
+    code, out, err = run_cli(mutation_parity, [str(table)], cwd=tmp_path,
+                             env={"VERI_VENV": "/exp-venv", "VERI_ISSUE": "6903", "CLAUDE_CODE_ENTRYPOINT": "cli",
+                                  "GOFLAGS": "-mod=mod"})
+
+    assert (code, out, err) == (0, f"{old}\t{kept}\tsum.patch\tproven\n", "")
+    assert {run[:2] for run in seen} == {("old", False), ("kept", False), ("old", True), ("kept", True)}
+    assert [run[2:] for run in seen] == [({"VERI_VENV": "/exp-venv"}, "-mod=mod", True)] * len(seen)

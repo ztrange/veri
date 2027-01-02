@@ -55,8 +55,8 @@ def failed_cases(suite):
     return failed, int(count.group(1)), int(count.group(1)) + int(count.group(2))
 
 
-def captured(command):
-    return subprocess.run(command, capture_output=True, text=True, stdin=subprocess.DEVNULL,
+def captured(command, cwd=None):
+    return subprocess.run(command, cwd=cwd, capture_output=True, text=True, stdin=subprocess.DEVNULL,
                           env=no_bytecode_env())
 
 
@@ -80,8 +80,7 @@ def failed_nodes(suite, target):
 def node_fails(node):
     path, _, case = node.partition("::")
     if path.endswith("_test.go"):
-        run = subprocess.run(["go", "test", "-run", f"^{case}$", "."], cwd=os.path.dirname(path) or ".",
-                             capture_output=True, text=True)
+        run = captured(["go", "test", "-run", f"^{case}$", "."], cwd=os.path.dirname(path) or ".")
         if "[build failed]" in run.stdout or "[setup failed]" in run.stdout:
             return UNBUILT
         return run.returncode != 0
