@@ -25,7 +25,15 @@ FILES_RUNNING_GIT_INIT = (
     "test_queued_merge_process.py",
     "test_run_conductor_process.py",
     "test_skill_leaf_env.py",
+    "test_supervise_killed_retry_process.py",
+    "test_supervise_lock_wait_process.py",
     "test_supervise_process.py",
+    "test_supervise_real_kill_process.py",
+    "test_supervise_records_dropped_process.py",
+    "test_supervise_restore_process.py",
+    "test_supervise_retry_prompt_process.py",
+    "test_supervise_tool_idle_process.py",
+    "test_supervise_verdict_retry_tree_process.py",
 )
 
 EXEMPT = ("repo_builder.py",)
