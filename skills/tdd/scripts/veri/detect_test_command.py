@@ -89,11 +89,8 @@ def selects_subset(command, root):
 
 # The tiers a repo only declares, in veri.toml or its CLAUDE.md: never inferred, never from the issue.
 DECLARED_ONLY = (ONE_FILE_TIER, "lint", BRANCH_CHECKS_TIER)
-# The tiers whose CLAUDE.md marker ends in a bare colon, `veri: <tier>: <command>`, not ` tests:`.
-COLON_MARKED = DECLARED_ONLY + (QUIET_TIER,)
 # The tiers an issue's `Test command:` never answers.
 NEVER_FROM_ISSUE = ("fast", QUIET_TIER) + DECLARED_ONLY
-TOML_KEYS = {ONE_FILE_TIER: "one_file", QUIET_TIER: "quiet", BRANCH_CHECKS_TIER: "branch_checks"}
 
 
 def at(root, name):
@@ -183,7 +180,8 @@ def claude_md_of(root):
 
 
 def declared_command(tier, root, claude_md=None, veri_toml=None):
-    declared = toml_command(root, TOML_KEYS.get(tier, tier), veri_toml)
+    toml_keys = {ONE_FILE_TIER: "one_file", QUIET_TIER: "quiet", BRANCH_CHECKS_TIER: "branch_checks"}
+    declared = toml_command(root, toml_keys.get(tier, tier), veri_toml)
     if declared is not None:
         return os.fsencode(declared)
     if not tier:
@@ -192,7 +190,9 @@ def declared_command(tier, root, claude_md=None, veri_toml=None):
         claude_md = claude_md_of(root)
     if claude_md is None:
         return None
-    suffix = b":" if tier in COLON_MARKED else b" tests:"
+    # The tiers whose CLAUDE.md marker ends in a bare colon, `veri: <tier>: <command>`, not ` tests:`.
+    colon_marked = DECLARED_ONLY + (QUIET_TIER,)
+    suffix = b":" if tier in colon_marked else b" tests:"
     return declared_in_text(claude_md, b"veri: " + os.fsencode(tier) + suffix)
 
 
@@ -240,10 +240,6 @@ def option(args, flag):
 
 USAGE = ('usage: detect-test-command.sh [--tier fast|all|"one test file"|"quiet test files"|lint|"branch checks"]'
          ' [--issue <body-file>] [--at <commit>] [repo-root]')
-# Every file decide() reads at a root, besides the tests/ directory's test_*.py files.
-READ_AT = (setting.FILE, CLAUDE_MD, PACKAGE_JSON, "pnpm-lock.yaml", "yarn.lock", "Makefile", "pytest.ini",
-           "pyproject.toml", "setup.cfg", "go.mod", "Cargo.toml")
-
 
 class Unresolved(Exception):
     """<commit> names no commit git resolves in <root>."""
@@ -259,9 +255,12 @@ def at_commit(tier, issue, root, commit):
 
     if not names_commit(root, commit):
         raise Unresolved(commit)
+    # Every file decide() reads at a root, besides the tests/ directory's test_*.py files.
+    read_at = (setting.FILE, CLAUDE_MD, PACKAGE_JSON, "pnpm-lock.yaml", "yarn.lock", "Makefile", "pytest.ini",
+               "pyproject.toml", "setup.cfg", "go.mod", "Cargo.toml")
     with tempfile.TemporaryDirectory() as snapshot:
         os.mkdir(os.path.join(snapshot, "tests"))
-        listed = git.git("ls-tree", "-z", commit, "--", *READ_AT, "tests/", cwd=root, capture_output=True).stdout
+        listed = git.git("ls-tree", "-z", commit, "--", *read_at, "tests/", cwd=root, capture_output=True).stdout
         for entry in filter(None, listed.split(b"\0")):
             meta, path = entry.split(b"\t", 1)
             _, kind, _ = meta.split()
