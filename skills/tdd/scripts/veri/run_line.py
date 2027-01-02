@@ -79,8 +79,7 @@ def quiet_prefix(root=".", claude_md=None):
         if own_tree(root):
             return None
         claude_md = detect_test_command.claude_md_of(root) or b""
-    given = detect_test_command.BaseFiles(claude_md)
-    command = detect_test_command.resolved(detect_test_command.QUIET_TIER, None, root, given)
+    command = detect_test_command.resolved(detect_test_command.QUIET_TIER, None, root, claude_md)
     if command is None:
         return None
     loop = ('while :; do o=$(exec 2>&1; %s "$@"); r=$?; printf "%%s\\n" "$o"; [ $r = 2 ] || break; n=$#; '
@@ -122,19 +121,17 @@ def base_claude_md(root=".", branch_base=""):
 
 
 def full_line(root=".", branch_base=""):
-    given = detect_test_command.BaseFiles(base_claude_md(root, branch_base))
-    return detect_test_command.resolved("all", None, root, given) or UNDECLARED
+    return detect_test_command.resolved("all", None, root, base_claude_md(root, branch_base)) or UNDECLARED
 
 
 def run_lines(root=".", branch_base=""):
     claude_md, own, veri_toml = _at_base(branch_base, root)
     if own:
         return OWN
-    given = detect_test_command.BaseFiles(claude_md)
-    one = detect_test_command.resolved("one test file", None, root, given._replace(veri_toml=veri_toml))
+    one = detect_test_command.resolved("one test file", None, root, claude_md, veri_toml)
     if one is None:
-        changed = single = (detect_test_command.resolved("fast", None, root, given)
-                            or detect_test_command.resolved("all", None, root, given) or UNDECLARED)
+        changed = single = (detect_test_command.resolved("fast", None, root, claude_md)
+                            or detect_test_command.resolved("all", None, root, claude_md) or UNDECLARED)
     else:
         command = os.fsdecode(one)
         loop = ('for f; do set -- "$f"; o=$(exec 2>&1; %s); r=$?; printf "%%s\\n" "$o"; '
