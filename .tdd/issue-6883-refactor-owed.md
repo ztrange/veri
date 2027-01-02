@@ -17,3 +17,4 @@
 - test-only | Magic Literal: Replace Magic Literal — `'importlib.import_module("veri.%s")\n'` is written out in three of the `_6883` cases in `test_affected_suites.py`; name it once.
 taken | Large Module: Extract Class — move the test-file selection for a module (`docstring_names`, `loads`, `split_of`, `pytest_files_of` and what they need) out of `skills/tdd/scripts/veri/affected_suites.py` (405 lines) into its own module
 not-done | transform-rejected | Large Module: Extract Class — move the test-file selection for a module (`docstring_names`, `loads`, `split_of`, `pytest_files_of` and what they need) out of `skills/tdd/scripts/veri/affected_suites.py` (405 lines) into its own module
+taken | Mysterious Name: Change Function Declaration — rename `loads` in `skills/tdd/scripts/veri/affected_suites.py`, which only checks that the file's text mentions `veri.<name>` (a comment would count), to a name such as `text_names`
