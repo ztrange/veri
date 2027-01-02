@@ -18,7 +18,7 @@ is owed. Name a smell and a refactoring exactly as this table spells them.
 | Message Chain | a chain of more than 3 calls or field reads through other objects, as `a.b().c().d().e()` | Hide Delegate, Extract Function |
 | Feature Envy | a function reads 3 or more fields of another module's object and none of its own | Move Function |
 | Mysterious Name | a name says something its code does not do | Rename Variable, Change Function Declaration, Rename Field |
-| Leaky Scope | a module-level name is used by 1 function only, or a variable lives wider than its uses | Move Statements into Function, Encapsulate Variable |
+| Leaky Scope | a module-level name that is not a constant is used by 1 function only, or a variable lives wider than its uses; a constant is a module-level name bound once and never changed afterwards, such as a usage text or a compiled pattern, and is never a Leaky Scope | Move Statements into Function, Encapsulate Variable |
 | Dead Code | a function, branch, parameter or import no code path reaches | Remove Dead Code |
 | Speculative Generality | a parameter, option, hook or abstraction no test exercises | Inline Function, Remove Dead Code |
 | Sibling Asymmetry | 1 function or stage in a family of 3 or more siblings skips a step all the others take | Extract Function |

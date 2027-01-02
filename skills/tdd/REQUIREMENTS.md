@@ -1036,6 +1036,7 @@
 | SM13 | The file states, each as a rule of its own: search for an existing helper before adding one; do not reverse a refactor made earlier in the same run; in test code, expected values stay literal and are never computed by the code under test. | The transform guards and test-code rules a refactor is held to (PRD 032, SM2). |
 | SM14 | The file is at most 60 lines. | It is included in every refactor and structural prompt (PRD 032, SM10). |
 | SM15 | The catalogue has a row *Sibling Asymmetry*: one of a family of sibling functions or stages skips a step the others take; it is answered by Extract Function where behaviour is unchanged, and otherwise reported as an `uncovered-spec` flag, never fixed by a transform. | A refactor may not change behaviour, and a missing step is owed behaviour (PR #4462's missing `fused.save_wait`). |
+| SM67 | The *Leaky Scope* row is met when a module-level name that is not a constant is used by 1 function only, or a variable lives wider than its uses; the row says a constant is a module-level name bound once and never changed afterwards, such as a usage text or a compiled pattern, and that it is never a Leaky Scope. | A module-level constant read by one function is the house convention (252 script modules keep `USAGE` so); proposing to move it cost a failed step and a tracker in about 48 runs from 2026-12-24 to 2027-01-02. |
 
 ## skills/tdd/OVER-BUDGET.md
 
