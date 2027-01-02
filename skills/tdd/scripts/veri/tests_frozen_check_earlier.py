@@ -156,25 +156,32 @@ def _bodies_changed(digests, nows, olds):
 
 @dataclasses.dataclass(frozen=True)
 class _ChangedCase:
-    """The changed case `frozen` of the step `owner`, its bodies `nows` now; `unheld` when its helper left its file
-    changed."""
+    """The changed case `frozen` of the step `owner`, its bodies `nows` now."""
     frozen: "FrozenCase"
     owner: str
     nows: list
-    unheld: bool
 
 
-def _changed_line(step, changed):
-    """What `check-earlier` says of `changed`; None when it is left to verify-green, as an `unheld` one never is."""
-    frozen, nows = changed.frozen, changed.nows
-    entry = "%s (%s)" % (frozen.case, changed.owner)
-    if (not changed.unheld and os.path.exists(record_path(step)) and not verify_green_skipped(issue())
-            and _left_to_verify_green(frozen, nows)):
-        write(sys.stderr, "tests-frozen.sh: %s: its assertions are kept: left to verify-green" % entry)
-        return None
-    if nows and case_identity.changed_by_refactor(frozen.name, frozen.case):
+def _entry(changed):
+    return "%s (%s)" % (changed.frozen.case, changed.owner)
+
+
+def _changed_line(changed):
+    """What `check-earlier` says of `changed`."""
+    frozen = changed.frozen
+    entry = _entry(changed)
+    if changed.nows and case_identity.changed_by_refactor(frozen.name, frozen.case):
         entry += ": the record is stale against a verified refactor"
     return entry
+
+
+def _line_unless_left(step, changed):
+    """_changed_line of `changed`; None when it is left to verify-green."""
+    if (os.path.exists(record_path(step)) and not verify_green_skipped(issue())
+            and _left_to_verify_green(changed.frozen, changed.nows)):
+        write(sys.stderr, "tests-frozen.sh: %s: its assertions are kept: left to verify-green" % _entry(changed))
+        return None
+    return _changed_line(changed)
 
 
 def put_back_keys(lines):
@@ -222,7 +229,8 @@ def _judge_earlier(step, records, spared, ticked_at):
         if unheld or _bodies_changed(digests, nows, olds) or (recorded is not None and all(
                 _helpers_stale(_HelperRecord(name, case, recorded, text, body, moved)) for body in callers)):
             frozen = FrozenCase(name, case, digests, text, records.helper_digests)
-            line = _changed_line(step, _ChangedCase(frozen, owner, nows, unheld))
+            found = _ChangedCase(frozen, owner, nows)
+            line = _changed_line(found) if unheld else _line_unless_left(step, found)
             if line is not None:
                 changed.append(line)
     return changed
