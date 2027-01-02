@@ -18,6 +18,7 @@ PACKAGE_JSON = "package.json"
 QUIET_TIER = "quiet test files"
 ONE_FILE_TIER = "one test file"
 BRANCH_CHECKS_TIER = "branch checks"
+ALL_TIER = "all"
 # The bytes of CLAUDE.md and veri.toml; one left None is read at the root.
 Texts = collections.namedtuple("Texts", "claude_md veri_toml", defaults=(None, None))
 UNREAD = Texts()
@@ -90,7 +91,7 @@ def declares(path, pattern):
 
 
 def selects_subset(command, root):
-    declared = toml_command(root, "all")
+    declared = toml_command(root, ALL_TIER)
     if declared is not None:
         declared = os.fsencode(declared)
     else:
@@ -232,7 +233,7 @@ def resolved(tier, issue, root, texts=UNREAD):
 
 
 def issue_line(root):
-    command = resolved("all", "", root)
+    command = resolved(ALL_TIER, "", root)
     return "" if command is None else "\nTest command: %s\n" % os.fsdecode(command)
 
 

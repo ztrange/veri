@@ -136,7 +136,7 @@ def lint_command(root=".", branch_base=""):
 
 def full_line(root=".", branch_base=""):
     texts, _ = _at_base(branch_base, root)
-    return detect_test_command.resolved("all", None, root, texts) or UNDECLARED
+    return detect_test_command.resolved(detect_test_command.ALL_TIER, None, root, texts) or UNDECLARED
 
 
 def run_lines(root=".", branch_base=""):
@@ -146,7 +146,7 @@ def run_lines(root=".", branch_base=""):
     one = detect_test_command.declared_command(detect_test_command.ONE_FILE_TIER, root, texts)
     if one is None:
         changed = single = (detect_test_command.resolved("fast", None, root, texts)
-                            or detect_test_command.resolved("all", None, root, texts)
+                            or detect_test_command.resolved(detect_test_command.ALL_TIER, None, root, texts)
                             or UNDECLARED)
     else:
         command = os.fsdecode(one)

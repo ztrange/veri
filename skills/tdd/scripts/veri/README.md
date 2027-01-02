@@ -971,6 +971,7 @@ A tier's command is taken from `[commands]` of `veri.toml`, then the `CLAUDE.md`
 - `CLAUDE_MD`: the name of the file a repository declares its `veri:` lines in.
 - `held_at_base(root, path)`, `toml_command(root, key, text=None)`: `path`'s bytes at the recorded branch base in a run's worktree, else `None`, and the command `veri.toml` gives `key` under `[commands]`, read so, or from `text` when given; `read(path)`: a file's bytes; `declared_in_text(text, marker)`: `declared_in` over bytes already read. `worktree_setup` reads the setup command through them.
 - `claude_md_of(root)`: the CLAUDE.md bytes `root`'s lines are read from (`held_at_base`'s, else the working tree's), `None` when there are none; `run_line.quiet_prefix` reads the quiet line through it.
+- `ALL_TIER`: the name of the all-tests tier; `run_line.full_line` and `run_line.run_lines` pass it to `resolved`.
 - `QUIET_TIER`: the name of the quiet test files tier; `run_line.quiet_prefix` passes it to `declared_command`.
 - `ONE_FILE_TIER`: the name of the one test file tier; `run_line.run_lines` passes it to `declared_command`.
 
