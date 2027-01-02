@@ -278,3 +278,24 @@ def test_6123_changed_run_with_no_path_a_quiet_command_owns_answers_as_no_result
     assert ran.returncode == 2, ran.stdout
     last = ran.stdout.splitlines()[-1]
     assert "no result" in last and "no path had a runner" in last, ran.stdout
+
+
+@pytest.mark.process("git init and commit run for real in a scratch repository, then run_line's three commands at a commit of it")
+def test_with_a_branch_base_a_symlinked_veri_toml_is_read_through_to_the_file_that_commit_holds_6840(tmp_path):
+    def toml(prefix):
+        return "[commands]\n" + "".join("%s = '%s-%s'\n" % (key, prefix, key) for key in ("fast", "all", "lint"))
+
+    repo = new_repo(tmp_path)
+    (repo / "veri.toml").symlink_to("config/veri.toml")
+    base = commit_all(repo, "a linked veri.toml", **{"config__veri.toml": toml("base")})
+    (repo / "veri.toml").unlink()
+    (repo / "veri.toml").symlink_to("config/branch.toml")
+    commit_all(repo, "the branch's own link and files", **{"config__veri.toml": toml("changed"),
+                                                          "config__branch.toml": toml("retargeted")})
+    (repo / "config" / "veri.toml").write_text(toml("uncommitted"))
+    run_line = importlib.import_module("veri.run_line")
+
+    seen = [run_line.lint_command(str(repo), base), run_line.full_line(str(repo), base),
+            run_line.run_lines(str(repo), base)]
+
+    assert seen == [b"base-lint", b"base-all", (b"base-fast",) * 2]

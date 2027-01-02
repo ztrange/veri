@@ -111,11 +111,11 @@ class BaseUnresolved(Exception):
 
 
 def _at_base(branch_base, root):
-    """(the Project of <root> with CLAUDE.md and veri.toml, each b"" when the commit holds none; whether PYTEST_DIR is
-    a directory) at <branch_base>; (Project(root), own_tree(root)) when nothing is read there: no <branch_base>, or
-    <root> is no git tree."""
+    """(a call giving the Project of <root> with CLAUDE.md and veri.toml, each b"" when the commit holds none; whether
+    PYTEST_DIR is a directory) at <branch_base>; (one giving Project(root), own_tree(root)) when nothing is read
+    there: no <branch_base>, or <root> is no git tree."""
     if not branch_base or not os.path.exists(os.path.join(root, ".git")):
-        return detect_test_command.Project(root), own_tree(root)
+        return lambda: detect_test_command.Project(root), own_tree(root)
     if not git.ok("rev-parse", "--verify", "--quiet", f"{branch_base}^{{commit}}", cwd=root):
         raise BaseUnresolved(branch_base)
 
@@ -123,7 +123,10 @@ def _at_base(branch_base, root):
         shown = git.git("show", f"{branch_base}:./{name}", cwd=root, capture_output=True)
         return shown.stdout if shown.returncode == 0 else b""
 
-    project = detect_test_command.Project(root, held(detect_test_command.CLAUDE_MD), held(setting.FILE))
+    def project():
+        return detect_test_command.Project(root, held(detect_test_command.CLAUDE_MD),
+                                           setting.held_at(root, branch_base, setting.FILE))
+
     return project, own_tree_at(branch_base, root)
 
 
@@ -134,7 +137,7 @@ def own_tree_at(commit, root="."):
 
 def lint_command(root=".", branch_base=""):
     project, _ = _at_base(branch_base, root)
-    return detect_test_command.resolved("lint", "", project)
+    return detect_test_command.resolved("lint", "", project())
 
 
 def full_line(root=".", branch_base=""):
@@ -142,13 +145,14 @@ def full_line(root=".", branch_base=""):
     if own and not branch_base:
         declared = detect_test_command.toml_command(root, detect_test_command.ALL_TIER)
         return OWN_FULL if declared is None else os.fsencode(declared)
-    return detect_test_command.resolved(detect_test_command.ALL_TIER, None, project) or UNDECLARED
+    return detect_test_command.resolved(detect_test_command.ALL_TIER, None, project()) or UNDECLARED
 
 
 def run_lines(root=".", branch_base=""):
     project, own = _at_base(branch_base, root)
     if own:
         return OWN
+    project = project()
     one = detect_test_command.declared_command(detect_test_command.ONE_FILE_TIER, project)
     if one is None:
         changed = single = (detect_test_command.resolved("fast", None, project)
