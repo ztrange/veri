@@ -11,6 +11,14 @@ def lines(count):
     return "x\n" * count
 
 
+def usage_line_of_a_refusal(result):
+    code, out, err = result
+    [line] = err.splitlines()
+    assert (code, out, err) == (2, "", line + "\n")
+    assert line.startswith("usage: file-length.sh ") and line.endswith("[--unrecorded] <base>"), line
+    return line
+
+
 @pytest.mark.process("file-length's git calls in a repository built by repo_builder")
 def test_main_prints_only_the_source_files_added_since_the_base_and_over_their_limit_and_exits_1(tmp_path, run_cli):
     file_length = importlib.import_module("veri.file_length")
@@ -275,9 +283,8 @@ def test_main_given_unrecorded_leaves_out_existing_files_a_record_added_or_chang
 
     assert (code, out.splitlines()) == (1, ["new.py 301 300"]), err
 
-    usage = "usage: file-length.sh [--unrecorded] <base>"
+    usage = usage_line_of_a_refusal(run_cli(file_length, [], cwd=str(repo)))
     script = pathlib.Path(__file__).resolve().parents[3] / "file-length.sh"
-    assert run_cli(file_length, [], cwd=str(repo)) == (2, "", usage + "\n")
     assert f"# {usage}" in script.read_text().splitlines()
 
 
@@ -395,6 +402,4 @@ def test_main_refuses_unrecorded_after_the_base_with_the_usage_line_and_exit_2(t
     repo = repo_builder.new_repo(tmp_path / "repo")
     base = repo_builder.commit_all(repo, "base", **{"old.py": lines(1)})
 
-    code, out, err = run_cli(file_length, [base, "--unrecorded"], cwd=str(repo))
-
-    assert (code, out, err) == (2, "", "usage: file-length.sh [--unrecorded] <base>\n")
+    usage_line_of_a_refusal(run_cli(file_length, [base, "--unrecorded"], cwd=str(repo)))
