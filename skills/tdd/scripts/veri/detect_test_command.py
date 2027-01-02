@@ -173,7 +173,7 @@ def option(args, flag):
 USAGE = ('usage: detect-test-command.sh [--tier fast|all|"one test file"|"quiet test files"|lint|"branch checks"]'
          ' [--issue <body-file>] [--at <commit>] [repo-root]')
 # Every file decide() reads at a root, besides the tests/ directory's test_*.py files.
-READ_AT = ("veri.toml", CLAUDE_MD, PACKAGE_JSON, "pnpm-lock.yaml", "yarn.lock", "Makefile", "pytest.ini",
+READ_AT = (setting.FILE, CLAUDE_MD, PACKAGE_JSON, "pnpm-lock.yaml", "yarn.lock", "Makefile", "pytest.ini",
            "pyproject.toml", "setup.cfg", "go.mod", "Cargo.toml")
 
 

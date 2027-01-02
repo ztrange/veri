@@ -7,12 +7,13 @@ import tomllib
 
 import entry
 
+FILE = "veri.toml"
 USAGE = "usage: setting.sh <table>.<key> [repo-root]"
 
 
 def value_of(root, table, key):
     try:
-        with open(os.path.join(root, "veri.toml"), "rb") as source:
+        with open(os.path.join(root, FILE), "rb") as source:
             section = tomllib.load(source).get(table)
     except FileNotFoundError:
         return None
@@ -28,7 +29,7 @@ def main(argv):
     try:
         value = value_of(root, table, key)
     except (tomllib.TOMLDecodeError, UnicodeDecodeError) as exc:
-        return entry.refuse(f"veri.toml: {exc}")
+        return entry.refuse(f"{FILE}: {exc}")
     if value is None:
         return 3
     print(value if isinstance(value, str) else json.dumps(value))

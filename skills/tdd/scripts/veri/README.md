@@ -92,6 +92,7 @@ What every module stands on: the one `__main__` path and exit contract, script p
 - `stack-branch.sh`: the stack branch a repository's `CLAUDE.md` names (`veri: stack branch: <name>`), refused when it cannot be one.
 
 ## setting
+- `FILE`: the file's name, `veri.toml`.
 - `value_of(root, table, key)`: the value `<root>`'s `veri.toml` gives, or None; the one reader of that file, and what `setting.sh <table>.<key> [repo-root]` prints.
 
 ## awake_clock
