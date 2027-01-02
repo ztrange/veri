@@ -78,7 +78,7 @@ def helper_digests_moved(name, text, body):
         yield body_digest("\n".join(sorted(assertion_lines(first_named([text] + held, body)))))
 
 
-_DEFINITION = r"\b(?:(?:function|func|def)\s+(?:\([^)]*\)\s*)?)(%s)\b"
+_DEFINITION = r"\b(?:(?:function|func|def)\s+(?:\([^)]*\)\s*)?|(?:const|let|var)\s+)(%s)\b"
 _JS_SUFFIX = re.compile(r"\.[cm]?[jt]sx?$")
 
 
