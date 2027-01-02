@@ -1,5 +1,7 @@
 # Tests change by Parallel Change, and redundancy is measured by mutation parity
 
+Its `expand` phase and its `cover-new` amendment are replaced by [ADR 0051](0051-a-new-interface-is-written-test-first.md).
+
 PRD 009 (#1229) moves veri's tests from bash suites to in-process pytest. Its decision 4 fixes
 how an interface and its tests change together without code and tests changing in one commit,
 and when a test may be deleted because it is redundant. Its decision 2 changes ADR 0027's
