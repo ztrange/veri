@@ -122,6 +122,12 @@ moves product callers only and leaves test files frozen, so a frozen test still 
 interface contradicts the criterion and the run bails `revise-impossible` with nothing wrong in
 the code. Your reason names the step and the test file.
 
+REJECT a plan holding an unchecked `⟦phases: …⟧` step that lists `migrate` when no earlier step
+of the plan is a Red/Green step whose case calls the new interface, since callers move only onto
+an interface written test first. It is not a REJECT when the new interface and a test of it exist
+before the run (search the repository), or when the step follows `⟦replacement⟧` steps. Your
+reason names the step.
+
 REJECT a plan whose step drops a constraint the issue attaches to the cases that step covers:
 the case size it must keep (medium, with a real process), "no production change", or an
 end-to-end path through real processes that must stay covered. Your reason names the step and
