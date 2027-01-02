@@ -76,7 +76,8 @@ def quiet_prefix(root=".", claude_md=None):
     if claude_md is None:
         if own_tree(root):
             return None
-        claude_md = detect_test_command.claude_md_of(root) or b""
+        claude = os.path.join(root, detect_test_command.CLAUDE_MD)
+        claude_md = detect_test_command.read(claude) if os.path.isfile(claude) else b""
     command = detect_test_command.resolved(detect_test_command.QUIET_TIER, None, root, claude_md)
     if command is None:
         return None
