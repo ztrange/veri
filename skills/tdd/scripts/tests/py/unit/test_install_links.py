@@ -77,3 +77,14 @@ def test_list_entries_creates_a_missing_info_directory_with_an_exclude_file_of_t
     link_exclude.list_entries(str(tmp_path), ["/z/second-by-name", "/a/first-by-name"])
 
     assert (tmp_path / "info" / "exclude").read_bytes() == b"/z/second-by-name\n/a/first-by-name\n"
+
+
+def test_list_entries_takes_the_dropped_lines_out_and_keeps_the_others_in_order_before_the_wanted(tmp_path):
+    from veri import link_exclude
+    exclude = tmp_path / "info" / "exclude"
+    exclude.parent.mkdir()
+    exclude.write_bytes(b"*.log\n/a/retired\n/a/retired-longer\n/b/retired\n# /a/retired\nbuild/\n")
+
+    link_exclude.list_entries(str(tmp_path), ["/c/wanted"], ["/b/retired", "/a/retired"])
+
+    assert exclude.read_bytes() == b"*.log\n/a/retired-longer\n# /a/retired\nbuild/\n/c/wanted\n"
