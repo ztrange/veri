@@ -17,7 +17,7 @@ def list_entries(common, wanted, dropped=()):
         out.seek(0)
         listed = out.read().splitlines()
         kept = [line for line in listed if line not in dropped]
-        if kept != listed:
+        if dropped:
             out.seek(0)
             out.truncate()
             out.write("".join(line + "\n" for line in kept))
