@@ -714,6 +714,35 @@ def test_rerecord_earlier_keeps_the_helpers_digest_of_a_case_whose_helper_moved_
     assert (rerecorded, lines, code, out) == (0, [held], 0, "")
 
 
+def test_check_earlier_names_a_case_whose_helper_moved_to_an_imported_file_with_a_changed_non_assertion_line_6813(
+        tmp_path, run_cli, tests_frozen, fed_commits):
+    earlier, edit, later = STEPS
+    calc, helpers = "tests/test_calc.py", "tests/helpers.py"
+    check, case = "def check(x):\n    assert x == 1\n", "def test_h():\n    check(1)\n"
+    repo = _based(tmp_path, fed_commits)
+    (tmp_path / calc).write_text(check + "\n\n" + case)
+    run_cli(tests_frozen, ["record", "--step", earlier, calc], cwd=tmp_path)
+    identity = importlib.import_module("case_identity")
+    held = "helpers: %s\ttest_h\t%s" % (calc, identity.helper_digest(check + "\n\n" + case, case))
+    (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
+    record.write_text(record.read_text() + held + "\n")
+    repo.add("tests")
+    repo.commit("red")
+    ledger = tmp_path / LEDGER
+    ledger.write_text("- [x] %s\n- [x] %s\n- [ ] %s\n" % STEPS)
+    repo.add(LEDGER)
+    repo.commit("ledger")
+    (tmp_path / helpers).write_text(check.replace("    assert", "    x = 1\n    assert"))
+    (tmp_path / calc).write_text("from helpers import check\n\n\n" + case)
+    repo.add("tests")
+    repo.commit("move the helper, changing a line that is no assertion")
+
+    rerecorded = run_cli(tests_frozen, ["rerecord-earlier", str(ledger), "--step", edit], cwd=tmp_path)[0]
+    code, out, _ = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=tmp_path)
+
+    assert (rerecorded, code, "test_h (%s)" % earlier in out) == (0, 1, True)
+
+
 PY_CHECK = "def check(x):\n    assert x == 1\n"
 PY_CASE = "def test_h():\n    check(1)\n"
 JS_CHECK = "function check(x) {\n  expect(x).toBe(1);\n}\n"

@@ -1,5 +1,6 @@
 """tests-frozen.sh's check-earlier command, and the judgement of a frozen case it shares with check."""
 import dataclasses
+import functools
 import os
 import re
 import sys
@@ -21,7 +22,7 @@ from frozen_record import (
     work_tree_hash,
     write_pass_marker,
 )
-from ledger import STEP_RE, trailing_markers
+from ledger import STEP_RE, trailing_markers, unphased
 from tests_frozen_rerecord import USAGE, earlier_records, issue
 from tests_frozen_shared import (
     NoAnswer,
@@ -145,10 +146,11 @@ def _bodies_changed(digests, nows, olds):
         digests, _accepted_per_digest(digests, nows, olds), strict=True))
 
 
-def _changed_line(step, frozen, owner, nows):
-    """What `check-earlier` says of the changed case `frozen`; None when it is left to verify-green."""
+def _changed_line(step, frozen, owner, nows, unheld):
+    """What `check-earlier` says of the changed case `frozen`; None when it is left to verify-green, as one whose
+    helper left its file changed (`unheld`) never is."""
     entry = "%s (%s)" % (frozen.case, owner)
-    if (os.path.exists(record_path(step)) and not verify_green_skipped(issue())
+    if (not unheld and os.path.exists(record_path(step)) and not verify_green_skipped(issue())
             and _left_to_verify_green(frozen, nows)):
         write(sys.stderr, "tests-frozen.sh: %s: its assertions are kept: left to verify-green" % entry)
         return None
@@ -167,7 +169,20 @@ def put_back_keys(lines):
     return keys
 
 
-def _judge_earlier(step, latest, helper_digests, spared):
+def _tick_finder(ledger):
+    """The commit that ticked a step in `ledger`, "" when none did; git is asked once for each step."""
+    @functools.lru_cache(maxsize=None)
+    def ticked_at(step):
+        return case_history.first_revision_with("[x] " + unphased(step), ledger)
+    return ticked_at
+
+
+def _helper_left_changed(name, recorded, callers, frozen_at):
+    return bool(frozen_at) and all(
+        case_identity.helper_unheld(name, body, recorded, frozen_at) for body in callers)
+
+
+def _judge_earlier(step, latest, helper_digests, spared, ticked_at):
     """The lines naming the changed cases of `latest`, those in `spared` (exempt cases, sanctioned keys) apart."""
     exempt, sanctioned = spared
     fixture = fixture_file(step)
@@ -181,13 +196,14 @@ def _judge_earlier(step, latest, helper_digests, spared):
         if current is None:
             continue
         moved, text, nows, olds = current
-        if case not in exempt and (name, case) not in sanctioned and name != fixture and (
-                _bodies_changed(digests, nows, olds)
-                or ((name, case) in helper_digests
-                    and all(_helpers_stale(_HelperRecord(
-                        name, case, helper_digests[(name, case)], text, body, moved))
-                        for body in _helper_callers(digests, nows, olds)))):
-            line = _changed_line(step, FrozenCase(name, case, digests, text, helper_digests), owner, nows)
+        if case in exempt or (name, case) in sanctioned or name == fixture:
+            continue
+        recorded = helper_digests.get((name, case))
+        callers = _helper_callers(digests, nows, olds)
+        unheld = recorded is not None and _helper_left_changed(name, recorded, callers, ticked_at(owner))
+        if unheld or _bodies_changed(digests, nows, olds) or (recorded is not None and all(
+                _helpers_stale(_HelperRecord(name, case, recorded, text, body, moved)) for body in callers)):
+            line = _changed_line(step, FrozenCase(name, case, digests, text, helper_digests), owner, nows, unheld)
             if line is not None:
                 changed.append(line)
     return changed
@@ -209,13 +225,14 @@ def _settle_pass_marker(step, changed):
 
 
 def check_earlier(ledger, step, exempt=(), sanctioned=()):
+    ticked_at = _tick_finder(os.path.abspath(ledger))
     try:
         lines = _entered_ledger(ledger)
         parsed = parse_replaces(step)
         exempt = list(exempt) + (parsed[0] if parsed else [])
         latest, helper_digests = _latest_records(lines, step)
         spared = (exempt, list(sanctioned) + put_back_keys(lines))
-        changed = _judge_earlier(step, latest, helper_digests, spared)
+        changed = _judge_earlier(step, latest, helper_digests, spared, ticked_at)
     except NoAnswer as error:
         remove_pass_marker(step)
         return no_answer(error)
