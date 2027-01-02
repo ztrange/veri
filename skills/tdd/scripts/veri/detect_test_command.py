@@ -233,12 +233,14 @@ def issue_line(root):
     return "" if command is None else "\nTest command: %s\n" % os.fsdecode(command)
 
 
-def option(args, flag):
-    if args[:1] != [flag]:
-        return "", args
-    if len(args) < 2:
-        return None, args
-    return args[1], args[2:]
+def options(args):
+    given = {}
+    for flag in ("--tier", "--issue", "--at"):
+        if args[:1] == [flag]:
+            if len(args) < 2:
+                return None
+            given[flag], args = args[1], args[2:]
+    return given, args
 
 
 USAGE = ('usage: detect-test-command.sh [--tier fast|all|"one test file"|"quiet test files"|lint|"branch checks"]'
@@ -278,18 +280,13 @@ def at_commit(tier, issue, root, commit):
 
 
 def main(argv):
-    tier, args = option(list(argv), "--tier")
-    if tier is None:
+    parsed = options(list(argv))
+    if parsed is None:
         return 2
-    issue, args = option(args, "--issue")
-    if issue is None:
-        return 2
-    pinned = args[:1] == ["--at"]
-    commit, args = option(args, "--at")
-    if commit is None:
-        return 2
+    given, args = parsed
+    tier, issue, commit = given.get("--tier", ""), given.get("--issue", ""), given.get("--at")
     root = args[0] if args and args[0] else "."
-    if pinned:
+    if commit is not None:
         try:
             command = at_commit(tier, issue, root, commit)
         except Unresolved:
