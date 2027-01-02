@@ -41,7 +41,7 @@
 
 | ID | Requirement | Why |
 |---|---|---|
-| MG1 | The prompt says this is the migrate phase of an interface change: the new interface exists, the old one is either a proxy over it (after expand) or stands beside it, unchanged (after beside), and the callers move to the new interface. (Opening paragraph, first two sentences.) | The leaf must know the state it starts from, which differs by the phase before it, and what it moves. |
+| MG1 | The prompt says this is the migrate phase of an interface change: the new interface exists with tests of its own, the old one still works, and the callers move to the new interface. (Opening paragraph, first two sentences.) | The leaf must know the state it starts from and what it moves. |
 | MG2 | The prompt says behaviour does not change: every test that was green stays green, and test files stay frozen. (Opening paragraph, last sentence.) | The migrate is a refactor; a changed test would hide a behaviour change. |
 | MG3 | Step 1 tells the leaf to move every product caller of the old interface to the new interface, and to leave the old interface in place, because removing it is the contract phase. (Numbered list, item 1.) | The old interface's removal is later work, so a missed caller still works through the old interface. |
 | MG4 | Step 3 tells the leaf to commit the change as `refactor: <what changed> (#<issue>)`. (Numbered list, item 3, first sentence.) | The commit carries the issue number. |
