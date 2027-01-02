@@ -5,7 +5,7 @@ import subprocess
 import pytest
 
 import worktree_setup
-from repo_builder import new_repo
+from repo_builder import commit_all, git, new_repo
 
 SHIM = os.path.realpath(os.path.join(os.path.dirname(__file__), "..", "..", "worktree-setup.sh"))
 
@@ -177,3 +177,28 @@ def test_6840_veri_toml_setup_command_runs_without_a_claude_md_and_ahead_of_its_
         seen[name] = (result.returncode, marker.read_text() if marker.exists() else None)
 
     assert seen == {"toml_alone": (0, "toml\n"), "toml_and_line": (0, "toml\n")}
+
+
+@pytest.mark.process("git init, commit and worktree add run for real in a scratch repository, then worktree-setup.sh in its linked worktrees")
+def test_in_a_runs_worktree_the_setup_command_is_the_one_the_two_files_give_at_the_recorded_branch_base_6840(tmp_path):
+    def files(prefix):
+        return {"veri.toml": "[commands]\nsetup = 'echo %s-toml >> setup-marker'\n" % prefix,
+                "CLAUDE.md": "veri: setup: `echo %s-claude >> setup-marker`\n" % prefix}
+
+    main = new_repo(tmp_path / "main")
+    neither = commit_all(main, "no setup command", **{"CLAUDE.md": "# notes\n"})
+    line_only = commit_all(main, "a setup line", **{"CLAUDE.md": files("base")["CLAUDE.md"]})
+    both = commit_all(main, "both setup commands", **files("base"))
+    seen = {}
+    for number, base in (("7", both), ("8", line_only), ("9", neither)):
+        wt = main / ".tdd" / "wt" / number
+        git(main, "worktree", "add", "-q", "-b", "tdd/%s-x" % number, str(wt), base)
+        commit_all(wt, "the branch's own setup commands", **files("branch"))
+        for name, text in files("uncommitted").items():
+            (wt / name).write_text(text)
+        (main / ".tdd" / ("issue-%s-branch-base" % number)).write_text(base + "\n")
+        result = run_shim(wt, number)
+        marker = wt / "setup-marker"
+        seen[number] = (result.returncode, marker.read_text() if marker.exists() else None)
+
+    assert seen == {"7": (0, "base-toml\n"), "8": (0, "base-claude\n"), "9": (3, None)}

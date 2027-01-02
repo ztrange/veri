@@ -965,6 +965,7 @@ Choosing and running the suites of the project veri works on: finding its test c
 - `declares(path, pattern)`: True when `path` is a file with a line matching `pattern` (bytes, multiline), False when it is not; `file_length` reads it to refuse a `veri: file length:` line with no value.
 - `unwrapped(text)`, `SPACE`: the command a marker's rest names (a leading backtick span unwrapped), and the whitespace stripped before it; `answer_from(line, marker)`: raises `Answer` with the command one line declares after `marker`. `record_test_commands` reads a CLAUDE.md line as the detector does.
 - `CLAUDE_MD`: the name of the file a repository declares its `veri:` lines in.
+- `held_at_base(root, path)`, `toml_command(root, key)`: `path`'s bytes at the recorded branch base in a run's worktree, else `None`, and the command `veri.toml` gives `key` under `[commands]`, read so; `read(path)`: a file's bytes; `declared_in_text(text, marker)`: `declared_in` over bytes already read. `worktree_setup` reads the setup command through them.
 - `claude_md_of(root)`, `QUIET_TIER`: the CLAUDE.md bytes `root`'s lines are read from (at the recorded branch base in a run's worktree, else the working tree's, `None` when it has none), and the name of the quiet test files tier; `run_line.quiet_prefix` passes both to `resolved`.
 
 ## green_record
