@@ -1049,7 +1049,7 @@ When a case in the tree is the same case as a recorded one; `tests_frozen`, `tes
 ## moved_helper
 The helper a frozen case calls, looked for in the files it may have moved to; `tests_frozen_check_earlier` calls it.
 - `helper_digests_moved(name, text, body)`: the digests over `text` and the helpers an earlier revision of `name` held that a file of the tree still holds.
-- `helper_unheld(frozen, case_text)`: True when a helper called by the case of the `CaseText` `case_text` left `name` since the case was frozen, and no file of the tree holds it as `name` last had it, a file of the case's language holds another definition of that name, or it is not defined with `function`, `func` or `def`; no import line is read. `frozen` is a `FrozenHelper`: `name`, and the helpers digest `recorded` of the case frozen at the revision `frozen_at`.
+- `helper_unheld(frozen, case_text)`: True when a helper called by the case of the `CaseText` `case_text` left `name` since the case was frozen (revisions read back to the oldest one whose helpers give `recorded`, all of them when none does), and no file of the tree holds it as `name` last had it, a file of the case's language holds another definition of that name, or it is not defined with `function`, `func` or `def`; no import line is read. `frozen` is a `FrozenHelper`: `name`, and the helpers digest `recorded` of the case frozen at the revision `frozen_at`.
 
 ## moved_case
 The one other test file holding a recorded case that has moved; `tests_frozen_rerecord` and `verify_prompt_frozen_changes` call it.

@@ -12,8 +12,9 @@ Interface (each reads the tree's files and asks case_history):
                                           of the tree still holds it so and no file of the case's language has gained
                                           another definition of that name since `frozen_at`, a file renamed since
                                           gaining none it held under its old path; no import line is read.
-                                          Only the revisions of `name` from `frozen_at` on count. Reads the tree's
-                                          files; asks case_history.
+                                          Only the revisions of `name` from `frozen_at` on count, back to the oldest
+                                          whose helpers give the digest `recorded`, all of them when none does. Reads
+                                          the tree's files; asks case_history.
 
 Error modes: nothing is caught; case_reader's UnclosedCase and the OSError of a file or case_history reach the caller.
 """
@@ -28,6 +29,7 @@ from case_identity import (
     assertion_lines,
     continuation_lines,
     first_named,
+    helper_digest,
     tree_text,
     walk,
 )
@@ -144,7 +146,9 @@ def helper_unheld(frozen, case_text):
     since = case_history.revisions(name, since=frozen_at)
     states = since + [frozen_at] if since else ["HEAD"]
     now = tree_text(name)
-    texts = [now] + [case_history.text_at(rev, name, quiet=True) for rev in states]
+    earlier = [case_history.text_at(rev, name, quiet=True) for rev in states]
+    as_recorded = [k for k, text in enumerate(earlier) if helper_digest(text, body) == frozen.recorded]
+    texts = [now] + earlier[:max(as_recorded, default=len(earlier)) + 1]
     for definition in walk(texts, body):
         source = next(text for text in texts if definition in text)
         if source != now and not _reaches(case_text, _helper_block(source, source.index(definition)), frozen_at):
