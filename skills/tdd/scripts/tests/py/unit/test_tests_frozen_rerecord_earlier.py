@@ -754,6 +754,42 @@ def test_check_earlier_names_a_case_whose_helper_moved_to_an_imported_file_with_
     assert (rerecorded, code, "test_h (%s)" % earlier in out) == (0, 1, True)
 
 
+def test_check_earlier_names_a_case_whose_moved_helper_changed_while_other_files_hold_a_copy_of_the_original_6813(
+        tmp_path, run_cli, tests_frozen, fed_commits):
+    earlier, edit, later = STEPS
+    calc, helpers = "tests/test_calc.py", "tests/helpers.py"
+    copies = "tests/test_other.py", "support/old_checks.py"
+    check, case = "def check(x):\n    assert x == 1\n", "def test_h():\n    check(1)\n"
+    for copy in copies:
+        (tmp_path / copy).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / copy).write_text(check)
+    repo = _based(tmp_path, fed_commits, also=copies)
+    (tmp_path / calc).write_text(check + "\n\n" + case)
+    run_cli(tests_frozen, ["record", "--step", earlier, calc], cwd=tmp_path)
+    held = "helpers: tests/test_calc.py\ttest_h\t4956b0839803de815cde5ed0c13a9ea98632a14ac6191cb333213b977c4141b8"
+    (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
+    record.write_text(record.read_text() + held + "\n")
+    repo.add("tests")
+    repo.commit("red")
+    ledger = tmp_path / LEDGER
+    ledger.write_text("- [x] %s\n- [x] %s\n- [ ] %s\n" % STEPS)
+    repo.add(LEDGER)
+    repo.commit("ledger")
+    (tmp_path / helpers).write_text(check.replace("assert x == 1", "assert True"))
+    (tmp_path / calc).write_text("from helpers import check\n\n\n" + case)
+    repo.add("tests")
+    repo.commit("move the helper, changing its body")
+
+    rerecorded = run_cli(tests_frozen, ["rerecord-earlier", str(ledger), "--step", edit], cwd=tmp_path)[0]
+    code, out, _ = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=tmp_path)
+    (tmp_path / helpers).write_text(check)
+    repo.add(helpers)
+    repo.commit("give the moved helper its original body")
+    unchanged = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=tmp_path)[:2]
+
+    assert (rerecorded, code, "test_h (%s)" % earlier in out, unchanged) == (0, 1, True, (0, ""))
+
+
 PY_CHECK = "def check(x):\n    assert x == 1\n"
 PY_CASE = "def test_h():\n    check(1)\n"
 JS_CHECK = "function check(x) {\n  expect(x).toBe(1);\n}\n"
