@@ -87,9 +87,15 @@ def test_rerecord_earlier_derives_the_step_base_from_its_own_commits_so_a_later_
         before = record.read_bytes()
         code = run_cli(tests_frozen, ["rerecord-earlier", str(ledger), "--step", edit], cwd=root,
                        env={"VERI_ISSUE": "9"})[0]
-        results.append((code, record.read_bytes() != before))
+        held = [line for line in record.read_text().splitlines() if line.startswith(("case: ", "body: "))]
+        results.append((code, record.read_bytes() != before, held))
 
-    assert results == [(0, True), (0, False)]
+    rewritten = "48248f046b3259915da6b80013776de97d209f60542d43e4bc2fd9c809f10b79"
+    original = "727c9750ea98541e9276d9768e1b0a63f5853f1c14ddb3e0675bbac5ce39b175"
+
+    assert results == [
+        (0, True, ["case: test_pinned_3468", "body: %s\ttest_pinned_3468\t%s" % (SUITE, rewritten)]),
+        (0, False, ["case: test_pinned_3468", "body: %s\ttest_pinned_3468\t%s" % (SUITE, original)])]
 
 
 def test_rerecord_earlier_derives_the_step_base_from_its_own_commits_when_an_earlier_plan_commit_introduced_the_step_line_3468(
