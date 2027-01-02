@@ -1,4 +1,5 @@
 """Process cases for detect-test-command.sh, the shim over veri/detect_test_command.py."""
+import importlib
 import os
 import subprocess
 
@@ -116,3 +117,32 @@ def test_at_a_commit_the_fast_command_comes_from_the_veri_toml_that_commit_holds
         return done.returncode, done.stdout, done.stderr
 
     assert [detect(held), detect(absent)] == [(0, "bin/base-fast\n", ""), (0, "bin/claude-fast\n", "")]
+
+
+@pytest.mark.process("git init, commit and worktree add run for real in a scratch repository, then detect-test-command.sh in its linked worktrees")
+def test_in_a_runs_worktree_each_claude_md_line_is_read_at_the_recorded_branch_base_6840(tmp_path):
+    def lines(prefix, *tiers):
+        return "".join("veri: %s: %s-%s\n" % (tier, prefix, tier.split()[0]) for tier in tiers)
+
+    declared = ("fast tests", "all tests", "one test file", "quiet test files")
+    main = new_repo(tmp_path / "main")
+    older = commit_all(main, "older lines", **{"CLAUDE.md": lines("older", *declared)})
+    base = commit_all(main, "the branch base", **{"CLAUDE.md": lines("base", *declared)})
+    recorded, unrecorded = main / ".tdd" / "wt" / "7", main / ".tdd" / "wt" / "8"
+    for wt, branch in ((recorded, "tdd/7-x"), (unrecorded, "tdd/8-y")):
+        git(main, "worktree", "add", "-q", "-b", branch, str(wt), base)
+        commit_all(wt, "the branch's own lines", **{"CLAUDE.md": lines("branch", *declared, "lint")})
+        (wt / "CLAUDE.md").write_text(lines("uncommitted", *declared, "lint"))
+    git(main, "reset", "-q", "--hard", older)
+    (main / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
+
+    def detect(wt, tier, *root):
+        done = subprocess.run([SHIM, "--tier", tier, *root], capture_output=True, text=True, cwd=wt)
+        return done.returncode, done.stdout, done.stderr
+
+    assert [detect(recorded, "fast"), detect(recorded, "all", str(recorded)), detect(recorded, "one test file"),
+            detect(recorded, "quiet test files", str(recorded)), detect(recorded, "lint"),
+            detect(unrecorded, "fast"), detect(unrecorded, "lint", str(unrecorded))] == [
+        (0, "base-fast\n", ""), (0, "base-all\n", ""), (0, "base-one\n", ""), (0, "base-quiet\n", ""), (3, "", ""),
+        (0, "uncommitted-fast\n", ""), (0, "uncommitted-lint\n", "")]
+    assert importlib.import_module("veri.detect_test_command").resolved("fast", "", str(recorded)) == b"base-fast"

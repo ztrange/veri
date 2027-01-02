@@ -55,12 +55,17 @@ def answer_from_file(path, marker):
         answer_from(line, marker)
 
 
-def declared_in(path, marker):
+def declared_in_text(text, marker):
     try:
-        answer_from_file(path, marker)
+        for line in text.split(b"\n"):
+            answer_from(line, marker)
     except Answer as found:
         return found.command
     return None
+
+
+def declared_in(path, marker):
+    return declared_in_text(read(path), marker)
 
 
 def declares(path, pattern):
@@ -73,8 +78,8 @@ def selects_subset(command, root):
     declared = setting.value_of(root, "commands", "all")
     if declared is not None:
         declared = os.fsencode(declared)
-    elif os.path.isfile(root + "/" + CLAUDE_MD):
-        declared = declared_in(root + "/" + CLAUDE_MD, b"veri: all tests:")
+    else:
+        declared = declared_in_text(claude_md_of(root) or b"", b"veri: all tests:")
     return declared is not None and command.startswith(declared + b" TESTS=")
 
 
@@ -121,6 +126,28 @@ def infer(root):
         raise Answer(b"python3 -m unittest discover -q")
 
 
+def claude_md_at_base(root):
+    """CLAUDE.md's bytes at the recorded branch base when <root> is a run's worktree holding a record, else None."""
+    run = re.fullmatch(r"(.*)/\.tdd/wt/(\d+)", os.path.abspath(root))
+    if not run or not os.path.exists(at(root, ".git")):
+        return None
+    import git
+    import run_pins
+
+    try:
+        base = run_pins.branch_base(run[2], run[1])
+    except FileNotFoundError:
+        return None
+    shown = git.git("show", base + ":./CLAUDE.md", cwd=root, capture_output=True)
+    return shown.stdout if shown.returncode == 0 else b""
+
+
+def claude_md_of(root):
+    """The CLAUDE.md bytes <root>'s lines are read from: claude_md_at_base's, else its working tree's, else None."""
+    text = claude_md_at_base(root)
+    return read(at(root, CLAUDE_MD)) if text is None and has(root, CLAUDE_MD) else text
+
+
 def decide(tier, issue, root, claude_md=None):
     if tier not in NEVER_FROM_ISSUE and issue and os.path.isfile(issue):
         try:
@@ -132,8 +159,8 @@ def decide(tier, issue, root, claude_md=None):
     declared = setting.value_of(root, "commands", TOML_KEYS.get(tier, tier))
     if declared is not None:
         raise Answer(os.fsencode(declared))
-    if tier and claude_md is None and has(root, CLAUDE_MD):
-        claude_md = read(at(root, CLAUDE_MD))
+    if tier and claude_md is None:
+        claude_md = claude_md_of(root)
     if tier and claude_md is not None:
         suffix = b":" if tier in COLON_MARKED else b" tests:"
         for line in claude_md.split(b"\n"):
