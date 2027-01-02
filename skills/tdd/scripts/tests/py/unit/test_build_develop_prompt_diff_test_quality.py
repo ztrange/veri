@@ -330,3 +330,16 @@ def test_6741_the_diff_prompt_carries_the_early_code_fragment_for_an_early_code_
                             ["revise", "diff", "<spec>", step, "make test", str(reason), "make unit"])]
 
     assert carried == [True, True, False, False, False, False, False, False]
+
+
+def test_6704_a_plain_diff_steps_prompts_end_the_step_line_at_the_step_with_no_slot_left(bdp, tmp_path, monkeypatch):
+    reason = tmp_path / "reason.md"
+    reason.write_bytes(b"the helper is still there\n")
+    monkeypatch.setenv("VERI_ISSUE", "7")
+
+    texts = [render(bdp, tmp_path, argv) for argv in (
+        ["diff", "<spec>", PLAIN, "make test", "make unit"],
+        ["revise", "diff", "<spec>", PLAIN, "make test", str(reason), "make unit"],
+    )]
+
+    assert [(PLAIN.encode() + b"\n" in text, b"{{" in text) for text in texts] == [(True, False), (True, False)]
