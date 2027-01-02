@@ -8,6 +8,7 @@ import sys
 
 import entry
 import github
+import github_issues
 import github_queue
 import refactor_touched
 import run_records
@@ -55,7 +56,7 @@ def unheld(run_rows, own_title):
     mine = [claims(row) for row in run_rows]
     if not any(mine):
         return run_rows, []
-    listed = json.loads(github.gh_issue_list("--state", "open", "--search", "label:refactor-owed",
+    listed = json.loads(github_issues.gh_issue_list("--state", "open", "--search", "label:refactor-owed",
                                              "--limit", "1000", "--json", "number,title,body"))
     others = [other for other in listed if other.get("title") != own_title]
     held = {claim: other.get("number") for other in others for line in (other["body"] or "").split("\n")

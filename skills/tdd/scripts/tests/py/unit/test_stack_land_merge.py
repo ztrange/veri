@@ -5,6 +5,7 @@ import subprocess
 
 import pytest
 from stack_land_support import World
+from veri import github_pulls, github_stack
 
 
 @pytest.fixture
@@ -41,9 +42,9 @@ def test_after_the_lock_is_taken_a_github_read_that_gets_no_answer_or_a_failed_g
     if failing == "git log":
         monkeypatch.setattr(git, "out", out)
     elif failing == "merged_pulls not JSON":
-        monkeypatch.setattr(github, "merged_pulls", not_json)
+        monkeypatch.setattr(github_pulls, "merged_pulls", not_json)
     else:
-        monkeypatch.setattr(github, failing, no_answer)
+        monkeypatch.setattr(github_pulls if failing == "merged_pulls" else github_stack, failing, no_answer)
 
     code, out_, err = run_cli(stack_land, ["--now"])
 
@@ -60,7 +61,7 @@ def test_an_unanswered_read_after_the_lock_is_taken_is_refused_saying_it_got_no_
     def no_answer(*args, **kwargs):
         raise github.NoAnswer("", "HTTP 502 Bad Gateway")
 
-    monkeypatch.setattr(github, "pr_open", no_answer)
+    monkeypatch.setattr(github_stack, "pr_open", no_answer)
 
     code, out, err = run_cli(stack_land, ["--now"])
 
@@ -324,7 +325,7 @@ def test_6313_the_merge_call_stack_land_makes_is_noted_once_through_the_real_run
     run_gh = github.run_gh
     World(monkeypatch, "stack", {"stack-red.sh": (3, ""), "stack-green.sh": (0, cut + "\n")}, ahead=7, opens=url)
     monkeypatch.setattr(github, "run_gh", run_gh)
-    monkeypatch.setattr(github, "stack_pulls", lambda head, base: [])
+    monkeypatch.setattr(github_stack, "stack_pulls", lambda head, base: [])
     gh = fake_processes.answers({"gh api -X PUT": (0, "", "")})
 
     code, _, err = run_cli(stack_land, ["--now"])

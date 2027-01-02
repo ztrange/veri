@@ -3,6 +3,7 @@ import importlib
 
 import pytest
 from refactor_candidates_support import OWED
+from veri import github_issues
 
 
 @pytest.fixture
@@ -21,7 +22,7 @@ def test_files_one_issue_with_both_labels_and_every_out_of_bounds_and_not_done_r
     monkeypatch.setattr(github, "gh_issue_create", create)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: labelled.append((number, label)))
     monkeypatch.setattr(github, "gh_label_ensure", lambda label: None)
-    monkeypatch.setattr(github, "gh_issue_list", lambda *args: "[]")
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *args: "[]")
     monkeypatch.setattr(github, "gh_rest_list", lambda *args, **kwargs: "[]")
     owed = tmp_path / "owed.md"
     owed.write_text(OWED)
@@ -56,7 +57,7 @@ def test_body_groups_rows_under_their_module_else_unsorted(tmp_path, monkeypatch
     monkeypatch.setattr(github, "gh_issue_create", lambda title, body: created.append(body) or "https://github.com/o/r/issues/5\n")
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
     monkeypatch.setattr(github, "gh_label_ensure", lambda label: None)
-    monkeypatch.setattr(github, "gh_issue_list", lambda *args: "[]")
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *args: "[]")
     monkeypatch.setattr(github, "gh_rest_list", lambda *args, **kwargs: "[]")
     owed = tmp_path / "owed.md"
     owed.write_text(
@@ -89,7 +90,7 @@ def test_never_labels_with_the_opt_in_label_or_ready_for_agent(tmp_path, monkeyp
     monkeypatch.setattr(github, "gh_issue_create", lambda title, body: "https://github.com/o/r/issues/9\n")
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: labelled.append(label))
     monkeypatch.setattr(github, "gh_label_ensure", lambda label: ensured.append(label))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *args: "[]")
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *args: "[]")
     monkeypatch.setattr(github, "gh_rest_list", lambda *args, **kwargs: "[]")
     owed = tmp_path / "owed.md"
     owed.write_text(OWED)
@@ -112,7 +113,7 @@ def test_an_owed_file_with_nothing_out_of_bounds_or_not_done_files_nothing_and_e
     writes = []
     for name in ("gh_issue_create", "gh_issue_add_label", "gh_label_ensure", "gh_issue_edit"):
         monkeypatch.setattr(github, name, lambda *args, **kwargs: writes.append(args) or "", raising=False)
-    monkeypatch.setattr(github, "gh_issue_list", lambda *args: "[]")
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *args: "[]")
     monkeypatch.setattr(github, "gh_rest_list", lambda *args, **kwargs: "[]")
     owed = tmp_path / "owed.md"
     if content is not None:
@@ -132,7 +133,7 @@ def test_a_second_run_replaces_the_open_issues_body_found_by_its_exact_title_ins
         {"number": 12, "title": "Refactor candidates left by #42 and more"},
         {"number": 13, "title": "Refactor candidates left by #42"},
     ]
-    monkeypatch.setattr(github, "gh_issue_list", lambda *args: __import__("json").dumps(existing))
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *args: __import__("json").dumps(existing))
     monkeypatch.setattr(github, "gh_rest_list", lambda *args, **kwargs: __import__("json").dumps(existing))
     monkeypatch.setattr(github, "gh_issue_create", lambda title, body: created.append(title) or "https://github.com/o/r/issues/99\n")
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
@@ -165,7 +166,7 @@ def test_a_closed_issue_with_the_same_title_is_not_found_so_a_new_one_is_created
         wanted = args[args.index("--state") + 1] if "--state" in args else "all"
         return __import__("json").dumps([] if wanted == "open" else closed)
 
-    monkeypatch.setattr(github, "gh_issue_list", issue_list)
+    monkeypatch.setattr(github_issues, "gh_issue_list", issue_list)
     monkeypatch.setattr(github, "gh_rest_list", lambda *args, **kwargs: "[]")
     monkeypatch.setattr(github, "gh_issue_create", lambda title, body: created.append(title) or "https://github.com/o/r/issues/99\n")
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
@@ -186,7 +187,7 @@ def test_a_replace_prints_the_url_github_returned_for_the_existing_issue(
         tmp_path, monkeypatch, github, run_cli):
     url = "https://github.example/acme/widgets/issues/13"
     existing = [{"number": 13, "title": "Refactor candidates left by #42", "url": url}]
-    monkeypatch.setattr(github, "gh_issue_list", lambda *args: __import__("json").dumps(existing))
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *args: __import__("json").dumps(existing))
     monkeypatch.setattr(github, "gh_issue_edit", lambda number, body_file: None)
     owed = tmp_path / "owed.md"
     owed.write_text(OWED)
@@ -204,7 +205,7 @@ def test_a_github_failure_exits_2_and_files_nothing(tmp_path, monkeypatch, githu
     def fail(*args, **kwargs):
         raise github.NoAnswer("")
 
-    monkeypatch.setattr(github, "gh_issue_list", fail)
+    monkeypatch.setattr(github_issues, "gh_issue_list", fail)
     monkeypatch.setattr(github, "gh_rest_list", fail)
     for name in ("gh_issue_create", "gh_issue_add_label", "gh_label_ensure", "gh_issue_edit"):
         monkeypatch.setattr(github, name, lambda *args, **kwargs: writes.append(args) or "", raising=False)
@@ -223,7 +224,8 @@ def test_a_non_numeric_issue_number_prints_usage_and_exits_2_making_no_github_ca
     calls = []
     for name in ("gh_issue_list", "gh_rest_list", "gh_issue_create", "gh_issue_add_label",
                  "gh_label_ensure", "gh_issue_edit"):
-        monkeypatch.setattr(github, name, lambda *args, **kwargs: calls.append(args) or "[]", raising=False)
+        home = github_issues if name == "gh_issue_list" else github
+        monkeypatch.setattr(home, name, lambda *args, **kwargs: calls.append(args) or "[]", raising=False)
     owed = tmp_path / "owed.md"
     owed.write_text(OWED)
     refactor_candidates = importlib.import_module("veri.refactor_candidates")
@@ -245,7 +247,7 @@ def test_the_body_it_files_or_edits_carries_no_local_path_of_the_run_or_the_home
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
     monkeypatch.setattr(github, "gh_issue_edit", lambda number, body_file: bodies.append(open(body_file).read()))
     listed = [{"number": 5, "title": "Refactor candidates left by #42", "url": "https://x/issues/5"}] if existing else []
-    monkeypatch.setattr(github, "gh_issue_list", lambda *args: json.dumps(listed))
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *args: json.dumps(listed))
     owed = tmp_path / "owed.md"
     owed.write_text("- out-of-bounds | rename helper in %s/lib/util.py\n"
                     "not-done | budget-spent | split parse() in %s/src/parse.py\n" % (tmp_path, home))

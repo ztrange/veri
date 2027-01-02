@@ -3,6 +3,7 @@ import importlib
 import json
 
 import pytest
+from veri import github_issues
 from verify_branch_support import BASE
 
 
@@ -29,7 +30,7 @@ def test_6569_a_gap_whose_symbol_or_file_is_only_part_of_a_longer_name_in_anothe
                           "body": other_body}])
     bodies = []
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: others)
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: others)
     monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create", lambda title, body, *given: bodies.append(body) or "/issues/99")
@@ -65,7 +66,7 @@ def test_6569_a_gap_whose_symbol_or_file_another_open_legacy_issue_names_only_in
                           "body": other_body}])
     bodies = []
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: others)
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: others)
     monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create", lambda title, body, *given: bodies.append(body) or "/issues/99")
@@ -99,7 +100,7 @@ def test_6569_a_gap_whose_file_or_symbol_another_open_legacy_issue_holds_only_af
                                   "Replace `recoil` in `old-lib/springs.py` by a component built with TDD.\n"}])
     bodies = []
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: others)
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: others)
     monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create", lambda title, body, *given: bodies.append(body) or "/issues/99")
@@ -134,7 +135,7 @@ def test_6569_a_gap_whose_file_or_symbol_another_open_legacy_issue_holds_only_af
                                   "Replace `recoil` in `old.lib/springs.py` by a component built with TDD.\n"}])
     bodies = []
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: others)
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: others)
     monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create", lambda title, body, *given: bodies.append(body) or "/issues/99")
@@ -169,7 +170,7 @@ def test_6569_a_gap_whose_file_or_symbol_another_open_legacy_issue_holds_only_as
                                   "Replace `recoil` in `zlib/springs.py` by a component built with TDD.\n"}])
     bodies = []
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: others)
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: others)
     monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create", lambda title, body, *given: bodies.append(body) or "/issues/99")
@@ -204,7 +205,7 @@ def test_6569_a_gap_whose_file_or_symbol_another_open_legacy_issue_holds_only_fo
                                   "Replace `recoil` in `lib/springs.py/old` by a component built with TDD.\n"}])
     bodies = []
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: others)
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: others)
     monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create", lambda title, body, *given: bodies.append(body) or "/issues/99")
@@ -239,7 +240,7 @@ def test_6569_a_gap_whose_file_or_symbol_another_open_legacy_issue_holds_only_fo
                                   "Replace `recoil` in `lib/springs.py.orig` by a component built with TDD.\n"}])
     bodies = []
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: others)
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: others)
     monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create", lambda title, body, *given: bodies.append(body) or "/issues/99")

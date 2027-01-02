@@ -11,6 +11,7 @@ import detect_test_command
 import entry
 import git
 import github
+import github_stack
 import paths
 import stack_branch
 import stack_culprit
@@ -367,7 +368,7 @@ def comment(stack, default, issue, body, name):
     tracking pull request it cannot tell (none open, or several) or a comment that fails is said on stderr, prefixed
     <name>, and never changes the exit, since the push already landed."""
     try:
-        pulls = github.stack_pulls(stack, default)
+        pulls = github_stack.stack_pulls(stack, default)
     except github.NoAnswer as no:
         pulls = None
         print("%s: the tracking pull request could not be read (%s); no comment posted there" % (

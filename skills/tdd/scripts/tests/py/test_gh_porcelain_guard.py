@@ -3,7 +3,7 @@ import ast
 import pytest
 
 PORCELAIN = {"issue", "pr", "label", "auth"}
-GRAPHQL_HOMES = {"github.py", "merge_common.py"}
+GRAPHQL_HOMES = {"github.py", "github_issues.py", "github_ready.py", "merge_common.py"}
 GH_CALLERS = {"run_gh", "gh_probe"}
 
 

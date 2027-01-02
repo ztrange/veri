@@ -11,6 +11,7 @@ import author_trust
 import entry
 import git
 import github
+import github_issues
 import run_dir
 import run_records
 import tunables
@@ -333,7 +334,7 @@ def main(argv):
     if os.environ.get("CLAUDE_CODE_REMOTE") == "true":
         sys.stderr.write("owed-ops.sh: refused in a cloud session: its GitHub proxy would refuse every replay\n")
         return 2
-    listed = json.loads(github.gh_issue_list("--label", LABEL, "--state", "all", "--json", "number,state"))
+    listed = json.loads(github_issues.gh_issue_list("--label", LABEL, "--state", "all", "--json", "number,state"))
     failed = [
         _drain(issue["number"], run_records.move_closed if issue.get("state") == "CLOSED" else run_records.move)
         for issue in listed

@@ -2,6 +2,7 @@
 import importlib
 
 import pytest
+from veri import github_issues
 
 
 @pytest.fixture
@@ -23,7 +24,7 @@ def test_6236_follow_up_prints_the_url_of_the_runs_open_candidates_issue_with_a_
     for name in ("gh_issue_create", "gh_issue_edit", "gh_issue_add_label", "gh_issue_remove_label",
                  "gh_issue_comment", "gh_label_ensure"):
         monkeypatch.setattr(github, name, lambda *args, **kwargs: writes.append(args) or "", raising=False)
-    monkeypatch.setattr(github, "gh_issue_list", lambda *args: json.dumps(listed))
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *args: json.dumps(listed))
     monkeypatch.setattr(github, "gh_issue_view",
                         lambda number, field: {("42", "labels"): "enhancement\nrefactor-owed\n"}[str(number), field])
     refactor_candidates = importlib.import_module("veri.refactor_candidates")
@@ -41,7 +42,7 @@ def test_6236_follow_up_prints_the_url_of_the_runs_open_candidates_issue_with_a_
 def test_6236_follow_up_with_no_open_issue_of_the_exact_title_exits_3_and_prints_nothing(
         listed, monkeypatch, github, run_cli):
     import json
-    monkeypatch.setattr(github, "gh_issue_list", lambda *args: json.dumps(listed))
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *args: json.dumps(listed))
     refactor_candidates = importlib.import_module("veri.refactor_candidates")
 
     code, out, err = run_cli(refactor_candidates, ["--follow-up", "42"])
@@ -59,7 +60,7 @@ def test_6236_follow_up_with_no_row_but_step_failed_ones_exits_3_and_prints_noth
     import json
     listed = [{"number": 13, "title": "Refactor candidates left by #42",
                "url": "https://github.example/acme/widgets/issues/13", "body": body}]
-    monkeypatch.setattr(github, "gh_issue_list", lambda *args: json.dumps(listed))
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *args: json.dumps(listed))
     monkeypatch.setattr(github, "gh_issue_view",
                         lambda number, field: {("42", "labels"): "enhancement\n"}[str(number), field])
     refactor_candidates = importlib.import_module("veri.refactor_candidates")
@@ -75,7 +76,7 @@ def test_6236_follow_up_of_a_run_whose_issue_is_labelled_refactor_exits_3_and_pr
     listed = [{"number": 13, "title": "Refactor candidates left by #42",
                "url": "https://github.example/acme/widgets/issues/13",
                "body": "## lib\n- budget-spent | rename helper in lib/util.py\n"}]
-    monkeypatch.setattr(github, "gh_issue_list", lambda *args: json.dumps(listed))
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *args: json.dumps(listed))
     monkeypatch.setattr(github, "gh_issue_view",
                         lambda number, field: {("42", "labels"): "enhancement\nrefactor\n"}[str(number), field])
     refactor_candidates = importlib.import_module("veri.refactor_candidates")
@@ -119,7 +120,7 @@ def test_6236_follow_up_with_a_bad_argument_list_prints_usage_and_exits_2_making
     calls = []
     for name, answer in (("gh_issue_list", "[]"), ("gh_issue_view", ""), ("gh_issue_create", ""),
                          ("gh_issue_edit", ""), ("gh_issue_add_label", "")):
-        monkeypatch.setattr(github, name,
+        monkeypatch.setattr(github_issues if name == "gh_issue_list" else github, name,
                             lambda *args, name=name, answer=answer: calls.append((name, args)) or answer)
     refactor_candidates = importlib.import_module("veri.refactor_candidates")
 

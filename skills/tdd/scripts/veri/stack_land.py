@@ -11,6 +11,8 @@ import entry
 import event
 import git
 import github
+import github_pulls
+import github_stack
 import merge_common
 import run_dir
 import stack_branch
@@ -29,7 +31,7 @@ def _closes(stack, default, cut):
     """The slice body's `Closes #<n>` lines: one per issue a subject in origin/<default>..<cut> ends with `(#<n>)`
     for or a `Veri-Joined: issue#<n> <branch>` trailer there names, in the range's order, a subject's kept only when a
     pull request merged into <stack> carries `Closes #<n>`; an issue named only by subjects is said on stderr."""
-    joined = _read("reading the pull requests merged into %s" % stack, github.joined_issues, stack)
+    joined = _read("reading the pull requests merged into %s" % stack, github_pulls.joined_issues, stack)
     span = "origin/%s..%s" % (default, cut)
     named = re.findall(r"\(#(\d+)\)$", _read("git log of " + span, git.out, "log", "--format=%s", span), re.M)
     trailers = _read("git log of " + span, git.out, "log",
@@ -173,7 +175,7 @@ def _record_merged(stack, closed):
     """Record `merged` once per run pull request merged into <stack> that closes an issue in <closed>. The merge has
     landed: a failure here is one stderr line, never the exit code, and never skips what follows the landing."""
     try:
-        for run_pr in github.merged_pulls(stack):
+        for run_pr in github_pulls.merged_pulls(stack):
             issues = [issue for issue in github.closed_issues(run_pr.body) if issue in closed]
             url = next((u for u in (run_pr.html_url, run_pr.url) if isinstance(u, str) and PULL_URL.fullmatch(u)),
                        None)
@@ -274,11 +276,12 @@ def _pushed_slice(stack, cut):
 
 def _pull_request(stack, slice_branch, cut, default):
     """The url of the open pull request from <slice_branch> onto <default>, opened when none is open."""
-    reused = _read("listing the open pull requests from " + slice_branch, github.stack_pulls, slice_branch, default)
+    reused = _read("listing the open pull requests from " + slice_branch, github_stack.stack_pulls, slice_branch,
+                   default)
     own = [pr for pr in reused if not pr.cross_repository]
     if own:
         return own[0].html_url
-    return _read("opening the pull request from %s to %s" % (slice_branch, default), github.pr_open, slice_branch,
+    return _read("opening the pull request from %s to %s" % (slice_branch, default), github_stack.pr_open, slice_branch,
                  default, "Land %s at %s" % (stack, cut[:10]),
                  _closes(stack, default, cut) + _unproven(default, cut))
 

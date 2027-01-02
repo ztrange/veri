@@ -6,6 +6,7 @@ import subprocess
 
 import pytest
 from github_support import fake_clock
+from veri import github_ready
 
 from process_fakes import HANGS
 
@@ -38,7 +39,7 @@ def test_every_gh_process_and_the_git_ls_remote_against_a_process_that_never_ret
     probe = github.gh_probe("pr", "view", "1")
     reset = github.rate_limit_reset(subprocess.run)
     reset_err = capsys.readouterr().err
-    github.gh_pr_ready("12", head)
+    github_ready.gh_pr_ready("12", head)
     ready_err = capsys.readouterr().err
 
     assert (run.returncode != 0, run.stderr) == (True, "gh api x: no answer after 7s (VERI_GH_TIMEOUT)\n")
@@ -94,7 +95,7 @@ def test_a_git_ls_remote_that_never_returns_is_started_in_its_own_session_and_it
 
     monkeypatch.setattr(os, "killpg", killpg)
 
-    github.gh_pr_ready("12", head)
+    github_ready.gh_pr_ready("12", head)
 
     started = [kwargs for argv, kwargs in fake.seen if argv[0] == "git"]
     assert (killed, [kwargs.get("start_new_session") for kwargs in started], capsys.readouterr().err) == (

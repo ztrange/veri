@@ -11,6 +11,7 @@ import tempfile
 import time
 
 import github
+import github_issues
 import issue_body
 import run_dir
 import tunables
@@ -59,7 +60,7 @@ def read_issue_page(size, *search):
     for attempt in range(attempts):
         try:
             args = ("--state", "all", "--limit", str(size), "--json", FIELDS) + search
-            return json.loads(github.gh_issue_list(*args)), size
+            return json.loads(github_issues.gh_issue_list(*args)), size
         except github.NoAnswer:
             if attempt == attempts - 1:
                 raise
@@ -84,7 +85,7 @@ def fetch_comments():
 
 def comment_rows(search):
     args = ("--state", "all", "--limit", str(SEARCH_CAP), "--json", "number,comments", "--search", search)
-    rows = json.loads(github.gh_issue_list(*args))
+    rows = json.loads(github_issues.gh_issue_list(*args))
     if len(rows) >= SEARCH_CAP:
         raise CapReached("the comments search hit the %d-row cap" % SEARCH_CAP)
     return rows
@@ -95,7 +96,7 @@ def windowed_comment_rows(search):
     created:<first>..<last> windows of VERI_COMMENT_CHUNK issues each; windows may overlap at a shared second."""
     chunk = tunables.resolve("VERI_COMMENT_CHUNK")[0]
     args = ("--state", "all", "--limit", str(SEARCH_CAP), "--json", "number,createdAt", "--search", search)
-    listed = json.loads(github.gh_issue_list(*args))
+    listed = json.loads(github_issues.gh_issue_list(*args))
     if len(listed) >= SEARCH_CAP:
         raise CapReached("the comments search hit the %d-row cap" % SEARCH_CAP)
     created = sorted(row["createdAt"] for row in listed)

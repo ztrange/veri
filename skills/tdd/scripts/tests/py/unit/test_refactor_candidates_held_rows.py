@@ -2,6 +2,7 @@
 import importlib
 
 import pytest
+from veri import github_issues
 
 
 @pytest.fixture
@@ -27,7 +28,7 @@ def test_a_row_whose_smell_and_tracked_path_another_open_refactor_owed_issue_hol
 
     bodies = []
     fake_processes.answers({"git": git})
-    monkeypatch.setattr(github, "gh_issue_list", issue_list)
+    monkeypatch.setattr(github_issues, "gh_issue_list", issue_list)
     monkeypatch.setattr(github, "gh_issue_create", lambda title, body: bodies.append(body) or "https://x/issues/77\n")
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
     owed = tmp_path / "owed.md"
@@ -49,7 +50,7 @@ def test_a_path_that_ends_a_sentence_still_names_its_file_so_the_held_row_is_lef
     held = [{"body": "## cmd\n- budget-spent | Large Module: extract the server from cmd/main.go.\n"}]
     bodies = []
     fake_processes.answers({"git": lambda line, **kwargs: (0, "cmd/main.go\0src/parse.py\0", "")})
-    monkeypatch.setattr(github, "gh_issue_list",
+    monkeypatch.setattr(github_issues, "gh_issue_list",
                         lambda *args: json.dumps(held if "label:refactor-owed" in args else []))
     monkeypatch.setattr(github, "gh_issue_create", lambda title, body: bodies.append(body) or "https://x/issues/77\n")
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
@@ -76,7 +77,7 @@ def test_a_row_another_open_refactor_owed_issue_does_not_hold_is_still_filed_610
              "body": "## cmd\n- budget-spent | Large Module: extract the server from cmd/main.go\n"}]
     bodies = []
     fake_processes.answers({"git": lambda line, **kwargs: (0, "cmd/main.go\0src/parse.py\0", "")})
-    monkeypatch.setattr(github, "gh_issue_list", lambda *args: json.dumps(held))
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *args: json.dumps(held))
     monkeypatch.setattr(github, "gh_issue_create", lambda title, body: bodies.append(body) or "https://x/issues/77\n")
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
     owed = tmp_path / "owed.md"
@@ -143,7 +144,7 @@ def test_a_row_held_by_the_runs_own_open_candidates_issue_stays_in_the_body_that
                "body": "## src\n" + held_elsewhere + "\n"}]
     created, edited = [], []
     fake_processes.answers({"git": lambda line, **kwargs: (0, "cmd/main.go\0src/parse.py\0", "")})
-    monkeypatch.setattr(github, "gh_issue_list", lambda *args: json.dumps(listed))
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *args: json.dumps(listed))
     monkeypatch.setattr(github, "gh_issue_create", lambda title, body: created.append(body) or "https://x/issues/77\n")
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
 
@@ -178,7 +179,7 @@ def test_a_bare_name_only_one_tracked_file_has_names_the_same_file_as_its_path_6
         return (0, "cmd/main.go" + end + "src/parse.py" + end, "")
 
     fake_processes.answers({"git": git})
-    monkeypatch.setattr(github, "gh_issue_list",
+    monkeypatch.setattr(github_issues, "gh_issue_list",
                         lambda *args: json.dumps(held if "label:refactor-owed" in args else []))
     monkeypatch.setattr(github, "gh_issue_create", lambda title, body: bodies.append(body) or "https://x/issues/77\n")
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
@@ -203,7 +204,7 @@ def test_a_row_naming_no_one_file_or_no_smell_is_filed_even_when_another_issue_h
              "body": "## cmd\n%s\n" % row}]
     bodies = []
     fake_processes.answers({"git": lambda line, **kwargs: (0, "cmd/main.go\0tool/main.go\0src/parse.py\0", "")})
-    monkeypatch.setattr(github, "gh_issue_list", lambda *args: json.dumps(held))
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *args: json.dumps(held))
     monkeypatch.setattr(github, "gh_issue_create", lambda title, body: bodies.append(body) or "https://x/issues/77\n")
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
     owed = tmp_path / "owed.md"
@@ -225,7 +226,7 @@ def test_each_row_left_out_is_named_on_stderr_with_the_number_of_the_issue_holdi
             {"number": 852, "title": "Refactor candidates left by #8", "url": "https://x/issues/852",
              "body": "## src\n- budget-spent | Long Function: shorten parse() in src/parse.py\n"}]
     fake_processes.answers({"git": lambda line, **kwargs: (0, "cmd/main.go\0src/parse.py\0", "")})
-    monkeypatch.setattr(github, "gh_issue_list", lambda *args: json.dumps(held))
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *args: json.dumps(held))
     monkeypatch.setattr(github, "gh_issue_create", lambda title, body: "https://x/issues/77\n")
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
     left_out = {"- out-of-bounds | Large Module: split cmd/main.go": "731",
@@ -250,7 +251,7 @@ def test_a_filed_row_is_not_named_on_stderr_though_another_issue_holds_its_file_
     filed = "- out-of-bounds | Long Function: shorten run() in cmd/main.go"
     bodies = []
     fake_processes.answers({"git": lambda line, **kwargs: (0, "cmd/main.go\0", "")})
-    monkeypatch.setattr(github, "gh_issue_list", lambda *args: json.dumps(held))
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *args: json.dumps(held))
     monkeypatch.setattr(github, "gh_issue_create", lambda title, body: bodies.append(body) or "https://x/issues/77\n")
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
     owed = tmp_path / "owed.md"
@@ -270,7 +271,7 @@ def test_when_every_row_is_left_out_and_the_run_has_no_candidates_issue_it_files
              "body": "## cmd\n- budget-spent | Large Module: extract the server from cmd/main.go\n"}]
     created = []
     fake_processes.answers({"git": lambda line, **kwargs: (0, "cmd/main.go\0", "")})
-    monkeypatch.setattr(github, "gh_issue_list",
+    monkeypatch.setattr(github_issues, "gh_issue_list",
                         lambda *args: json.dumps(held if "label:refactor-owed" in args else []))
     monkeypatch.setattr(github, "gh_issue_create",
                         lambda title, body: created.append(title) or "https://x/issues/77\n")
@@ -298,7 +299,7 @@ def test_when_every_row_is_left_out_the_runs_own_issue_body_becomes_one_line_nam
                "body": "## src\n%s\n" % second}]
     edited = []
     fake_processes.answers({"git": lambda line, **kwargs: (0, "cmd/main.go\0src/parse.py\0", "")})
-    monkeypatch.setattr(github, "gh_issue_list", lambda *args: json.dumps(listed))
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *args: json.dumps(listed))
 
     def edit(number, body_file):
         with open(body_file) as handle:
@@ -327,7 +328,7 @@ def test_when_every_row_is_left_out_replacing_the_runs_own_issue_body_exits_3_61
                "body": "## cmd\n%s\n" % row}]
     edited = []
     fake_processes.answers({"git": lambda line, **kwargs: (0, "cmd/main.go\0", "")})
-    monkeypatch.setattr(github, "gh_issue_list", lambda *args: json.dumps(listed))
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *args: json.dumps(listed))
     monkeypatch.setattr(github, "gh_issue_edit", lambda number, body_file: edited.append(str(number)))
     owed = tmp_path / "owed.md"
     owed.write_text(row + "\n")
@@ -345,7 +346,7 @@ def test_another_open_refactor_owed_issue_with_no_body_holds_no_row_and_the_rows
     listed = [{"number": 7, "title": "Refactor candidates left by #7", "url": "https://x/issues/7", "body": None}]
     bodies = []
     fake_processes.answers({"git": lambda line, **kwargs: (0, "cmd/main.go\0", "")})
-    monkeypatch.setattr(github, "gh_issue_list",
+    monkeypatch.setattr(github_issues, "gh_issue_list",
                         lambda *args: json.dumps(listed if "label:refactor-owed" in args else []))
     monkeypatch.setattr(github, "gh_issue_create", lambda title, body: bodies.append(body) or "https://x/issues/77\n")
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)

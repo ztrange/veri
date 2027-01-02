@@ -130,7 +130,7 @@ class World:
 
         self.processes = fake_processes.answers({"git ": git, "merge-lock.sh": script, "stack-red.sh": script,
                                                  "prose-owed.sh": script, "sh -c": run, "gh ": (0, "", "")})
-        monkeypatch.setattr(fix.github, "stack_pulls", stack_pulls)
+        monkeypatch.setattr(fix.github_stack, "stack_pulls", stack_pulls)
         monkeypatch.setattr(fix.github, "gh_comment_post", lambda number, body: self.posted.append((number, body)))
 
     def argv(self, n="12", red=RED):

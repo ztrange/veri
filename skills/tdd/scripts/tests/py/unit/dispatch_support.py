@@ -2,6 +2,7 @@
 import json
 
 import pytest
+from veri import github_pulls
 
 from dispatch_world import FakeWorld
 
@@ -87,11 +88,11 @@ def _overlap_case(monkeypatch, tmp_path, dispatch, solvable, named, prs, waits_b
 
 
 def _serve_pulls(monkeypatch, dispatch, read):
-    """github.open_pulls answering the raw pull requests <read>(fields, reader=...) returns, as the records the code reads."""
+    """github_pulls.open_pulls answering the raw pull requests <read>(fields, reader=...) returns, as the records the code reads."""
     def serve(query, reader=None):
         return dispatch.github.pulls_in(json.dumps(read(query.fields, reader=reader)))
 
-    monkeypatch.setattr(dispatch.github, "open_pulls", serve)
+    monkeypatch.setattr(github_pulls, "open_pulls", serve)
 
 
 def _auto_poll(dispatch, tick, role_state=("n=auto",)):

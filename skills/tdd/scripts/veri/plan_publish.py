@@ -12,6 +12,7 @@ import fused
 import fused_step
 import github
 import github_outage
+import github_pulls
 import ledger as ledgers
 import pr_body
 import run_dir
@@ -235,7 +236,8 @@ def draft_pr(here, draft):
     n, wt, settled, _ = here
     if github_outage.pull_requests_down(wt):
         return "issue#%s" % n
-    found = gh(PR_STEP, "api", github.head_pulls_path(draft.branch), "-q", github.FIRST_PULL_URL, wt=wt).strip()
+    found = gh(PR_STEP, "api", github_pulls.head_pulls_path(draft.branch), "-q", github_pulls.FIRST_PULL_URL,
+               wt=wt).strip()
     if found:
         return found
     code, out, _ = fused.call(fused.script("stack-branch.sh"), cwd=wt)

@@ -4,6 +4,7 @@ import json
 import subprocess
 
 import pytest
+from veri import github_pulls
 
 from process_fakes import gh_query
 
@@ -28,7 +29,7 @@ def test_open_pulls_reads_the_rest_pages_and_names_both_shapes_the_same_way(gith
         REST_LIST % 1: (0, json.dumps([REST_SHAPED, {"number": 9}]) + "\n", ""),
         REST_LIST % 2: (0, "[]\n", ""),
     })
-    pulls = github.open_pulls(github.PullQuery(FIELDS))
+    pulls = github_pulls.open_pulls(github.PullQuery(FIELDS))
     assert fake.calls[:1] == [REST_LIST % 1] and fake.calls[1:] in ([], [REST_LIST % 2])
     assert pulls[0] == github.Pull(number=7, url="https://api.github.com/repos/o/r/pulls/7",
                                    html_url="https://github.com/o/r/pull/7", draft=True, head_ref="tdd/3-x",
@@ -42,7 +43,7 @@ def test_open_pulls_reads_a_graphql_answer_into_the_same_record_when_the_driver_
     fake = fake_processes.answers({
         "gh pr list --state open --limit 10000 --json " + FIELDS: (0, json.dumps([GRAPHQL_SHAPED]), ""),
     })
-    pulls = github.open_pulls(github.PullQuery(FIELDS))
+    pulls = github_pulls.open_pulls(github.PullQuery(FIELDS))
     assert len(fake.calls) == 1
     assert pulls == [github.Pull(number=8, url="https://github.com/o/r/pull/8", html_url=None, draft=False,
                                  head_ref="tdd/4-y", head_sha="def", body="", state="OPEN", labels=("a", "b"))]
@@ -55,24 +56,24 @@ def test_open_pulls_falls_back_to_rest_when_the_driver_is_auto_and_graphql_refus
         REST_LIST % 1: (0, json.dumps([REST_SHAPED]), ""),
         REST_LIST % 2: (0, "[]", ""),
     })
-    assert [p.number for p in github.open_pulls(github.PullQuery(FIELDS))] == [7]
+    assert [p.number for p in github_pulls.open_pulls(github.PullQuery(FIELDS))] == [7]
     assert fake.calls[0].startswith("gh pr list") and fake.calls[1:2] == [REST_LIST % 1]
     assert fake.calls[2:] in ([], [REST_LIST % 2])
 
 
 def test_open_pulls_asks_for_one_head_branch_and_leaves_gh_its_default_limit_when_limit_is_none(github, fake_processes, monkeypatch):
     fake = fake_processes.answers({"gh api": [(0, "[]", "")]})
-    assert github.open_pulls(github.PullQuery(FIELDS, head="tdd/3-x")) == []
+    assert github_pulls.open_pulls(github.PullQuery(FIELDS, head="tdd/3-x")) == []
     assert fake.calls == ["gh api repos/{owner}/{repo}/pulls?state=open&per_page=100&head={owner}:tdd/3-x&page=1"]
     monkeypatch.setenv("VERI_GH_DRIVER", "graphql")
     fake = fake_processes.answers({"gh pr list": (0, "[]", "")})
-    github.open_pulls(github.PullQuery(FIELDS, head="tdd/3-x", limit=None))
+    github_pulls.open_pulls(github.PullQuery(FIELDS, head="tdd/3-x", limit=None))
     assert fake.calls == ["gh pr list --head tdd/3-x --state open --json " + FIELDS]
 
 
 def test_open_pulls_asks_for_every_state_and_one_repo_when_told(github, fake_processes):
     fake = fake_processes.answers({"gh api": [(0, "[]", "")]})
-    github.open_pulls(github.PullQuery(FIELDS, state="all", repo="o/r"))
+    github_pulls.open_pulls(github.PullQuery(FIELDS, state="all", repo="o/r"))
     assert fake.calls == ["gh api repos/o/r/pulls?state=all&per_page=100&page=1"]
 
 
@@ -80,28 +81,28 @@ def test_open_pulls_reads_prs_json_from_the_fixture_directory_and_starts_no_proc
     (tmp_path / "prs.json").write_text(json.dumps([REST_SHAPED, GRAPHQL_SHAPED]))
     monkeypatch.setenv("VERI_GH_JSON", str(tmp_path))
     fake = fake_processes.answers({})
-    assert [p.number for p in github.open_pulls(github.PullQuery(FIELDS))] == [7, 8]
+    assert [p.number for p in github_pulls.open_pulls(github.PullQuery(FIELDS))] == [7, 8]
     assert fake.calls == []
 
 
 def test_open_pulls_filters_a_fixture_by_the_head_ref_of_its_rest_shape(github, fake_processes, monkeypatch, tmp_path):
     (tmp_path / "prs.json").write_text(json.dumps([REST_SHAPED, GRAPHQL_SHAPED]))
     monkeypatch.setenv("VERI_GH_JSON", str(tmp_path))
-    assert [p.number for p in github.open_pulls(github.PullQuery(FIELDS, head="tdd/3-x"))] == [7]
-    assert github.open_pulls(github.PullQuery(FIELDS, head="tdd/4-y")) == []
+    assert [p.number for p in github_pulls.open_pulls(github.PullQuery(FIELDS, head="tdd/3-x"))] == [7]
+    assert github_pulls.open_pulls(github.PullQuery(FIELDS, head="tdd/4-y")) == []
 
 
 def test_open_pulls_raises_no_answer_when_the_first_page_is_refused(github, fake_processes):
     fake_processes.answers({"gh api": (1, "", "HTTP 500")})
     with pytest.raises(github.NoAnswer):
-        github.open_pulls(github.PullQuery(FIELDS))
+        github_pulls.open_pulls(github.PullQuery(FIELDS))
 
 
 def test_open_pulls_text_carries_the_pages_read_in_the_no_answer_of_a_later_page(github, fake_processes):
     first = json.dumps(list(range(100)))
     fake_processes.answers({REST_LIST % 1: (0, first + "\n", ""), REST_LIST % 2: (1, "", "HTTP 500")})
     with pytest.raises(github.NoAnswer) as refused:
-        github.open_pulls_text(github.PullQuery(FIELDS))
+        github_pulls.open_pulls_text(github.PullQuery(FIELDS))
     assert refused.value.answer == first
 
 
@@ -127,8 +128,8 @@ def test_closed_issues_reads_the_issue_numbers_a_body_closes_in_order(github, bo
 def test_pull_reads_one_pull_request_by_url_or_number_over_rest_into_the_same_record(github, fake_processes):
     raw = dict(REST_SHAPED, mergeable=True)
     fake = fake_processes.answers({"gh api": (0, json.dumps(raw), "")})
-    by_url = github.pull("https://github.com/o/r/pull/7", "o/r")
-    by_number = github.pull(7)
+    by_url = github_pulls.pull("https://github.com/o/r/pull/7", "o/r")
+    by_number = github_pulls.pull(7)
     assert fake.calls == ["gh api repos/o/r/pulls/7", "gh api repos/{owner}/{repo}/pulls/7"]
     assert by_url == by_number and by_url.mergeable is True
     assert (by_url.number, by_url.draft, by_url.head_sha, by_url.body) == (7, True, "abc", "Closes #3")
@@ -136,23 +137,23 @@ def test_pull_reads_one_pull_request_by_url_or_number_over_rest_into_the_same_re
 
 def test_pull_says_none_for_a_flag_the_answer_does_not_carry(github, fake_processes):
     fake_processes.answers({"gh api": (0, '{"number": 7, "head": {}}', "")})
-    pull = github.pull(7)
+    pull = github_pulls.pull(7)
     assert (pull.draft, pull.mergeable, pull.head_sha) == (None, None, None)
     fake_processes.answers({"gh api": (0, '{"number": 7, "head": {"sha": null}}', "")})
-    assert github.pull(7).head_sha == ""
+    assert github_pulls.pull(7).head_sha == ""
 
 
 def test_pull_raises_no_answer_with_gh_s_stderr_as_its_detail_and_echoes_none_of_it(github, fake_processes, capsys):
     fake_processes.answers({"gh api": (1, "", "HTTP 404: Not Found\n")})
     with pytest.raises(github.NoAnswer) as refused:
-        github.pull(7)
+        github_pulls.pull(7)
     assert (refused.value.detail, capsys.readouterr().err) == ("HTTP 404: Not Found\n", "")
 
 
 def test_pull_raises_a_value_error_on_an_answer_that_is_not_json(github, fake_processes):
     fake_processes.answers({"gh api": (0, "<html>502</html>", "")})
     with pytest.raises(ValueError):
-        github.pull(7)
+        github_pulls.pull(7)
 
 
 @pytest.mark.parametrize("cross, expected", [(True, True), (False, False)])
@@ -176,7 +177,7 @@ def test_a_rest_record_s_head_is_in_another_repository_unless_its_head_and_base_
 def test_joined_issues_asks_gh_pr_list_for_the_field_that_says_where_a_pr_s_head_is_3973(github, fake_processes, monkeypatch):
     monkeypatch.setenv("VERI_GH_DRIVER", "graphql")
     fake = fake_processes.answers({"gh pr list": (0, "[]", "")})
-    github.joined_issues("stack")
+    github_pulls.joined_issues("stack")
     assert fake.calls == [
         "gh pr list --base stack --state merged --limit 10000 --json number,body,state,baseRefName,isCrossRepository,url"]
 
@@ -191,7 +192,7 @@ def test_merged_pulls_are_the_pull_requests_the_answer_says_merged_into_the_base
         {"number": 7, "body": "Closes #9", "state": "MERGED", "baseRefName": "trunk", "isCrossRepository": False},
     ]), "")})
 
-    found = github.merged_pulls("stack")
+    found = github_pulls.merged_pulls("stack")
 
     assert [(pr.number, pr.body, pr.cross_repository) for pr in found] == [(4, "Closes #9", False), (5, "Closes #9", True)]
 
@@ -203,7 +204,7 @@ def test_5211_merged_pulls_on_the_graphql_route_asks_for_each_pull_requests_url_
         {"number": 4, "body": "Closes #9", "state": "MERGED", "baseRefName": "stack", "isCrossRepository": False,
          "url": "https://github.com/o/r/pull/4"}]), "")})
 
-    found = github.merged_pulls("stack")
+    found = github_pulls.merged_pulls("stack")
 
     assert (fake.calls[0].rsplit(" ", 1)[-1].split(","), [pr.url for pr in found]) == (
         ["number", "body", "state", "baseRefName", "isCrossRepository", "url"], ["https://github.com/o/r/pull/4"])
@@ -212,13 +213,13 @@ def test_5211_merged_pulls_on_the_graphql_route_asks_for_each_pull_requests_url_
 def test_pr_body_edit_patches_the_pull_requests_body_over_rest_and_a_refusal_is_no_answer(github, fake_processes):
     fake = fake_processes.answers({"gh api": (0, "{}", "")})
 
-    github.pr_body_edit(4, "Reverted from stack by abc")
+    github_pulls.pr_body_edit(4, "Reverted from stack by abc")
 
     assert fake.argvs == [["gh", "api", "-X", "PATCH", "repos/{owner}/{repo}/pulls/4", "-f",
                            "body=Reverted from stack by abc"]]
     fake_processes.answers({"gh api": (1, "", "HTTP 403")})
     with pytest.raises(github.NoAnswer):
-        github.pr_body_edit(4, "x")
+        github_pulls.pr_body_edit(4, "x")
 
 
 @pytest.mark.parametrize("raw", [{"number": 1}, {"number": 1, "isCrossRepository": None}])
@@ -230,7 +231,7 @@ def test_gh_pr_create_posts_head_base_title_and_body_to_the_rest_pulls_route_and
         github, fake_processes):
     fake = fake_processes.answers({"gh api": (0, "https://github.com/o/r/pull/12\n", "")})
 
-    url = github.gh_pr_create("veri-install", "main", "a title", "a body")
+    url = github_pulls.gh_pr_create("veri-install", "main", "a title", "a body")
 
     assert url == "https://github.com/o/r/pull/12"
     assert fake.argvs == [["gh", "api", "-X", "POST", "repos/{owner}/{repo}/pulls", "-f", "head=veri-install",
@@ -242,7 +243,7 @@ def test_gh_pr_create_posts_head_base_title_and_body_to_the_rest_pulls_route_and
     ([], ""),
 ])
 def test_5145_first_pull_url_answers_the_first_listed_pull_requests_html_url_and_nothing_for_an_empty_list(github, listed, expected):
-    assert gh_query(github.FIRST_PULL_URL, json.dumps(listed)) == (0, expected, "")
+    assert gh_query(github_pulls.FIRST_PULL_URL, json.dumps(listed)) == (0, expected, "")
 
 
 def test_a_pull_query_of_fields_alone_is_open_any_head_up_to_10000_in_this_repository_6472(github):
@@ -262,7 +263,7 @@ def test_open_pulls_given_a_pull_query_asks_gh_for_what_the_query_says_6472(
         github, fake_processes, monkeypatch, driver, query, command):
     monkeypatch.setenv("VERI_GH_DRIVER", driver)
     fake = fake_processes.answers({"gh ": (0, "[]", "")})
-    assert github.open_pulls(github.PullQuery(FIELDS, **query)) == []
+    assert github_pulls.open_pulls(github.PullQuery(FIELDS, **query)) == []
     assert fake.calls == [command]
 
 
@@ -272,8 +273,8 @@ def test_open_pulls_text_given_a_pull_query_answers_a_fixture_filtered_to_its_he
     monkeypatch.setenv("VERI_GH_JSON", str(tmp_path))
     fake = fake_processes.answers({})
     query = github.PullQuery(FIELDS, head="tdd/3-x")
-    assert json.loads(github.open_pulls_text(query)) == [REST_SHAPED]
-    assert [p.number for p in github.open_pulls(query)] == [7]
+    assert json.loads(github_pulls.open_pulls_text(query)) == [REST_SHAPED]
+    assert [p.number for p in github_pulls.open_pulls(query)] == [7]
     assert fake.calls == []
 
 
@@ -282,15 +283,15 @@ def test_open_pulls_text_given_a_pull_query_carries_the_pages_read_in_the_no_ans
     first = json.dumps(list(range(100)))
     fake_processes.answers({REST_LIST % 1: (0, first + "\n", ""), REST_LIST % 2: (1, "", "HTTP 500")})
     with pytest.raises(github.NoAnswer) as refused:
-        github.open_pulls_text(github.PullQuery(FIELDS))
+        github_pulls.open_pulls_text(github.PullQuery(FIELDS))
     assert refused.value.answer == first
 
 
 @pytest.mark.parametrize("call", [
-    lambda github, query, reader: github.open_pulls(query, reader),
-    lambda github, query, reader: github.open_pulls(query, reader=reader),
-    lambda github, query, reader: github.pulls_in(github.open_pulls_text(query, reader)),
-    lambda github, query, reader: github.pulls_in(github.open_pulls_text(query, reader=reader)),
+    lambda github, query, reader: github_pulls.open_pulls(query, reader),
+    lambda github, query, reader: github_pulls.open_pulls(query, reader=reader),
+    lambda github, query, reader: github.pulls_in(github_pulls.open_pulls_text(query, reader)),
+    lambda github, query, reader: github.pulls_in(github_pulls.open_pulls_text(query, reader=reader)),
 ])
 def test_a_pull_query_read_with_a_reader_reads_the_rest_pages_through_it_6472(github, fake_processes, call):
     fake = fake_processes.answers({})

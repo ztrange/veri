@@ -116,10 +116,10 @@ class World:
         def comment_post(number, body):
             self.posted.append((number, body))
 
-        monkeypatch.setattr(culprit.github, "workflow_runs", workflow_runs)
-        monkeypatch.setattr(culprit.github, "run_failed_log", run_failed_log)
-        monkeypatch.setattr(culprit.github, "check_runs", check_runs)
-        monkeypatch.setattr(culprit.github, "stack_pulls", stack_pulls)
+        monkeypatch.setattr(culprit.github_stack, "workflow_runs", workflow_runs)
+        monkeypatch.setattr(culprit.github_stack, "run_failed_log", run_failed_log)
+        monkeypatch.setattr(culprit.github_stack, "check_runs", check_runs)
+        monkeypatch.setattr(culprit.github_stack, "stack_pulls", stack_pulls)
         monkeypatch.setattr(culprit.github, "issue_comments", issue_comments)
         monkeypatch.setattr(culprit.github, "gh_comment_post", comment_post)
 
@@ -339,7 +339,7 @@ def test_exits_2_with_nothing_on_stdout_when_no_answer_can_be_had(monkeypatch, r
                     fetch=128 if given == "fetch" else 0, stack=given != "unnamed",
                     command=None if given == "no command" else 'make test TESTS="$1"', checkout=given != "checkout")
     if given == "checks no answer":
-        monkeypatch.setattr(culprit.github, "check_runs", lambda commit: (_ for _ in ()).throw(no_answer(culprit, "x")))
+        monkeypatch.setattr(culprit.github_stack, "check_runs", lambda commit: (_ for _ in ()).throw(no_answer(culprit, "x")))
 
     code, out, err = run_cli(culprit, [red])
 
@@ -407,7 +407,7 @@ def test_reads_the_failed_log_of_the_attempt_that_answered_not_of_the_re_run_sti
     going = (sha(2), "https://github.com/o/r/actions/runs/42", "in_progress", None, "2026-11-16T10:00:00Z", 3, 7)
     world = stacked(["feat: a (#1)", "feat: b (#2)"], runs=[going],
                     reds={sha(2): ["t/test_a.py::test_x"]})
-    monkeypatch.setattr(culprit.github, "run_attempt",
+    monkeypatch.setattr(culprit.github_stack, "run_attempt",
                         lambda run_id, attempt: ("completed", {2: "cancelled", 1: "failure"}[attempt]))
 
     code, _, _ = run_cli(culprit, [sha(2)])

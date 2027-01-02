@@ -6,6 +6,7 @@ import re
 
 import pytest
 from github_support import fake_gh, unsized
+from veri import github_issues
 
 
 @pytest.fixture
@@ -29,7 +30,7 @@ def test_gh_issue_list_reads_the_rest_issues_listing_dropping_pull_requests_and_
         ("gh", "api", path + "3"): (0, "[]", ""),
     })
 
-    answer = github.gh_issue_list("--state", "all", "--limit", "1000", "--json", "number,state")
+    answer = github_issues.gh_issue_list("--state", "all", "--limit", "1000", "--json", "number,state")
 
     assert json.loads(answer) == [{"number": 1, "state": "OPEN"}, {"number": 3, "state": "CLOSED"}]
     assert [call[:3] for call in fake.argvs if call[1] != "api"] == []
@@ -62,7 +63,7 @@ def test_4663_gh_issue_list_under_rest_never_runs_gh_issue_list(fake_processes, 
 
     monkeypatch.setattr(github, "run_gh", spy)
 
-    out = github.gh_issue_list("--state", "open", "--limit", "5", "--search", "x in:title", "--json", "number,title")
+    out = github_issues.gh_issue_list("--state", "open", "--limit", "5", "--search", "x in:title", "--json", "number,title")
 
     assert [c for c in calls if c[:2] == ("issue", "list")] == []
     assert json.loads(out) == [{"number": 7, "title": "x in title", "url": "https://github.example/o/r/issues/7"}]
@@ -90,7 +91,7 @@ def test_4663_gh_issue_list_search_with_state_all_sends_no_state_qualifier_since
 
     fake_processes.answers({}, default=github_search)
 
-    out = github.gh_issue_list("--state", "all", "--limit", "5", "--search", "x in:title", "--json", "number")
+    out = github_issues.gh_issue_list("--state", "all", "--limit", "5", "--search", "x in:title", "--json", "number")
 
     assert ([r["number"] for r in json.loads(out)], [q for q in queries if "state:" in q]) == ([7], [])
 
@@ -101,4 +102,4 @@ def test_4663_gh_issue_list_search_raises_no_answer_when_the_rest_search_read_ex
     fake_processes.answers({}, default=lambda line, **kwargs: (1, "", "HTTP 422: search failed"))
 
     with pytest.raises(github.NoAnswer):
-        github.gh_issue_list("--state", "open", "--limit", "5", "--search", "x in:title", "--json", "number,title")
+        github_issues.gh_issue_list("--state", "open", "--limit", "5", "--search", "x in:title", "--json", "number,title")

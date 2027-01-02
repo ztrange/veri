@@ -8,6 +8,7 @@ import sys
 
 import pytest
 from github_support import fake_gh
+from veri import github_pulls
 
 from conftest import SCRIPTS
 
@@ -87,4 +88,4 @@ def test_gh_pr_diff_names_answers_every_file_of_a_pr_spanning_two_rest_pages_whe
 
     fake_processes.answers({}, default=answer)
 
-    assert github.gh_pr_diff_names(12) == first + ["b/three.py"]
+    assert github_pulls.gh_pr_diff_names(12) == first + ["b/three.py"]

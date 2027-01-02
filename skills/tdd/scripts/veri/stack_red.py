@@ -8,6 +8,7 @@ import sys
 
 import entry
 import github
+import github_stack
 import run_dir
 import stack_branch
 
@@ -31,7 +32,7 @@ def _answer(run):
     if status == "completed" and conclusion != "cancelled":
         return conclusion, attempt
     for earlier in range(attempt - 1, 0, -1):
-        status, conclusion = github.run_attempt(run_id(run), earlier)
+        status, conclusion = github_stack.run_attempt(run_id(run), earlier)
         if status != "completed":
             raise github.NoAnswer("", "run %s attempt %d reads %r, not completed" % (run_id(run), earlier, status))
         if conclusion != "cancelled":
@@ -113,7 +114,7 @@ def main(argv):
                             prefix="stack-red: ")
     stack = span[0]
     try:
-        runs = github.workflow_runs(stack)
+        runs = github_stack.workflow_runs(stack)
     except github.NoAnswer as no:
         return entry.refuse(" ".join(str(no.detail or no.answer).split()), prefix="stack-red: ")
     answers = by_workflow(runs)

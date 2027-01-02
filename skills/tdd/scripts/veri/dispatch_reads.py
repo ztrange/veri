@@ -11,6 +11,8 @@ import time
 
 import author_trust
 import github
+import github_issues
+import github_pulls
 import json_documents
 import paths
 import pid_file
@@ -116,7 +118,7 @@ def pr_state(pr_url):
 
 
 def issue_states(issues):
-    listed = json.loads(github.gh_issue_list("--state", "all", "--limit", "1000", "--json", "number,state"))
+    listed = json.loads(github_issues.gh_issue_list("--state", "all", "--limit", "1000", "--json", "number,state"))
     states = {str(item["number"]): item["state"] for item in listed}
     return {issue: states[issue] for issue in issues if issue in states}
 
@@ -177,7 +179,7 @@ def blocked_by(run, issue):
 
 def parked_issues():
     """The numbers of the open issues labelled parked, as strings."""
-    listed = answered("the parked issue list", github.gh_issue_list,
+    listed = answered("the parked issue list", github_issues.gh_issue_list,
                       "--state", "open", "--label", "parked", "--limit", "1000", "--json", "number",
                       reader=github.gh_api_tagged)
     return {str(item["number"]) for item in json.loads(listed)}
@@ -199,7 +201,7 @@ def run_prs():
         prs = []
         parked = via("parked_issues")()
         query = github.PullQuery("number,url,isDraft,headRefName,headRefOid,labels,isCrossRepository", limit=None)
-        for pr in answered("the open PR list", github.open_pulls, query, reader=github.gh_api_tagged):
+        for pr in answered("the open PR list", github_pulls.open_pulls, query, reader=github.gh_api_tagged):
             if "parked" in pr.labels or head_issue(pr.head_ref) in parked:
                 continue
             if pr.draft is True and pr.head_ref.startswith("tdd/") and not pr.cross_repository:
@@ -216,7 +218,7 @@ def run_pr_paths():
     changed = {}
     for url, number, sha in run_prs():
         if (url, sha) not in diffs:
-            diffs[(url, sha)] = answered(f"{url}'s diff", github.gh_pr_diff_names, number)
+            diffs[(url, sha)] = answered(f"{url}'s diff", github_pulls.gh_pr_diff_names, number)
         changed[url] = diffs[(url, sha)]
     return changed
 

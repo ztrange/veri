@@ -10,7 +10,8 @@ import ci_flake
 import ci_marks
 import event_log
 from ci_decision import CANCELLED, PENDING
-from github import NoAnswer, gh_api_tagged, gh_rest_list, pull
+from github import NoAnswer, gh_api_tagged, gh_rest_list
+from github_pulls import pull
 from json_documents import documents
 
 RUN = ""

@@ -14,6 +14,7 @@ from dispatch_support import (
     no_unfaked_process_listing,  # noqa: F401
     target_repo_o_r,  # noqa: F401
 )
+from veri import github_pulls
 
 
 @pytest.fixture
@@ -25,7 +26,7 @@ def _real_overlap_reads(monkeypatch, dispatch, prs, bodies, diffs):
     monkeypatch.setattr(dispatch, "run_pr_paths", _REAL["run_pr_paths"])
     monkeypatch.setattr(dispatch, "issue_paths", _REAL["issue_paths"])
     _serve_pulls(monkeypatch, dispatch, lambda fields, **extra: prs)
-    monkeypatch.setattr(dispatch.github, "gh_pr_diff_names", lambda number: diffs[number])
+    monkeypatch.setattr(github_pulls, "gh_pr_diff_names", lambda number: diffs[number])
     monkeypatch.setattr(dispatch.github, "gh_issue_view", lambda issue, field: bodies[issue])
 
 

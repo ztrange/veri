@@ -12,6 +12,7 @@ import detect_test_command
 import entry
 import git
 import github
+import github_stack
 import rerun_alone
 import stack_branch
 import stack_green
@@ -111,7 +112,7 @@ def _tested_base(span):
     Older ends past that bound are not read."""
     ends = [at for at, end in enumerate(stack_green.issue_ends([subject for _, subject in span])) if end][::-1]
     for at in ends[:stack_green.ENDS_READ]:
-        if stack_green.tested(github.check_runs(span[at][0])):
+        if stack_green.tested(github_stack.check_runs(span[at][0])):
             return at
     return -1
 
@@ -132,7 +133,7 @@ def _search_inputs(red):
     shas = [commit for commit, _ in commits]
     if red not in shas:
         raise _NoAnswer("%s is not a commit of origin/%s..origin/%s" % (red, default, stack))
-    answers = stack_red.by_workflow([run for run in github.workflow_runs(stack) if run[0] == red])
+    answers = stack_red.by_workflow([run for run in github_stack.workflow_runs(stack) if run[0] == red])
     red_runs = [found for found in answers.values() if isinstance(found, tuple) and found[1] not in stack_red.GREEN]
     if not red_runs:
         lost = [found for found in answers.values() if isinstance(found, github.NoAnswer)]
@@ -143,7 +144,8 @@ def _search_inputs(red):
     run, _, attempt = max(red_runs, key=lambda found: found[0][4])
     url = run[1]
     try:
-        cases = rerun_alone.named_targets(ci_flake.runner_text(github.run_failed_log(stack_red.run_id(run), attempt)))
+        cases = rerun_alone.named_targets(ci_flake.runner_text(
+            github_stack.run_failed_log(stack_red.run_id(run), attempt)))
     except ValueError as unread:
         raise _NoAnswer("the failed log of %s cannot be read: %s" % (url, unread)) from None
     if not cases:
@@ -187,7 +189,7 @@ def _comment(stack, default, body):
     (author_trust.trusted_comment) already holds exactly <body> as github.published posts it: a stranger's copy
     never stops it. With none open, or several, nothing is posted and stderr says so. NoAnswer from GitHub passes
     up."""
-    pulls = github.stack_pulls(stack, default)
+    pulls = github_stack.stack_pulls(stack, default)
     if len(pulls) != 1:
         print("stack-culprit: %d open pull requests track %s; no comment posted" % (len(pulls), stack), file=sys.stderr)
         return

@@ -14,6 +14,7 @@ from dispatch_support import (
     no_unfaked_process_listing,  # noqa: F401
     target_repo_o_r,  # noqa: F401
 )
+from veri import github_pulls
 
 
 @pytest.fixture
@@ -80,7 +81,7 @@ def test_main_exits_2_naming_the_diff_read_after_one_read_when_gh_pr_diff_answer
         reads.append(number)
         raise dispatch.github.NoAnswer("", "HTTP 404: Not Found\n")
 
-    monkeypatch.setattr(dispatch.github, "gh_pr_diff_names", gh_pr_diff_names)
+    monkeypatch.setattr(github_pulls, "gh_pr_diff_names", gh_pr_diff_names)
 
     try:
         code = dispatch.main(["--target", "1"])
@@ -109,7 +110,7 @@ def test_main_goes_on_to_launch_when_gh_pr_diff_answers_http_5xx_for_the_first_r
             raise dispatch.github.NoAnswer("", f"HTTP {status}\n")
         return ["skills/tdd/SCRIPTS.md"]
 
-    monkeypatch.setattr(dispatch.github, "gh_pr_diff_names", gh_pr_diff_names)
+    monkeypatch.setattr(github_pulls, "gh_pr_diff_names", gh_pr_diff_names)
 
     try:
         code = dispatch.main(["--target", "1"])
@@ -137,7 +138,7 @@ def test_main_retries_a_pr_diff_read_three_times_then_exits_2_naming_it_issue_35
             raise dispatch.github.NoAnswer("", "HTTP 503\n")
         return ["skills/tdd/SCRIPTS.md"]
 
-    monkeypatch.setattr(dispatch.github, "gh_pr_diff_names", gh_pr_diff_names)
+    monkeypatch.setattr(github_pulls, "gh_pr_diff_names", gh_pr_diff_names)
 
     try:
         code = dispatch.main(["--target", "1"])
@@ -165,7 +166,7 @@ def test_main_goes_on_to_launch_when_the_open_pr_list_read_answers_http_500_for_
         return [{"number": 90, "url": "https://github.com/o/r/pull/90", "isCrossRepository": False, "isDraft": True, "headRefName": "tdd/80-other"}]
 
     _serve_pulls(monkeypatch, dispatch, open_prs)
-    monkeypatch.setattr(dispatch.github, "gh_pr_diff_names", lambda number: ["skills/tdd/SCRIPTS.md"])
+    monkeypatch.setattr(github_pulls, "gh_pr_diff_names", lambda number: ["skills/tdd/SCRIPTS.md"])
 
     try:
         code = dispatch.main(["--target", "1"])
@@ -217,7 +218,7 @@ def test_main_goes_on_to_launch_when_gh_pr_diff_fails_connecting_to_api_github_c
             raise dispatch.github.NoAnswer("", "error connecting to api.github.com\n")
         return ["skills/tdd/SCRIPTS.md"]
 
-    monkeypatch.setattr(dispatch.github, "gh_pr_diff_names", gh_pr_diff_names)
+    monkeypatch.setattr(github_pulls, "gh_pr_diff_names", gh_pr_diff_names)
 
     try:
         code = dispatch.main(["--target", "1"])
@@ -245,7 +246,7 @@ def test_main_sleeps_the_vari_dispatch_retry_sleep_seconds_once_per_failed_http_
             raise dispatch.github.NoAnswer("", "HTTP 500\n")
         return ["skills/tdd/SCRIPTS.md"]
 
-    monkeypatch.setattr(dispatch.github, "gh_pr_diff_names", gh_pr_diff_names)
+    monkeypatch.setattr(github_pulls, "gh_pr_diff_names", gh_pr_diff_names)
 
     try:
         dispatch.main(["--target", "1"])

@@ -7,6 +7,7 @@ import subprocess
 import threading
 
 import pytest
+from veri import github_issues
 
 BODY = "## Acceptance criteria\n\n- [ ] first criterion alpha\n- [ ] second criterion bravo\n"
 
@@ -557,7 +558,7 @@ def test_6345_replay_files_a_queued_issue_no_open_issue_has_the_exact_title_of_w
         created.append((title, body, sorted(labels)))
         return "https://github.com/o/r/issues/71\n"
 
-    monkeypatch.setattr(hub.github, "gh_issue_list", lambda *args: json.dumps(near))
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *args: json.dumps(near))
     monkeypatch.setattr(hub.github, "gh_issue_create", create)
     monkeypatch.setattr(hub.github, "gh_issue_edit", hub.gh_issue_edit)
     monkeypatch.setattr(hub.github, "gh_issue_add_label", lambda *args: labelled_later.append(args))
@@ -583,7 +584,7 @@ def test_6345_replay_replaces_the_body_of_the_open_issue_with_the_queued_exact_t
         created.append(args)
         return "https://github.com/o/r/issues/73\n"
 
-    monkeypatch.setattr(hub.github, "gh_issue_list", lambda *args: json.dumps(found))
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *args: json.dumps(found))
     monkeypatch.setattr(hub.github, "gh_issue_create", create)
     monkeypatch.setattr(hub.github, "gh_issue_edit", hub.gh_issue_edit)
     monkeypatch.setattr(hub.github, "gh_issue_add_label", lambda *args: None)
@@ -729,7 +730,7 @@ def test_6345_replay_keeps_a_refused_issue_entry_and_every_later_one_in_order_ex
     def refuse(*args):
         raise hub.github.NoAnswer("HTTP 403: You have exceeded a secondary rate limit")
 
-    monkeypatch.setattr(hub.github, "gh_issue_list", lambda *args: "[]")
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *args: "[]")
     monkeypatch.setattr(hub.github, "gh_issue_create", refuse)
     hub.enqueue({"type": "issue", "title": title, "body": "## skills\n- one row\n",
                  "labels": ["refactor", "refactor-owed"], "key": "i1"}, comment("b2"), tick("t3", 2))

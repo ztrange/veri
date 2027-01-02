@@ -3,6 +3,7 @@ import importlib
 import subprocess
 
 import pytest
+from veri import github_pulls
 
 from conftest import SCRIPTS
 from repo_builder import commit_all, git, new_repo
@@ -46,8 +47,8 @@ def pulls(monkeypatch):
                             state="OPEN", labels=(), cross_repository=fork)
                 for h, fork in own if query.head in (None, h)]
 
-    monkeypatch.setattr(github, "gh_pr_create", create, raising=False)
-    monkeypatch.setattr(github, "open_pulls", listed)
+    monkeypatch.setattr(github_pulls, "gh_pr_create", create, raising=False)
+    monkeypatch.setattr(github_pulls, "open_pulls", listed)
     return opened
 
 

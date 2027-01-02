@@ -28,7 +28,7 @@ def test_incremental_refresh_replaces_the_links_of_a_refetched_issue_so_a_link_f
         reads.append(args[args.index("--search") + 1].split())
         return json.dumps(live)
 
-    monkeypatch.setattr(report_cache.github, "gh_issue_list", fake_gh_issue_list)
+    monkeypatch.setattr(report_cache.github_issues, "gh_issue_list", fake_gh_issue_list)
 
     code, out, err = run_cli(report_cache, ["refresh"], cwd=tmp_path)
 
@@ -145,7 +145,7 @@ def test_refresh_fetches_comments_of_an_issue_closed_6_days_ago_and_not_of_one_c
         since = search[len("closed:>="):]
         return json.dumps([{"number": i["number"], "comments": comments} for i in paged if i["closedAt"][:10] >= since])
 
-    monkeypatch.setattr(report_cache.github, "gh_issue_list", fake_gh_issue_list)
+    monkeypatch.setattr(report_cache.github_issues, "gh_issue_list", fake_gh_issue_list)
 
     code, out, err = run_cli(report_cache, ["refresh"], cwd=tmp_path)
 
@@ -175,7 +175,7 @@ def test_refresh_whose_comments_search_returns_search_cap_rows_exits_2_and_write
             return json.dumps([])
         return json.dumps([{"number": n, "comments": []} for n in range(1, report_cache.SEARCH_CAP + 1)])
 
-    monkeypatch.setattr(report_cache.github, "gh_issue_list", fake_gh_issue_list)
+    monkeypatch.setattr(report_cache.github_issues, "gh_issue_list", fake_gh_issue_list)
 
     code, out, err = run_cli(report_cache, ["refresh"], cwd=tmp_path)
 
@@ -202,7 +202,7 @@ def test_refresh_whose_comments_search_fails_and_whose_created_listing_returns_s
             raise report_cache.github.NoAnswer("HTTP 504: 504 Gateway Timeout")
         return json.dumps(paged)
 
-    monkeypatch.setattr(report_cache.github, "gh_issue_list", fake_gh_issue_list)
+    monkeypatch.setattr(report_cache.github_issues, "gh_issue_list", fake_gh_issue_list)
 
     code, out, err = run_cli(report_cache, ["refresh"], cwd=tmp_path)
 
@@ -214,7 +214,7 @@ def test_refresh_with_a_bad_comment_chunk_exits_2_naming_the_knob_and_its_value_
     report_cache = importlib.import_module("veri.report_cache")
     (tmp_path / ".git").mkdir()
     calls = []
-    monkeypatch.setattr(report_cache.github, "gh_issue_list", lambda *args: calls.append(args) or "[]")
+    monkeypatch.setattr(report_cache.github_issues, "gh_issue_list", lambda *args: calls.append(args) or "[]")
     monkeypatch.setenv("VERI_COMMENT_CHUNK", value)
 
     code, out, err = run_cli(report_cache, ["refresh"], cwd=tmp_path)

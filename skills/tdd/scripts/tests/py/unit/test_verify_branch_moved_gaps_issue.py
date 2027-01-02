@@ -4,6 +4,7 @@ import os
 import subprocess
 
 import pytest
+from veri import github_issues
 from verify_branch_support import BASE
 
 
@@ -26,7 +27,7 @@ def test_6569_a_pass_with_moved_gap_lines_under_a_lane_files_one_issue_titled_an
     monkeypatch.setenv("VERI_LABEL", "ready-for-agent:mu")
     titles, labels = [], []
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: "[]")
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: "[]")
     monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: labels.append(label))
     monkeypatch.setattr(github, "gh_issue_create",
@@ -72,7 +73,7 @@ def test_6569_a_pass_with_moved_gap_lines_creates_the_legacy_label_the_repositor
         return subprocess.CompletedProcess(args, 1, "", "HTTP 404")
 
     monkeypatch.setattr(github, "run_gh", gh)
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: "[]")
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: "[]")
     monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create",
                         lambda *a: legacy_there_at_filing.append("legacy" in repository) or "/issues/99")
@@ -105,7 +106,7 @@ def test_6569_a_pass_with_moved_gap_lines_files_an_issue_whose_body_lists_the_ga
     (wt / ".tdd" / "issue-12.md").write_text("- [x] a gear turns ⟦criterion 1⟧\n")
     bodies = []
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: "[]")
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: "[]")
     monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create", lambda title, body, *given: bodies.append(body) or "/issues/99")
@@ -151,7 +152,7 @@ def test_6569_a_pass_with_moved_gap_lines_and_no_all_tests_command_files_the_iss
     (wt / ".tdd" / "issue-12.md").write_text("- [x] a gear turns ⟦criterion 1⟧\n")
     bodies = []
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: "[]")
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: "[]")
     monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create", lambda title, body, *given: bodies.append(body) or "/issues/99")
@@ -184,7 +185,7 @@ def test_6569_the_filed_issues_body_carries_no_local_path_of_the_run_or_the_home
     (wt / ".tdd" / "issue-12.md").write_text("- [x] a gear turns ⟦criterion 1⟧\n")
     bodies = []
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: "[]")
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: "[]")
     monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create", lambda title, body, *given: bodies.append(body) or "/issues/99")
@@ -218,7 +219,7 @@ def test_6569_the_filed_issues_test_command_line_is_the_one_of_the_runs_worktree
     (wt / ".tdd" / "issue-12.md").write_text("- [x] a gear turns ⟦criterion 1⟧\n")
     bodies = []
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: "[]")
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: "[]")
     monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create", lambda title, body, *given: bodies.append(body) or "/issues/99")
@@ -254,7 +255,7 @@ def test_6593_a_numbered_or_bulleted_moved_gap_line_shows_with_one_bullet_in_the
     (tmp_path / ".tdd" / "issue-12-branch-base").write_text(BASE + "\n")
     (wt / ".tdd" / "issue-12.md").write_text("- [x] a gear turns ⟦criterion 1⟧\n")
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: "[]")
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: "[]")
     monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create", lambda *a: "/issues/99")
@@ -286,7 +287,7 @@ def test_6593_a_pass_with_a_gap_whose_file_name_only_begins_with_none_lists_it_i
     (wt / ".tdd" / "issue-12.md").write_text("- [x] a gear turns ⟦criterion 1⟧\n")
     bodies = []
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: "[]")
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: "[]")
     monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create", lambda title, body, *given: bodies.append(body) or "/issues/99")

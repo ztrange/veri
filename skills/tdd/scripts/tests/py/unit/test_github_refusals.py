@@ -5,6 +5,7 @@ import subprocess
 import time
 
 import pytest
+from veri import github_ready
 
 
 @pytest.fixture
@@ -60,7 +61,7 @@ def test_gh_pr_ready_retries_a_refused_rest_route_at_most_veri_gh_refusal_retrie
 
     fake = fake_processes.answers({}, default=fake_run)
 
-    github.gh_pr_ready("12")
+    github_ready.gh_pr_ready("12")
 
     assert fake.argvs.count(ready) == 3
     assert sleeps == [5, 5]
@@ -88,7 +89,7 @@ def test_gh_pr_ready_with_veri_gh_refusal_retries_unset_retries_a_refused_rest_r
 
     fake = fake_processes.answers({}, default=fake_run)
 
-    github.gh_pr_ready("12")
+    github_ready.gh_pr_ready("12")
 
     assert fake.argvs.count(ready) == 4
     assert sleeps == [60, 60, 60]
@@ -165,7 +166,7 @@ def test_gh_pr_ready_does_not_retry_a_ccr_404_and_takes_no_sleep_before_falling_
 
     fake = fake_processes.answers({}, default=fake_run)
 
-    github.gh_pr_ready("12")
+    github_ready.gh_pr_ready("12")
 
     assert fake.argvs.count(ready) == 1
     assert sleeps == []
@@ -188,7 +189,7 @@ def test_gh_pr_ready_with_a_non_integer_veri_gh_refusal_sleep_is_a_no_answer_nam
     fake = fake_processes.answers({}, default=fake_run)
 
     with pytest.raises(github.NoAnswer):
-        github.gh_pr_ready("12")
+        github_ready.gh_pr_ready("12")
     assert "VERI_GH_REFUSAL_SLEEP" in capsys.readouterr().err
 
 
@@ -208,7 +209,7 @@ def test_gh_pr_ready_with_a_negative_veri_gh_refusal_retries_is_a_no_answer_nami
     fake = fake_processes.answers({}, default=fake_run)
 
     with pytest.raises(github.NoAnswer):
-        github.gh_pr_ready("12")
+        github_ready.gh_pr_ready("12")
     assert "VERI_GH_REFUSAL_RETRIES" in capsys.readouterr().err
 
 

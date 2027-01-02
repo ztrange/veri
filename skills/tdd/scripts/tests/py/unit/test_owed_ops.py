@@ -82,8 +82,8 @@ def test_drain_exits_2_replaying_nothing_when_gh_does_not_answer_the_listing_or_
     def no_answer(*args):
         raise github.NoAnswer("", "HTTP 502")
 
-    for faked in ("issue_comments", "gh_issue_list"):
-        monkeypatch.setattr(github, faked, no_answer)
+    for home, faked in ((github, "issue_comments"), (module.github_issues, "gh_issue_list")):
+        monkeypatch.setattr(home, faked, no_answer)
         results.append(run_cli(module, ["drain"])[0])
 
     assert (results, [c for c in seen["git"].calls if c.startswith("git push")], seen["writes"]) == ([2, 2], [], [])

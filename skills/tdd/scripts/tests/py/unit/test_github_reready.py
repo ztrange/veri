@@ -3,6 +3,7 @@ import importlib
 import importlib.util
 
 import pytest
+from veri import github_ready
 
 
 @pytest.fixture
@@ -24,7 +25,7 @@ def test_4992_gh_pr_reready_turns_the_pr_back_to_draft_over_the_graphql_api_then
 
     fake = fake_processes.answers({}, default=fake_run)
 
-    github.gh_pr_reready("12")
+    github_ready.gh_pr_reready("12")
 
     calls = [" ".join(argv) for argv in fake.argvs]
     to_draft = [i for i, call in enumerate(calls) if "convertPullRequestToDraft" in call]
@@ -43,7 +44,7 @@ def test_4992_gh_pr_reready_whose_draft_call_fails_never_marks_ready_and_names_t
 
     fake = fake_processes.answers({}, default=fake_run)
 
-    github.gh_pr_reready("12")
+    github_ready.gh_pr_reready("12")
 
     calls = [" ".join(argv) for argv in fake.argvs]
     readied = [call for call in calls if "ready" in call.lower() and "convertPullRequestToDraft" not in call]
@@ -64,6 +65,6 @@ def test_4992_gh_pr_reready_whose_ready_gets_no_answer_on_any_route_returns_and_
 
     fake = fake_processes.answers({}, default=fake_run)
 
-    github.gh_pr_reready("12")
+    github_ready.gh_pr_reready("12")
 
     assert "PR 12 is a draft again and got no answer marking it ready" in capsys.readouterr().err

@@ -73,7 +73,7 @@ def test_refresh_with_no_cache_and_150_issues_sharing_one_updated_at_second_writ
                 pool = [i for i in pool if i["updatedAt"] < term[len("updated:<"):]]
         return json.dumps(pool[:limit])
 
-    monkeypatch.setattr(report_cache.github, "gh_issue_list", fake_gh_issue_list)
+    monkeypatch.setattr(report_cache.github_issues, "gh_issue_list", fake_gh_issue_list)
 
     code, out, err = run_cli(report_cache, ["refresh"], cwd=tmp_path)
 
@@ -104,7 +104,7 @@ def test_refresh_with_no_cache_over_100_issues_never_repeats_a_gh_issue_list_req
         requests.append((limit, tuple(t for t in terms if t != "sort:updated-desc")))
         return json.dumps(pool[:limit])
 
-    monkeypatch.setattr(report_cache.github, "gh_issue_list", fake_gh_issue_list)
+    monkeypatch.setattr(report_cache.github_issues, "gh_issue_list", fake_gh_issue_list)
 
     code, out, err = run_cli(report_cache, ["refresh"], cwd=tmp_path)
 
@@ -132,7 +132,7 @@ def test_refresh_with_no_cache_and_1700_issues_sharing_one_updated_at_second_und
                 pool = [i for i in pool if i["updatedAt"] <= term[len("updated:<="):]]
         return json.dumps(pool[:limit])
 
-    monkeypatch.setattr(report_cache.github, "gh_issue_list", fake_gh_issue_list)
+    monkeypatch.setattr(report_cache.github_issues, "gh_issue_list", fake_gh_issue_list)
 
     code, out, err = run_cli(report_cache, ["refresh"], cwd=tmp_path)
 
@@ -165,7 +165,7 @@ def test_refresh_with_no_cache_over_one_page_returns_every_issue_when_one_outsid
                 pool = [i for i in pool if i["updatedAt"] <= term[len("updated:<="):]]
         return json.dumps(pool[:limit])
 
-    monkeypatch.setattr(report_cache.github, "gh_issue_list", fake_gh_issue_list)
+    monkeypatch.setattr(report_cache.github_issues, "gh_issue_list", fake_gh_issue_list)
 
     code, out, err = run_cli(report_cache, ["refresh"], cwd=tmp_path)
 
@@ -209,7 +209,7 @@ def test_refresh_with_a_cache_over_one_page_returns_every_issue_of_its_window_wh
                 pool = [i for i in pool if i["updatedAt"] <= term[len("updated:<="):]]
         return json.dumps(pool[:limit])
 
-    monkeypatch.setattr(report_cache.github, "gh_issue_list", fake_gh_issue_list)
+    monkeypatch.setattr(report_cache.github_issues, "gh_issue_list", fake_gh_issue_list)
 
     code, out, err = run_cli(report_cache, ["refresh"], cwd=tmp_path)
 
@@ -257,7 +257,7 @@ def test_refresh_whose_fetch_sees_an_issue_updated_after_it_read_it_leaves_a_win
         reads.append(terms)
         return answer
 
-    monkeypatch.setattr(report_cache.github, "gh_issue_list", fake_gh_issue_list)
+    monkeypatch.setattr(report_cache.github_issues, "gh_issue_list", fake_gh_issue_list)
 
     first = run_cli(report_cache, ["refresh"], cwd=tmp_path)
     clock["now"] = real.datetime(2026, 10, 20, 10, 1, 0, tzinfo=real.timezone.utc)

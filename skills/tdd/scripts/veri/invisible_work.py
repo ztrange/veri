@@ -8,7 +8,8 @@ import entry
 from git import GitFailed, git, symref_default
 from git import default_branch as local_default_branch
 from git import out as git_value
-from github import NoAnswer, PullQuery, gh_json, open_pulls_text, pulls_in
+from github import NoAnswer, PullQuery, gh_json, pulls_in
+from github_pulls import open_pulls_text
 from json_documents import items
 
 

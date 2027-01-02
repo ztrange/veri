@@ -8,6 +8,7 @@ import subprocess
 
 import pytest
 from stack_land_support import World
+from veri import github_pulls, github_stack
 
 
 @pytest.fixture
@@ -95,8 +96,8 @@ def test_a_failed_merge_lock_sh_take_exits_2_with_nothing_fetched_pushed_or_open
                                          "merge-lock.sh": (2, "")}, ahead=7)
     writes = []
     git, github = importlib.import_module("veri.git"), importlib.import_module("veri.github")
-    for module, name in [(git, "git"), (git, "network"), (github, "run_gh"), (github, "pr_open"),
-                         (github, "gh_pr_create")]:
+    for module, name in [(git, "git"), (git, "network"), (github, "run_gh"), (github_stack, "pr_open"),
+                         (github_pulls, "gh_pr_create")]:
         monkeypatch.setattr(module, name, lambda *args, _name=name, **kwargs: writes.append((_name,) + args))
 
     code, out, err = run_cli(stack_land, ["--now"])

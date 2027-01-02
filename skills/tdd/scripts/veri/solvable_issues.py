@@ -13,13 +13,8 @@ import run_dir
 import stack_branch
 import tunables
 from author_trust import ISSUE_AUTHOR_ASSOCIATIONS, author_association, trusted_author
-from github import (
-    NoAnswer,
-    closed_issues,
-    gh_json_page,
-    joined_issues,
-    pulls_in,
-)
+from github import NoAnswer, closed_issues, gh_json_page, pulls_in
+from github_pulls import joined_issues
 from json_documents import items
 
 USAGE = "usage: solvable-issues.sh [--repo owner/name] [--not-running]"

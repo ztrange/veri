@@ -22,16 +22,16 @@ READERS = {"read", "read_bytes", "get", "getenv", "numeric_env", "wait_seconds"}
 EXEMPT = {
     ("detach_command.py", "VERI_POLL"):
         "VERI_POLL has two purposes and several defaults (1, 10), declined: no single default to state",
-    ("github.py", "VERI_POLL"):
+    ("github_ready.py", "VERI_POLL"):
         "VERI_POLL, default 10 here, 1 elsewhere: two purposes, two defaults, declined",
     ("parallel_conductors.py", "VERI_POLL"):
-        "VERI_POLL, default 1 here, 10 in github.py and wait_ci.py: two purposes, declined",
+        "VERI_POLL, default 1 here, 10 in github_ready.py and wait_ci.py: two purposes, declined",
     ("leaf_signs.py", "VERI_POLL"):
-        "VERI_POLL, default 1 here, 10 in github.py and wait_ci.py: two purposes, declined",
+        "VERI_POLL, default 1 here, 10 in github_ready.py and wait_ci.py: two purposes, declined",
     ("wait_ci.py", "VERI_POLL"):
         "VERI_POLL, default 10 here, 1 in leaf_signs.py and wait_leaf.py: two purposes, declined",
     ("wait_leaf.py", "VERI_POLL"):
-        "VERI_POLL, default 1 here, 10 in github.py and wait_ci.py: two purposes, declined",
+        "VERI_POLL, default 1 here, 10 in github_ready.py and wait_ci.py: two purposes, declined",
     ("build_develop_prompt.py", "VERI_ISSUE"):
         "a run-context field the conductor exports, not a tunable: `or \"\"` states no default, only its absence",
 }

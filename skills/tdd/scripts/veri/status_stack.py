@@ -9,6 +9,7 @@ import time
 import decision_log
 import git
 import github
+import github_stack
 import paths
 import run_dir
 import stack_branch
@@ -47,7 +48,7 @@ def stack_script(root, name):
 def tracking_pull(stack, default):
     """The url of the one open pull request from <stack> to <default>, None when none is open; github.NoAnswer when
     GitHub gave none or two or more are open. Read only: unlike stack-pr.sh, it never opens one."""
-    pulls = github.stack_pulls(stack, default)
+    pulls = github_stack.stack_pulls(stack, default)
     if len(pulls) > 1:
         raise github.NoAnswer("", "%d open pull requests track %s" % (len(pulls), stack))
     return pulls[0].html_url if pulls else None
@@ -57,10 +58,10 @@ def landed_slices(stack, default, since):
     """The issue numbers (strings) named by `Closes #<n>` in the slice pull requests (head `<stack>-slice-*`, in this
     repository) merged into <default> at or after epoch <since>: the closed pull requests onto <default>, newest
     updated first, read 100 to a page until a page ends updated before <since> (a merge updates its pull request, so
-    none after it merged later), at most github.PULL_PAGES pages. github.NoAnswer for a failed read, an answer not a
-    list of pull requests, or pages past the bound."""
+    none after it merged later), at most github_stack.PULL_PAGES pages. github.NoAnswer for a failed read, an answer
+    not a list of pull requests, or pages past the bound."""
     found = set()
-    for page in range(1, github.PULL_PAGES + 1):
+    for page in range(1, github_stack.PULL_PAGES + 1):
         run = github.gh_api("repos/{owner}/{repo}/pulls?state=closed&base=%s&sort=updated&direction=desc"
                             "&per_page=100&page=%d" % (default, page), stderr=subprocess.PIPE)
         if run.returncode:
@@ -76,7 +77,7 @@ def landed_slices(stack, default, since):
                      for n in github.closed_issues(raw.get("body") or ""))
         if len(items) < 100 or (items and epoch_of(items[-1].get("updated_at"), since) < since):
             return found
-    raise github.NoAnswer("", "the slices merged into %s ran past %d pages of 100" % (default, github.PULL_PAGES))
+    raise github.NoAnswer("", "the slices merged into %s ran past %d pages of 100" % (default, github_stack.PULL_PAGES))
 
 
 FIGURES = ("branch", "joined", "tested", "landed", "tracking_pr", "frozen")

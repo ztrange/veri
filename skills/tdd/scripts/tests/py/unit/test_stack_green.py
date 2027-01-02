@@ -36,7 +36,7 @@ def sha(n):
 
 
 class World:
-    """The stack's span as stack_branch.ahead answers it, each sha's check runs as github.check_runs answers them, and
+    """The stack's span as stack_branch.ahead answers it, each sha's check runs as github_stack.check_runs answers them, and
     every sha read."""
 
     def __init__(self, monkeypatch, stack_green, subjects, runs, span="commits"):
@@ -56,7 +56,7 @@ class World:
             return list(answer)
 
         monkeypatch.setattr(stack_green.stack_branch, "ahead", ahead)
-        monkeypatch.setattr(stack_green.github, "check_runs", check_runs)
+        monkeypatch.setattr(stack_green.github_stack, "check_runs", check_runs)
 
 
 def test_prints_the_newest_issue_end_whose_check_runs_all_concluded_success_and_exits_0(monkeypatch, run_cli, stack_green):

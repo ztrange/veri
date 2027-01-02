@@ -1,9 +1,9 @@
 """A ratchet: every module of veri/ that reads pull requests decides which may claim an issue, or count as a run PR,
 through github.Pull.cross_repository, so a fork's PR, which anyone can open, claims nothing (PRD 022.14-022.16).
 
-"Reads pull requests" is read with `ast`, by what a module names: github.py's PR readers `open_pulls`,
+"Reads pull requests" is read with `ast`, by what a module names: the PR readers `open_pulls`,
 `open_pulls_text`, `pulls_in`, `joined_issues` and `stack_pulls`, or `closed_issues`, the reader of a body's `Closes #n`. "Goes
-through the rule" is naming the attribute `cross_repository`. Inside github.py, every function that reads a body's
+through the rule" is naming the attribute `cross_repository`. Inside github_pulls.py, every function that reads a body's
 `Closes #n` names it too (joined_issues, the stack's joined claim).
 
 Blind spots, by construction: a module that reaches GitHub's pulls without naming any of the six (a raw `gh api`
@@ -18,11 +18,11 @@ import pytest
 EXEMPT = {
     "github": "the home of the readers and of Pull.cross_repository; its own Closes #n readers are checked below",
     "invisible_work": "reports branches no PR names, by head ref only; it claims, launches and skips nothing",
-    "stack_culprit": "reads github.stack_pulls only to find the tracking pull request it comments on; it claims nothing",
-    "stack_fix": "reads github.stack_pulls only to find the tracking pull request it comments on; it claims nothing",
-    "stack_pr": "reads github.stack_pulls, which reads no Closes #n and already keeps only a head in this repository",
+    "stack_culprit": "reads github_stack.stack_pulls only to find the tracking pull request it comments on; it claims nothing",
+    "stack_fix": "reads github_stack.stack_pulls only to find the tracking pull request it comments on; it claims nothing",
+    "stack_pr": "reads github_stack.stack_pulls, which reads no Closes #n and already keeps only a head in this repository",
     "status_recover": "status.sh --recover prints the open PRs for the operator to read; it claims, launches and skips nothing",
-    "status_stack": "reads github.stack_pulls only to find the tracking pull request it reports on; it claims nothing",
+    "status_stack": "reads github_stack.stack_pulls only to find the tracking pull request it reports on; it claims nothing",
 }
 
 # The readers PRD 022.14-022.16 put behind the rule; the detector must keep finding them.
@@ -74,9 +74,9 @@ def test_an_exempt_module_that_no_longer_reads_pull_requests_or_now_decides_by_t
     assert not stale, f"{stale} no longer read pull requests or now decide by cross_repository: remove them from EXEMPT"
 
 
-@pytest.mark.tree_audit("veri/github.py")
+@pytest.mark.tree_audit("veri/github_pulls.py")
 def test_every_function_of_github_reading_a_body_s_closes_decides_by_cross_repository(veri_modules_index):
-    functions = [node for node in ast.walk(veri_modules_index.tree("github")) if isinstance(node, ast.FunctionDef)
+    functions = [node for node in ast.walk(veri_modules_index.tree("github_pulls")) if isinstance(node, ast.FunctionDef)
                  and node.name != "closed_issues" and "closed_issues" in set(_names(node))]
 
     assert [node.name for node in functions] == ["joined_issues"], "the detector no longer finds joined_issues"

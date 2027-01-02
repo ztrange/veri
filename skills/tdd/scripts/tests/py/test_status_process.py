@@ -10,6 +10,7 @@ import sys
 import time
 
 import pytest
+from veri import github_issues
 
 from conftest import (
     SCRIPTS,
@@ -519,7 +520,6 @@ def test_main_json_reports_state_closed_for_a_run_whose_issue_is_closed_and_bail
 def test_main_json_reads_the_issue_states_through_one_github_wrapper_call_for_every_run_2497(tmp_path, monkeypatch, capsys, status):
     runs = [lamp_run(tmp_path, "13"), lamp_run(tmp_path, "14"), lamp_run(tmp_path, "15")]
     lamp_git(monkeypatch, tmp_path, runs)
-    github = importlib.import_module("veri.github")
     calls = []
 
     def gh_issue_list(*args):
@@ -527,7 +527,7 @@ def test_main_json_reads_the_issue_states_through_one_github_wrapper_call_for_ev
         return json.dumps([{"number": 13, "state": "OPEN"}, {"number": 14, "state": "CLOSED"},
                            {"number": 15, "state": "OPEN"}])
 
-    monkeypatch.setattr(github, "gh_issue_list", gh_issue_list)
+    monkeypatch.setattr(github_issues, "gh_issue_list", gh_issue_list)
 
     code = status.main(["--json"])
     doc = json.loads(capsys.readouterr().out)
@@ -538,8 +538,7 @@ def test_main_json_reads_the_issue_states_through_one_github_wrapper_call_for_ev
 def test_main_json_reports_every_run_when_gh_answers_json_that_is_not_a_list_of_issues_2497(tmp_path, monkeypatch, capsys, status):
     runs = [lamp_run(tmp_path, "13")]
     lamp_git(monkeypatch, tmp_path, runs)
-    github = importlib.import_module("veri.github")
-    monkeypatch.setattr(github, "gh_issue_list", lambda *args: json.dumps({"body": "Closes #13"}))
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *args: json.dumps({"body": "Closes #13"}))
 
     code = status.main(["--json"])
     doc = json.loads(capsys.readouterr().out)

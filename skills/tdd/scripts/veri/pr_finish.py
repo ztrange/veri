@@ -11,8 +11,8 @@ import sys
 import event_log
 import fused
 import fused_step
-import github
 import github_outage
+import github_pulls
 import ledger
 import plan_publish
 import run_dir
@@ -132,7 +132,8 @@ def stacked(name, wt, n):
 def pr_url(wt):
     """The PR url read as sub-step 2 reads it (RC1); an empty answer stops it with exit 2."""
     branch = answered(WHERE, "git", "branch", "--show-current", cwd=wt).strip()
-    url = gh_answered(WHERE, "api", github.head_pulls_path(branch), "-q", github.FIRST_PULL_URL, wt=wt).strip()
+    url = gh_answered(WHERE, "api", github_pulls.head_pulls_path(branch), "-q", github_pulls.FIRST_PULL_URL,
+                      wt=wt).strip()
     if not url:
         raise fused.Stop(WHERE, "no PR for " + branch, 2)
     return url

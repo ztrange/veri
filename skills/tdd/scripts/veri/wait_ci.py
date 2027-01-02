@@ -13,6 +13,7 @@ import ci_marks
 import ci_wait_bound
 import event
 import github
+import github_ready
 import tunables
 from ci_checks import RUN
 from ci_decision import (
@@ -82,7 +83,7 @@ def reready(head, count, now, options):
     ci_marks.record(RUN, "reready", head, count + 1)
     ci_marks.record(RUN, DEADLINE, options.want or head, now + options.total)
     ci_marks.remove(RUN, SKIPPED, head)
-    github.gh_pr_reready(options.pr.rsplit("/", 1)[1])
+    github_ready.gh_pr_reready(options.pr.rsplit("/", 1)[1])
 
 
 def before_deadline(key):

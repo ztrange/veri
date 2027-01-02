@@ -8,6 +8,7 @@ import detect_test_command
 import entry
 import git
 import github
+import github_pulls
 
 USAGE = "usage: record-test-commands.sh [--one-file <cmd>] [--quiet <cmd>] <fast-cmd> <all-cmd> [repo-root]"
 FAST, ALL, ONE_FILE = b"veri: fast tests:", b"veri: all tests:", b"veri: one test file:"
@@ -163,7 +164,7 @@ def resume(root, default, held, tip, tree, wanted):
     try:
         # A fork's PR from a branch of the same name is not this repository's branch, so it counts for nothing.
         query = github.PullQuery("number,url,isCrossRepository", head=BRANCH)
-        ours = [p for p in github.open_pulls(query) if not p.cross_repository]
+        ours = [p for p in github_pulls.open_pulls(query) if not p.cross_repository]
     except (github.NoAnswer, ValueError) as unread:
         raise Refused("cannot tell whether a pull request from %s is open" % BRANCH) from unread
     if ours:
@@ -184,7 +185,7 @@ def resume(root, default, held, tip, tree, wanted):
 
 def open_pull(default, wanted):
     try:
-        return github.gh_pr_create(BRANCH, default, TITLE, body(wanted))
+        return github_pulls.gh_pr_create(BRANCH, default, TITLE, body(wanted))
     except github.NoAnswer as refused:
         raise Refused("pushed %s, but no pull request was opened: %s; re-run with the same commands to open it"
                       % (BRANCH, refused.detail.strip())) from refused
