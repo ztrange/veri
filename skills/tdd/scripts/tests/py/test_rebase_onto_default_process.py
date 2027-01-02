@@ -10,6 +10,7 @@ import pytest
 
 from conftest import SCRIPTS
 from repo_builder import new_bare_repo, new_repo
+from stub_script import write_stub
 
 
 @pytest.fixture
@@ -414,8 +415,7 @@ def test_rebase_onto_default_sh_fetches_again_and_rebases_onto_origin_main_that_
     stand_in = tmp_path / "bin" / "git"
     stand_in.parent.mkdir()
     merged = tmp_path / "merged"
-    stand_in.write_text(f"""#!/bin/sh
-"{real}" "$@"; rc=$?
+    write_stub(stand_in, f""""{real}" "$@"; rc=$?
 for a in "$@"; do
   if [ "$a" = fetch ] && [ ! -e "{merged}" ]; then
     : > "{merged}"
@@ -425,7 +425,6 @@ for a in "$@"; do
 done
 exit $rc
 """)
-    stand_in.chmod(0o755)
     monkeypatch.setenv("PATH", f"{stand_in.parent}{os.pathsep}{os.environ['PATH']}")
 
     done = subprocess.run([str(SCRIPTS / "rebase-onto-default.sh"), "--graded-only"], cwd=clone, text=True,
