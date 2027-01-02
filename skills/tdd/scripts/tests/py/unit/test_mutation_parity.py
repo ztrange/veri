@@ -254,3 +254,31 @@ def test_6903_a_covered_row_of_a_go_test_file_whose_kept_case_still_passes_under
 
     assert (code, out, err) == (1, f"{old}\t{kept}\tsum.patch\tunproven\n",
                                 f"UNPINNED: {old}: no kept case fails when its mutation is applied\n")
+
+
+def test_6903_a_covered_row_of_a_go_test_file_whose_old_case_still_passes_under_the_patch_is_unproven_and_exits_1(tmp_path, monkeypatch, run_cli):
+    mutation_parity = importlib.import_module("veri.mutation_parity")
+    old = "old/sum_test.go::TestSum"
+    kept = "kept/sum_test.go::TestSumOfTwo"
+    for role in ("old", "kept"):
+        (tmp_path / role).mkdir()
+        (tmp_path / role / "sum_test.go").write_text("package p\n")
+    patched = []
+
+    def fake_run(command, **kwargs):
+        if command[:2] == ["git", "apply"]:
+            patched[:] = [] if "-R" in command else [True]
+            return SimpleNamespace(stdout="", stderr="", returncode=0)
+        if patched and os.path.basename(os.path.realpath(kwargs["cwd"])) == "kept":
+            return SimpleNamespace(stdout="--- FAIL: TestSumOfTwo (0.00s)\nFAIL\nFAIL\texample.com/p/kept\t0.002s\n",
+                                   stderr="", returncode=1)
+        return SimpleNamespace(stdout="ok  \texample.com/p\t0.002s\n", stderr="", returncode=0)
+
+    monkeypatch.setattr(mutation_parity, "subprocess", SimpleNamespace(run=fake_run, DEVNULL=-3))
+    table = tmp_path / "pairs.tsv"
+    table.write_text(f"old/sum_test.go\t{old}\tcovered\t{kept}\tsum.patch\n")
+
+    code, out, err = run_cli(mutation_parity, [str(table)], cwd=tmp_path)
+
+    assert (code, out) == (1, f"{old}\t{kept}\tsum.patch\tunproven\n"), err
+    assert "UNPINNED:" not in err, err
