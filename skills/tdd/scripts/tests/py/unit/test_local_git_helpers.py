@@ -23,7 +23,6 @@ FILES_WITH_A_LOCAL_GIT_HELPER = {
     "test_restore_production_process.py": "git with a replaced environment (PATH and GIT_ENV only), stdout unstripped",
     "test_resume_clean_process.py": "git -C with check=True, stdout unstripped",
     "test_skill_edit_guard_process.py": "git -C with check=True: a failure raises CalledProcessError",
-    "test_skill_edit_step_process.py": "git -C with check=True: a failure raises CalledProcessError",
     "test_skill_preflight_process.py": "git -C with no identity, returns nothing",
     "test_skill_refactor_touched.py": "git -C with check=True, stdout unstripped",
     "test_stop_run_process.py": "git(*args, cwd=), output discarded",

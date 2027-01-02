@@ -6,7 +6,7 @@ import subprocess
 import pytest
 
 from conftest import INTERPRETER_VENV, SCRIPTS
-from repo_builder import new_repo
+from repo_builder import git, new_repo
 
 STEP = SCRIPTS / "skill-edit-step.sh"
 OWED = SCRIPTS / "prose-owed.sh"
@@ -25,11 +25,6 @@ printf '%s\\n' '{"type":"result","subtype":"success","is_error":false,"result":"
 """
 LIST = ("## unit.md\n\n| ID | Requirement | Why |\n|---|---|---|\n"
         "| A1 | The widget is %s. | because |\n| A2 | The widget never hums. | quiet |\n")
-
-
-def git(repo, *args):
-    return subprocess.run(["git", "-C", str(repo), "-c", "user.name=veri", "-c", "user.email=veri@example.test", *args],
-                          capture_output=True, text=True, check=True).stdout.strip()
 
 
 @pytest.mark.process("skill-edit-step.sh run against a real git repository with a stub grader")
