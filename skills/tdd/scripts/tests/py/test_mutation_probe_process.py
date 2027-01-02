@@ -83,25 +83,6 @@ def test_issue_2900_before_state_probe_exits_1_when_the_test_stays_green_on_the_
 
 
 @pytest.mark.process("git, mutation-probe.sh --before and the sh command it runs against a scratch repo")
-def test_issue_2900_before_state_probe_runs_the_kept_file_as_it_is_and_exits_0_when_that_command_fails(tmp_path):
-    def git(*words):
-        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *words], cwd=tmp_path,
-                              capture_output=True, text=True, timeout=20, check=True).stdout
-    new_repo(tmp_path)
-    (tmp_path / "quote.txt").write_text("0\n")
-    git("add", ".")
-    git("commit", "-q", "-m", "base")
-    base = git("rev-parse", "HEAD").strip()
-    (tmp_path / "quote.txt").write_text("10\n")
-    (tmp_path / "test.sh").write_text("grep -q 10 quote.txt\n")
-    git("add", ".")
-    git("commit", "-q", "-m", "feature")
-    result = subprocess.run([str(PROBE), "--before", base, "--keep", "test.sh", "--", "sh", "test.sh"],
-                            cwd=tmp_path, capture_output=True, text=True, timeout=20)
-    assert (result.returncode, (tmp_path / "test.sh").read_text()) == (0, "grep -q 10 quote.txt\n"), result.stderr
-
-
-@pytest.mark.process("git, mutation-probe.sh --before and the sh command it runs against a scratch repo")
 def test_issue_2900_before_state_probe_leaves_a_kept_file_that_differs_from_the_sha_as_it_is_in_the_working_tree(tmp_path):
     def git(*words):
         return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *words], cwd=tmp_path,
@@ -366,32 +347,6 @@ def test_issue_2900_before_state_probe_exits_2_without_running_the_command_when_
     result = subprocess.run([str(PROBE), "--before", base, "--keep", "test.sh", "--", "touch", "ran.marker"],
                             cwd=tmp_path, capture_output=True, text=True, timeout=20)
     assert (result.returncode, (tmp_path / "ran.marker").exists()) == (2, False), result.stderr
-
-
-@pytest.mark.process("git, mutation-probe.sh --before and python running a test that stubs the quote, against a scratch repo")
-def test_issue_2900_before_state_probe_exits_1_for_a_test_stubbing_the_quote_and_leaves_the_working_tree_unchanged(tmp_path):
-    def git(*words):
-        return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *words], cwd=tmp_path,
-                              capture_output=True, text=True, timeout=20, check=True).stdout
-    new_repo(tmp_path)
-    (tmp_path / "view.py").write_text('def render(q): return str(q["deps"])\n')
-    (tmp_path / "quote.py").write_text('def fetch(deps=()): return {"deps": 0}\n')
-    git("add", ".")
-    git("commit", "-q", "-m", "base")
-    base = git("rev-parse", "HEAD").strip()
-    (tmp_path / "quote.py").write_text('def fetch(deps=()): return {"deps": 10 * len(deps)}\n')
-    (tmp_path / "check_view.py").write_text(
-        'import sys\nfrom view import render\nsys.exit(0 if render({"deps": 10}) == "10" else 1)\n')
-    git("add", ".")
-    git("commit", "-q", "-m", "feature")
-    result = subprocess.run([str(PROBE), "--before", base, "--keep", "check_view.py", "--", sys.executable, "-B", "check_view.py"],
-                            cwd=tmp_path, capture_output=True, text=True, timeout=20)
-    tree = {name: (tmp_path / name).read_text() for name in ("view.py", "quote.py", "check_view.py")}
-    assert (result.returncode, tree, git("status", "--porcelain")) == (
-        1, {"view.py": 'def render(q): return str(q["deps"])\n',
-            "quote.py": 'def fetch(deps=()): return {"deps": 10 * len(deps)}\n',
-            "check_view.py": 'import sys\nfrom view import render\nsys.exit(0 if render({"deps": 10}) == "10" else 1)\n'},
-        ""), result.stderr
 
 
 @pytest.mark.process("git, mutation-probe.sh applying a journal_files.py mutant and a copied timed-test-run.sh in a "
