@@ -765,3 +765,80 @@ def test_6790_a_sigterm_before_the_probe_waits_for_its_command_leaves_no_process
                 os.killpg(group, signal.SIGKILL)
             except ProcessLookupError:
                 pass
+
+
+SIGTERM_BEFORE_THE_KILL = """
+import os, signal, subprocess, sys, time
+sys.path.insert(0, sys.argv[1])
+started = sys.argv[2]
+import mutation_probe
+real_killpg = os.killpg
+sent = []
+
+
+class TimedOutPopen(subprocess.Popen):
+    def __init__(self, *args, **kwargs):
+        self.own_group = kwargs.get("start_new_session")
+        super().__init__(*args, **kwargs)
+
+    def communicate(self, *args, **kwargs):
+        if not self.own_group:
+            return super().communicate(*args, **kwargs)
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline and not (os.path.exists(started) and open(started).read().endswith("\\n")):
+            time.sleep(0.01)
+        raise subprocess.TimeoutExpired(self.args, kwargs.get("timeout"))
+
+
+def signalled_killpg(group, signum):
+    if not sent:
+        sent.append(group)
+        os.kill(os.getpid(), signal.SIGTERM)
+    real_killpg(group, signum)
+
+
+mutation_probe.subprocess.Popen = TimedOutPopen
+mutation_probe.os.killpg = signalled_killpg
+sys.exit(mutation_probe.main(sys.argv[3:]))
+"""
+
+
+@pytest.mark.process("python running mutation_probe.main, sent SIGTERM as it kills its timed-out command, and that sh and sleep")
+def test_6790_a_sigterm_after_a_timeout_and_before_the_kill_leaves_no_process_of_the_commands_group_running(tmp_path):
+    target = tmp_path / "target.txt"
+    target.write_text("keep alpha keep\n")
+    started = tmp_path / "started.pid"
+    log = tmp_path / "probe.err"
+    probe = group = None
+    try:
+        with log.open("w") as err:
+            probe = subprocess.Popen(
+                [sys.executable, "-B", "-c", SIGTERM_BEFORE_THE_KILL, str(PROBE.parent / "veri"), str(started),
+                 str(target), "alpha", "beta", "--", "sh", "-c", 'sleep 20 & echo $$ > "$1"; wait', "sh", str(started)],
+                cwd=tmp_path, stdout=subprocess.DEVNULL, stderr=err)
+        try:
+            probe.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            pass
+        group = int(started.read_text())
+        deadline = time.monotonic() + 2
+        running = True
+        while running and time.monotonic() < deadline:
+            try:
+                os.killpg(group, 0)
+                time.sleep(0.05)
+            except ProcessLookupError:
+                running = False
+        assert (probe.poll(), running) == (128 + signal.SIGTERM, False), log.read_text()
+    finally:
+        if group is None and started.exists() and started.read_text().strip().isdigit():
+            group = int(started.read_text())
+        if group is not None:
+            try:
+                os.killpg(group, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        if probe is not None:
+            if probe.poll() is None:
+                probe.kill()
+            probe.wait(timeout=10)
