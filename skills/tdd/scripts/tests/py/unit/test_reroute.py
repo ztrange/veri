@@ -181,6 +181,30 @@ def test_a_check_earlier_exit_1_is_exit_1_launching_no_verdict_red_4482(reroute)
     assert (code, fake.launched()) == (1, [])
 
 
+def test_a_failing_check_earlier_stops_at_verify_6794(reroute):
+    reroute(answers={**ROUTE_RED, ("wait-leaf.sh", "develop-red-contradicted"): (3, "")})
+    code, out, err, fake = reroute(answers={("tests-frozen.sh", "check-earlier"): (1, "earlier test changed\n")},
+                                   files={"develop-red-contradicted.out": REROUTED})
+
+    assert out.splitlines()[-1].startswith("stopped at verify tests-frozen.sh check-earlier "), out + err
+
+
+def test_a_failing_skip_mark_with_red_switched_off_stops_at_verify_6794(reroute):
+    code, out, err, fake = reroute(answers={**ROUTE_RED, ("event.sh", "verify-red-skipped"): (1, "no event log\n")},
+                                   files={"develop-red-contradicted.out": REROUTED, "issue-12-skip-verify": "red\n"})
+
+    assert out.splitlines()[-1].startswith("stopped at verify event.sh verify-red-skipped "), out + err
+
+
+def test_a_failing_verdict_red_launch_stops_at_verify_6794(reroute):
+    reroute(answers={**ROUTE_RED, ("wait-leaf.sh", "develop-red-contradicted"): (3, "")})
+
+    code, out, err, fake = reroute(answers={("detach-leaf.sh", None): (1, "no detach\n")},
+                                   files={"develop-red-contradicted.out": REROUTED})
+
+    assert out.splitlines()[-1].startswith("stopped at verify detach-leaf.sh "), out + err
+
+
 def test_a_check_earlier_exit_1_stops_the_stage_with_red_switched_off_too_4482(reroute):
     code, out, err, fake = reroute(answers={**ROUTE_RED, ("tests-frozen.sh", "check-earlier"): (1, "earlier test changed\n")},
                                    files={"develop-red-contradicted.out": REROUTED, "issue-12-skip-verify": "red\n"})
