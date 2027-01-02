@@ -18,6 +18,7 @@ import tunables
 HEADING = "### 📍 Run state"
 USAGE = "usage: pointer-comment.sh <issue-number>"
 LAST_PUSH = "Last push: "
+SESSION = "session: "
 UNNAMED = "unnamed machine"  # shown for an unset or empty VERI_MACHINE_NAME; not a default of the knob
 
 
@@ -84,7 +85,7 @@ def name_session(issue):
     if not session:
         return
     for comment in held_comments(issue):
-        body = "\n".join("session: " + session if line.startswith("session: ") else line
+        body = "\n".join(SESSION + session if line.startswith(SESSION) else line
                          for line in comment["body"].split("\n"))
         github.gh_comment_edit(comment["id"], github.published(body))
 
@@ -101,7 +102,7 @@ def render(issue, pushed_at):
         "Phase: %s" % phase(issue),
         LAST_PUSH + pushed_at,
         "Machine: %s" % machine(),
-        *(["session: %s" % session] if session else []),
+        *([SESSION + session] if session else []),
         "Resume: $S/run-conductor.sh %s" % issue,
     ]) + "\n"
 
