@@ -276,3 +276,30 @@ def test_main_given_idle_takes_its_list_of_files_from_the_default_branch_not_fro
     code, out, err = run_cli(file_length, ["--idle", "7"], cwd=str(repo))
 
     assert (code, out) == (1, "idle.py 401 400\n"), err
+
+
+@pytest.mark.process("file-length --idle's git calls in shallow clones of a repository built by repo_builder")
+def test_main_given_idle_judges_a_shallow_clones_reach_on_the_default_branch_not_on_the_checked_out_branch(
+        tmp_path, run_cli, monkeypatch):
+    file_length = importlib.import_module("veri.file_length")
+
+    def dated(days_ago):
+        for variable in ("GIT_AUTHOR_DATE", "GIT_COMMITTER_DATE"):
+            monkeypatch.setenv(variable, f"@{int(time.time()) - days_ago * 86400} +0000")
+
+    origin = repo_builder.new_repo(tmp_path / "origin")
+    for days_ago, name, lines in ((40, "idle.py", 401), (30, "old.py", 1), (3, "new.py", 1)):
+        dated(days_ago)
+        repo_builder.commit_all(origin, "dated", **{name: "x\n" * lines})
+    for depth, clone, checked_out_days_ago in ((2, "deep", 0), (1, "cut", 30)):
+        repo_builder.git(tmp_path, "clone", "-q", "--depth", str(depth), f"file://{origin}", clone)
+        repo_builder.git(tmp_path / clone, "checkout", "-q", "--orphan", "work")
+        dated(checked_out_days_ago)
+        repo_builder.commit_all(tmp_path / clone, "a history of its own")
+
+    code, out, err = run_cli(file_length, ["--idle", "7"], cwd=str(tmp_path / "deep"))
+
+    assert (code, out) == (1, "idle.py 401 400\n"), err
+    code, out, err = run_cli(file_length, ["--idle", "7"], cwd=str(tmp_path / "cut"))
+    assert (code, out) == (2, ""), err
+    assert "shallow" in err, err
