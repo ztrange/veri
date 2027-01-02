@@ -1031,7 +1031,13 @@ What each `make` target does.
   and `tests/py/test_<m>_process.py` where they exist, and every `tests/py/test_*_process.py` that imports or runs it by
   name (`veri.<m>`, `<m>.py`, `<m>.sh`, or the name of any `*.sh` shim whose `exec` line names `veri/<m>.py`, as `report.sh`
   for `veri/prd_report.py`, each as a whole word); when no process file names it, the process files naming a
-  module whose own line imports it (`import <m>`, `from <m> import`), one hop and no further (#4425). Any changed `.py` file, a test file included, also places `tests/py/test_ruff_tree_audit_process.py`, the ruff gate,
+  module whose own line imports it (`import <m>`, `from <m> import`), one hop and no further (#4425). It also places the files split from the module's
+  test file, `test_<m>_*.py` under `tests/py/` and `tests/py/unit/`, `unit/test_<m>_process.py` excepted as no split file; one whose name also
+  fits a longer-named `veri/` module (one whose name `<m>_` begins) is placed for `<m>` only when its docstring names
+  `veri/<m>.py`, or its text names `veri.<m>` and no longer-named module its name fits (by docstring or text). A changed
+  `prompts/*.md` places the two prompt builders' test files, `test_build_develop_prompt_process.py`,
+  `test_build_verify_prompt_process.py`, `unit/test_build_develop_prompt.py` and `unit/test_build_verify_prompt.py`, and the
+  files split from them, `unit/test_build_develop_prompt_*.py` and `unit/test_build_verify_prompt_*.py`. Any changed `.py` file, a test file included, also places `tests/py/test_ruff_tree_audit_process.py`, the ruff gate,
   in veri's own tree only, even one no other rule places (still named on stderr); a foreign tree's mapping never adds it. Likewise, where they exist, a changed `veri/*.py` or `veri/README.md` places `unit/test_index_names_match_use.py`, and a changed `tests/py/test_*.py` or `unit/test_*.py` places `unit/test_local_stub_scripts.py` (#4986). Elsewhere it reads
   no declaration: a changed test file (by `case_reader.is_test_path`) that exists selects itself; any other changed
   file selects every test file git does not ignore whose text holds the file's stem (its basename without its last
