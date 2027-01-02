@@ -41,9 +41,13 @@ unchanged, through the one-test-file command (the `veri: one test file:` line).
 
 Use PASS when every criterion is delivered by the steps tagged for it; check 1 is the whole
 of what the verdict asks, so a plan meeting it passes even where you would have planned the
-work differently, with one exception: REJECT a plan in which a criterion names an operator
-entry point (a `*-main.ts` file or an npm script) and no step tagged for any criterion requires
-the entry to call the module it fronts, even where each criterion passes as written. Also REJECT
+work differently, with one exception: REJECT a plan that adds code a criterion's user or caller
+reaches through a program's entry point (a command, a route, a scheduled job, a registered
+handler, a `*-main.ts` file, an npm script) when no step requires the new behaviour to be reached
+through that entry, even where each criterion passes as written; your reason names the code and
+the entry. One such step is enough for the issue. A library's public function, and wiring the
+issue says is done elsewhere, are not a REJECT, and a ticked step is never the step this REJECT
+names. Also REJECT
 the plan when no step establishes a criterion as written — an uncovered criterion is itself the
 REJECT, not a PASS whose reason mentions the gap.
 
