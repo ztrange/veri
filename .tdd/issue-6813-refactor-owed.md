@@ -63,3 +63,4 @@ not-done | uncovered | Leaky Scope: Move Statements into Function — the module
 - test-only | Large Module: Move Function — `test_tests_frozen_rerecord_earlier.py` is 1131 lines; the helper-moved `check-earlier` cases (`_6813`) could move to their own test file
 taken | Leaky Scope: Move Statements into Function — `_JS_SUFFIX` in `skills/tdd/scripts/veri/moved_helper.py` is used only by `_language`; move it into that function
 applied | d9cb11ca3ec03f3e2e30ce5edd6ab3917f5663e5 | Leaky Scope: Move Statements into Function — `_JS_SUFFIX` in `skills/tdd/scripts/veri/moved_helper.py` is used only by `_language`; move it into that function	refactor: Move Statements into Function: _JS_SUFFIX into _language (#6813)
+taken | Leaky Scope: Move Statements into Function — in `skills/tdd/scripts/veri/moved_helper.py`, move `_JS_SUFFIX` into `_language`, its only user
