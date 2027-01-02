@@ -15,11 +15,6 @@ FILE = "veri.toml"
 USAGE = "usage: setting.sh <table>.<key> [repo-root]"
 
 
-def _read(path):
-    with open(path, "rb") as source:
-        return source.read()
-
-
 def held_at(root, commit, path):
     """The bytes <commit> holds at <path>, a symlink read through to the file it points to: one leading outside the
     tree to the file on disk, None when there is no such file."""
@@ -30,7 +25,10 @@ def held_at(root, commit, path):
     header, _, body = shown.stdout.partition(b"\n")
     if header.startswith(b"symlink "):
         target = os.path.join(root, os.fsdecode(body[:-1]))
-        return _read(target) if os.path.isfile(target) else None
+        if not os.path.isfile(target):
+            return None
+        with open(target, "rb") as source:
+            body = source.read()
     return body
 
 
@@ -60,7 +58,8 @@ def held_at_base(root, path):
 
 def value_of(root, table, key):
     try:
-        text = _read(os.path.join(root, FILE))
+        with open(os.path.join(root, FILE), "rb") as source:
+            text = source.read()
     except FileNotFoundError:
         return None
     return value_in(text, table, key)
