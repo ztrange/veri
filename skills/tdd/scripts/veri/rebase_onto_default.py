@@ -218,16 +218,19 @@ def resolve_onto():
         return None, refuse("refs/remotes/origin/HEAD is not set — no default branch to rebase onto")
     if down:
         onto = output("rev-parse", default)
-    elif git("fetch", "-q", "origin", text=True,
-           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
-        return None, refuse("git fetch of origin failed")
     else:
-        remote = git("ls-remote", "origin", f"refs/heads/{default}", text=True,
-                     stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-        if remote.returncode != 0:
-            return None, refuse(f"git ls-remote of refs/heads/{default} on origin failed")
-        onto = output("rev-parse", f"origin/{default}")
-        if onto != re.match(r"\S*", remote.stdout).group():
+        for _ in range(2):
+            if git("fetch", "-q", "origin", text=True,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
+                return None, refuse("git fetch of origin failed")
+            remote = git("ls-remote", "origin", f"refs/heads/{default}", text=True,
+                         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            if remote.returncode != 0:
+                return None, refuse(f"git ls-remote of refs/heads/{default} on origin failed")
+            onto = output("rev-parse", f"origin/{default}")
+            if onto == re.match(r"\S*", remote.stdout).group():
+                break
+        else:
             return None, refuse(f"origin/{default} is stale — it is not the sha origin reports")
     return onto, 0
 

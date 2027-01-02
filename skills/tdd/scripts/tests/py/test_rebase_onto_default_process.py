@@ -2,6 +2,7 @@
 import importlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 
@@ -381,3 +382,57 @@ def test_rebase_onto_default_sh_hands_its_arguments_to_main(tmp_path):
     assert (ran.returncode, ran.stdout) == (2, "")
     assert ran.stderr == ("rebase-onto-default: --resolved takes one <onto-sha>\n"
                           "usage: rebase-onto-default.sh [--graded-only] | --resolved <onto-sha>\n")
+
+
+@pytest.mark.process("rebase-onto-default.sh over a git stand-in that moves origin's main right after the first fetch")
+def test_rebase_onto_default_sh_fetches_again_and_rebases_onto_origin_main_that_moved_after_its_first_fetch_6932(
+        monkeypatch, tmp_path):
+    for who in ("AUTHOR", "COMMITTER"):
+        monkeypatch.setenv(f"GIT_{who}_NAME", "veri")
+        monkeypatch.setenv(f"GIT_{who}_EMAIL", "veri@example.test")
+    real = shutil.which("git")
+
+    def git(repo, *args):
+        return subprocess.run([real, "-C", str(repo), *args], check=True, text=True,
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.strip()
+
+    def commit(repo, name, body, message):
+        (repo / name).write_text(body)
+        git(repo, "add", "-A")
+        git(repo, "commit", "-q", "-m", message)
+
+    origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
+    new_bare_repo(origin)
+    new_repo(seed)
+    commit(seed, "file.txt", "base\n", "initial")
+    git(seed, "push", "-q", str(origin), "main")
+    subprocess.run([real, "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
+    git(clone, "checkout", "-q", "-b", "tdd/1-a-run")
+    commit(clone, "work.txt", "the run's work\n", "feat: a step's green commit (#1)")
+    pre = git(clone, "rev-parse", "HEAD")
+    before = git(origin, "rev-parse", "main")
+    stand_in = tmp_path / "bin" / "git"
+    stand_in.parent.mkdir()
+    merged = tmp_path / "merged"
+    stand_in.write_text(f"""#!/bin/sh
+"{real}" "$@"; rc=$?
+for a in "$@"; do
+  if [ "$a" = fetch ] && [ ! -e "{merged}" ]; then
+    : > "{merged}"
+    (cd "{seed}" && echo c >> file.txt && "{real}" commit -qam "another run merges" &&
+      "{real}" push -q "{origin}" main) >/dev/null 2>&1
+  fi
+done
+exit $rc
+""")
+    stand_in.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{stand_in.parent}{os.pathsep}{os.environ['PATH']}")
+
+    done = subprocess.run([str(SCRIPTS / "rebase-onto-default.sh"), "--graded-only"], cwd=clone, text=True,
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+
+    newest = git(origin, "rev-parse", "main")
+    assert newest != before
+    assert (done.returncode, done.stdout, done.stderr) == (0, f"{pre}\n{newest}\n", "")
+    assert git(clone, "rev-parse", "HEAD~1") == newest
+    assert git(clone, "log", "-1", "--format=%s") == "feat: a step's green commit (#1)"
