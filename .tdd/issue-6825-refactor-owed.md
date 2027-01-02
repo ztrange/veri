@@ -23,3 +23,4 @@ applied | 98acc619aa | Leaky Scope: Move Statements into Function — `SHORT_LIM
 - Leaky Scope: Move Statements into Function — move `NUMBER` and `EXIT_WORD` in `skills/tdd/scripts/veri/script_help.py` into `states_exit_code`, now their only user since this cycle removed the reads in `main`
 - test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_script_help.py` is over 400 lines; the short-form cases could move to their own test file
 - test-only | Duplicated Code: Extract Function — the planted-catalogue setup in `skills/tdd/scripts/tests/py/unit/test_script_help.py` (write `SCRIPTS.md`, point `script_help.__file__` at it, run the CLI) repeats across many cases and could be one helper
+taken | Leaky Scope: Move Statements into Function — move `NUMBER` and `EXIT_WORD` in `skills/tdd/scripts/veri/script_help.py` into `states_exit_code`, now their only user since this cycle removed the reads in `main`
