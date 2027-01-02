@@ -167,3 +167,23 @@ def test_a_resume_under_another_slug_with_one_local_and_a_different_origin_only_
     assert (code, out, os.path.exists(want),
             [name in err for name in ("tdd/3765-alpha-beta", "tdd/3765-epsilon", "tdd/3765-gamma-delta")]) == (
         2, "", False, [True, True, True])
+
+
+@pytest.mark.process("git clone of a local bare origin whose branches were pushed from another repository, so untracked")
+def test_two_origin_branches_this_clone_never_fetched_exit_2_naming_both_and_the_requested_one_creating_no_worktree_or_branch_issue_6937(
+        tmp_path, monkeypatch, issue_worktree, run_cli):
+    upstream = scratch_repo(tmp_path / "unfetched-upstream")
+    bare = tmp_path / "unfetched-origin.git"
+    subprocess.run(["git", "clone", "-q", "--bare", str(upstream), str(bare)], check=True, capture_output=True)
+    clone = tmp_path / "unfetched-clone"
+    subprocess.run(["git", "clone", "-q", str(bare), str(clone)], check=True, capture_output=True)
+    for branch in ("tdd/3765-alpha-beta", "tdd/3765-epsilon"):
+        scratch_git(upstream, "push", "-q", str(bare), "main:refs/heads/" + branch)
+    monkeypatch.setattr(issue_worktree.github, "gh_issue_view", lambda issue, field: "taken:main")
+    want = scratch_wt_path(clone, 3765)
+
+    code, out, err = run_cli(issue_worktree, ["3765", "gamma-delta"], cwd=clone)
+
+    assert (code, out, os.path.exists(want), scratch_git(clone, "branch", "--list", "tdd/*"),
+            [name in err for name in ("tdd/3765-alpha-beta", "tdd/3765-epsilon", "tdd/3765-gamma-delta")]) == (
+        2, "", False, "", [True, True, True])

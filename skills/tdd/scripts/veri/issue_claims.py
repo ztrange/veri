@@ -12,16 +12,17 @@ from github import NoAnswer
 from worktree_git import HEADS, PREFIX, issue_of
 
 
-def remote_issue_branch(issue):
+def remote_issue_branches(issue):
     answer = git("ls-remote", "--heads", "origin", HEADS + "%s-*" % issue,
                  stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
     if answer.returncode != 0:
         return None
-    for line in answer.stdout.split("\n"):
-        name = line.partition("\t" + HEADS)[2]
-        if name:
-            return name
-    return ""
+    return [name for line in answer.stdout.split("\n") if (name := line.partition("\t" + HEADS)[2])]
+
+
+def remote_issue_branch(issue):
+    names = remote_issue_branches(issue)
+    return None if names is None else next(iter(names), "")
 
 
 def github_origin(url):
@@ -82,9 +83,17 @@ def claim_refusal(claim, lookup, claimed):
     return entry.refuse("%s %s" % (claim, claimed), prefix=PREFIX) if claim else None
 
 
-def branch_claim_refusal(issue):
+def several_branches_refusal(names, requested):
+    return entry.refuse("%s exist for the issue — cannot pick one for the requested %s"
+                        % (", ".join(names), requested), prefix=PREFIX)
+
+
+def branch_claim_refusal(issue, requested=""):
     """None when origin holds no branch of the issue, else the refusal's code."""
-    return claim_refusal(remote_issue_branch("tdd/" + issue), "git ls-remote origin",
+    names = remote_issue_branches("tdd/" + issue)
+    if names and len(names) > 1:
+        return several_branches_refusal(names, requested)
+    return claim_refusal(names and names[0], "git ls-remote origin",
                          "is already on origin — another run claimed the issue")
 
 
