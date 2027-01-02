@@ -1487,7 +1487,7 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 
 - `conductor_journal`: the conductor's journal writing: `journal_turn`, `start_writer`, `write_after` and `record_conductor_usage`; `conductor_launch` imports it.
 - `codebase-health.sh`: measure the state of a repository.
-- `file-length.sh`: the source files added or changed since a base that are over their length limit; `--unrecorded` leaves out the existing files a run recorded as left long.
+- `file-length.sh`: the source files added or changed since a base that are over their length limit; `--unrecorded` leaves out the existing files a run recorded as left long; `--idle <days>` prints the default branch's long source files unchanged for that many days.
 - `python_coverage`: what `codebase-health.sh` has coverage.py record in the fast run, and which functions that record shows entered; `codebase_health` imports it.
 - `conductor_launch`: the conductor's launch through its exit: `launch`, `conduct`, `past_preflight`, `restore_carried_timeout`, `pinned_tmpdir`, the `Collectors` type and the steps between them; `run_conductor` imports it.
 - `replaced-code.sh`: print the pull request's `## Replaced code` section.
