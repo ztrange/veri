@@ -110,6 +110,15 @@ def files_added(group, n):
     return sorted(path for path in added.intersection(held) if path and not case_reader.is_test_path(path))
 
 
+def component_files(group, n):
+    """files_added of every ⟦replacement⟧ step of the plan, cut to what <group>'s own commits changed."""
+    steps = ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(CHECKOUT, n)))
+    built = [step.text for step in steps if ledger.has_kind(step.text, ledger.REPLACEMENT_MARK)]
+    changed = {path for step in group for sha in case_history.step_commits(step, n)
+               for path in case_history.paths_changed(sha)}
+    return [path for path in files_added(built, n) if path in changed]
+
+
 def main(argv):
     files = argv[1:] == ["--files"]
     if len(argv) != 1 + files:
@@ -119,7 +128,7 @@ def main(argv):
     if not group:
         return entry.refuse("replacement-proof.sh: no group is ready to prove")
     if files:
-        for path in files_added(group, n):
+        for path in component_files(group, n):
             print(path)
         return 0
     with open(".tdd/develop-breaks.out") as handle:
