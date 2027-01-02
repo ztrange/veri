@@ -74,8 +74,8 @@ def remote_session_id(env):
 
 
 def session_id():
-    return (tunables.read("VERI_DEV_SESSION")
-            or remote_session_id(os.environ)
+    return (remote_session_id(os.environ)
+            or tunables.read("VERI_DEV_SESSION")
             or os.environ.get("CLAUDE_CODE_SESSION_ID"))
 
 
