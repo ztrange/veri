@@ -135,15 +135,25 @@ def with_earlier_groups(group, n):
         elif ledger.has_kind(step.text, ledger.REPLACEMENT_MARK) and step.text not in group:
             earlier[-1].append(step.text)
     found = list(group)
-    for steps in earlier:
-        touched = {path for path in changed_by(steps, n)
-                   if not path.startswith(".tdd/") and not case_reader.is_test_path(path)}
-        if touched and touched & set(component_files(group, n)):
+    touched = [(steps, {path for path in changed_by(steps, n)
+                        if not path.startswith(".tdd/") and not case_reader.is_test_path(path)})
+               for steps in earlier]
+    components = set(component_files(group, n)) if any(paths for _, paths in touched) else set()
+    for steps, paths in touched:
+        if paths & components:
             found += steps
     return found
 
 
 def main(argv):
+    case_history.kept_answers = {}
+    try:
+        return _main(argv)
+    finally:
+        case_history.kept_answers = None
+
+
+def _main(argv):
     files = argv[1:] == ["--files"]
     if len(argv) != 1 + files:
         return entry.refuse(usage=USAGE)

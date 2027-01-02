@@ -8,7 +8,7 @@ Interface:
                                 the file's text at `rev`, "" when git cannot show it. quiet=True
                                 swallows git's stderr; otherwise it reaches the caller's.
   kept_answers                  None, or a dict text_at, cases_at, paths_at, revisions, commit_of and
-                                step_commits keep answers in; tests_frozen.main and
+                                step_commits keep answers in; tests_frozen.main, replacement_proof.main and
                                 verify_prompt_frozen_changes.section set and clear it.
   cases_at(rev, path)           {case name: body} of the file at `rev`; {} when the file is absent from a
                                 readable `rev`; OSError ("git show <rev>:<path> failed: ...") when git
@@ -245,7 +245,7 @@ def _ledger_items_at(rev, path):
 
 
 def _own_range(step, path):
-    revs = _out("log", "--reverse", "--format=%H", "--", path).split()
+    revs = _once(("ledger log", None, path), lambda: _out("log", "--reverse", "--format=%H", "--", path).split())
     previous, last_tick, tick = set(), revs[:1], None
     for rev in revs:
         matched = _ledger_items_at(rev, path)
