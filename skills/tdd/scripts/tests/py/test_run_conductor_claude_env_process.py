@@ -214,6 +214,36 @@ def test_main_a_parent_environment_asking_for_the_five_minute_cache_ttl_reaches_
     assert (conductor_code, leaf_code, seen) == (0, 0, {"conductor": [None], "leaf": ["1"]})
 
 
+@pytest.mark.parametrize("remote_id", ["cse_6802dev", None], ids=["set", "unset"])
+def test_main_hands_claude_the_dev_sessions_remote_id_as_veri_dev_session_only_when_there_is_one_6802(
+        tmp_path, monkeypatch, capfdbinary, remote_id):
+    past_the_guards(monkeypatch)
+    for name in ("VERI_NEW_SKILL", "VERI_DEV_SESSION", "CLAUDE_CODE_REMOTE_SESSION_ID"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "sess-6802")
+    if remote_id:
+        monkeypatch.setenv("CLAUDE_CODE_REMOTE_SESSION_ID", remote_id)
+    run_conductor = importlib.import_module("veri.run_conductor")
+    monkeypatch.chdir(tmp_path)
+    fake_claude_launch(monkeypatch)
+    run, environments = subprocess.run, []
+
+    def claude_records_its_environment(args, *a, **kwargs):
+        if list(args)[:1] == ["fake-claude"]:
+            environments.append(dict(kwargs.get("env") or os.environ))
+        return run(args, *a, **kwargs)
+
+    monkeypatch.setattr(subprocess, "run", claude_records_its_environment)
+    answering_the_claims_start_time(monkeypatch)
+
+    code = run_conductor.main(["4242"])
+
+    capfdbinary.readouterr()
+    assert code == 0
+    assert [(env.get("VERI_DEV_SESSION"), "CLAUDE_CODE_REMOTE_SESSION_ID" in env)
+            for env in environments] == [(remote_id, False)]
+
+
 HANDLES = {"CLAUDECODE": "1", "CLAUDE_CODE_SESSION_ID": "parent-session",
            "CLAUDE_CODE_HOST_SESSION_ID": "parent-host-session", "CLAUDE_CODE_MESSAGING_SOCKET": "/tmp/parent.sock",
            "CLAUDE_CODE_MESSAGING_TOKEN": "parent-token", "CLAUDE_PID": "4141", "CLAUDE_CODE_CHILD_SESSION": "1",
