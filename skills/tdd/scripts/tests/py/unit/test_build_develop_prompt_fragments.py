@@ -207,3 +207,14 @@ def test_6725_worded_rewords_each_test_text_line_and_leaves_every_other_line_unc
         b"Frozen test text, which you may not edit, so not yours to fix: tests/test_b.py:8\n"
         b"  veri/prod.py:12 a value is untested\n"
         b"the verifier wrote TEST_TEXT: tests/test_c.py:9\n")
+
+
+@pytest.mark.parametrize("revised_phase", ["red", "refactor", "diff"])
+def test_6725_worded_leaves_a_test_text_line_unchanged_for_a_phase_that_may_be_handed_it(revised_phase):
+    from veri import rejection_reason
+
+    reason = (b"REJECT\n"
+              b"TEST_TEXT: \t  tests/test_a.py:7 a stale name \n"
+              b"TEST_TEXT:tests/test_b.py:8\n")
+
+    assert rejection_reason.worded(reason, revised_phase) == reason
