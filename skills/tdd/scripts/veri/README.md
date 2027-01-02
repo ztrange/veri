@@ -93,7 +93,7 @@ What every module stands on: the one `__main__` path and exit contract, script p
 
 ## setting
 - `FILE`: the file's name, `veri.toml`.
-- `value_of(root, table, key)`: the value `<root>`'s `veri.toml` gives, or None; the one reader of that file, and what `setting.sh <table>.<key> [repo-root]` prints.
+- `value_of(root, table, key)`: the value `<root>`'s `veri.toml` gives, or None; the one reader of that file, and what `setting.sh <table>.<key> [repo-root]` prints, except that in a run's worktree with a recorded branch base it prints what the file at that base gives.
 - `value_in(text, table, key)`: what `value_of` gives, from the bytes of a `veri.toml`; `detect-test-command.sh` reads the one a run's branch base holds with it.
 
 ## awake_clock

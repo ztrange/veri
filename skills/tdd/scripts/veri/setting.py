@@ -32,7 +32,10 @@ def main(argv):
     table, key = name
     root = argv[1] if len(argv) > 1 else "."
     try:
-        value = value_of(root, table, key)
+        import detect_test_command
+
+        text = detect_test_command.held_at_base(root, FILE)
+        value = value_of(root, table, key) if text is None else value_in(text, table, key)
     except (tomllib.TOMLDecodeError, UnicodeDecodeError) as exc:
         return entry.refuse(f"{FILE}: {exc}")
     if value is None:
