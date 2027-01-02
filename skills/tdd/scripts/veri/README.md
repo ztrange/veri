@@ -482,6 +482,11 @@ Where a run lives on disk; the module docstring draws the layout. Paths are str 
 - `PATH_START`, `PATH_END`: regular-expression sources for the boundary before and after a local path, so `/tmpfile` is no `/tmp`; `published_comment` builds its pattern on them.
 - `redactions_for(run, also=())`: the two layers `redact_local` applies for the run at `run`. `redact_text(text, redactions)`: `text` through the token redaction and those layers. `redact_value(value, redactions)`: the same through every string of a JSON value, keys included.
 
+## redaction_names
+The names `redaction` replaces with `<host>` and `<user>`, learnt with no process.
+- `host_forms(preferences)`: the names this machine goes by: `socket.gethostname()`, `platform.node()` and the `LocalHostName` and `ComputerName` of the plist at `preferences`, each with its first DNS label, with `.local`, and with `-` and space written either way; an IP-looking name is kept whole, and a form that is all digits or under 3 characters is left out.
+- `account_names()`: the home directory's last component and `getpass.getuser()`; a name under 3 characters, or veri's own, is left out.
+
 ## run_pins
 The pin files a launch records under `.tdd/` as `issue-<n>-<name>`; each pin's writer and reader sit together, except the hard-timeout pin, which `leaf_timeout` writes.
 - `settled_timeout(root, issue)`: the run's pinned hard timeout (`<root>/.tdd/issue-<issue>-timeout`) as the digits written, `None` when unpinned; raises `MalformedTimeout` (`path`, `text`, `not_a_number`) for a pin that is not a whole number of seconds >= 1.
