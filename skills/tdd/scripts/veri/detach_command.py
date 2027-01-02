@@ -140,12 +140,12 @@ def _still_running(request, start, alive_every, alive_at):
     """(the status that ends the wait, or None to poll again; what the next run-alive mark counts from)."""
     if _stopping_now():
         return 2, alive_at
-    if request.total is not None and int(time.time()) - _started(request.pid_file, start) >= request.total:
+    now = time.time()
+    if request.total is not None and int(now) - _started(request.pid_file, start) >= request.total:
         if _stop_group(request.pid_file):
             print(f"detach-command.sh: still running past --total {request.total} seconds; stopped its process group",
                   file=sys.stderr)
         return 2, alive_at
-    now = time.time()
     if alive_every and now - alive_at >= alive_every:
         alive_at += alive_every
         event.mark_at(event.RunPlace("", event.context(os.environ)), "run-alive",
