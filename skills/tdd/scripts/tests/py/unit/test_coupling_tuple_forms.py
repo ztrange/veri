@@ -10,6 +10,26 @@ def coupling():
     return importlib.import_module("veri.coupling")
 
 
+@pytest.fixture
+def reported(tmp_path, monkeypatch, fake_processes, capsys, coupling):
+    """What coupling.main answers for `a<ext>` importing `b`, and `b<ext>` holding <text>."""
+    def run(text, ext=".py"):
+        tree = {"veri/a" + ext: "import b\n", "veri/b" + ext: text}
+        write(tmp_path, tree)
+        monkeypatch.chdir(tmp_path)
+        range_git(fake_processes, ["veri/a" + ext], list(tree))
+        return (coupling.main(["base"]),) + tuple(capsys.readouterr())
+
+    return run
+
+
+def mutual(ext=".py"):
+    return 0, "mutual: veri/a%s veri/b%s\n" % (ext, ext), ""
+
+
+NO_PAIR = 3, "", ""
+
+
 @pytest.mark.parametrize("use", [
     'if (f((N))) {}\n',
     'if (run(N)) {}\n',
@@ -34,8 +54,8 @@ def coupling():
     '`${ {aaaaaaaaaaaa}; run(N) }`\n',
 ])
 def test_a_script_name_in_a_declared_list_passed_to_a_call_in_any_of_these_javascript_forms_is_still_counted_6510(
-        use, coupling):
-    assert coupling.invoking("a", ".js", b'const N = ["a.js"];\n' + use.encode())
+        use, reported):
+    assert reported('const N = ["a.js"];\n' + use, ".js") == mutual(".js")
 
 
 @pytest.mark.parametrize("text", [
@@ -49,8 +69,8 @@ def test_a_script_name_in_a_declared_list_passed_to_a_call_in_any_of_these_javas
     'N == ["a.js"];',
 ])
 def test_a_bare_script_name_in_a_javascript_list_a_call_reaches_or_no_assignment_holds_is_still_counted_6510(
-        text, coupling):
-    assert coupling.invoking("a", ".js", text.encode())
+        text, reported):
+    assert reported(text, ".js") == mutual(".js")
 
 
 UNPARSED_HELD = 'print "x"\nN = ("a.py",)\n'
@@ -74,8 +94,8 @@ UNPARSED_HELD = 'print "x"\nN = ("a.py",)\n'
     UNPARSED_HELD + '"""a"""\nrun(N)\n"""b"""',
     UNPARSED_HELD + "'''a'''\nrun(N)\n'''b'''",
 ])
-def test_a_script_name_reaching_a_call_or_held_in_no_tuple_of_its_own_is_still_counted_6510(text, coupling):
-    assert coupling.invoking("a", ".py", text.encode())
+def test_a_script_name_reaching_a_call_or_held_in_no_tuple_of_its_own_is_still_counted_6510(text, reported):
+    assert reported(text) == mutual()
 
 
 @pytest.mark.parametrize("text", [
@@ -84,8 +104,8 @@ def test_a_script_name_reaching_a_call_or_held_in_no_tuple_of_its_own_is_still_c
     'x = 1\nlonger = 22\nN = ("a.py",)',
 ])
 def test_a_script_name_in_a_tuple_that_no_call_receives_in_any_of_these_python_forms_is_not_counted_6510(
-        text, coupling):
-    assert not coupling.invoking("a", ".py", text.encode())
+        text, reported):
+    assert reported(text) == NO_PAIR
 
 
 @pytest.mark.parametrize("ext, text", [
@@ -95,8 +115,8 @@ def test_a_script_name_in_a_tuple_that_no_call_receives_in_any_of_these_python_f
     (".py", 'def f(x=("a.py",)): run(x)'),
 ], ids=["javascript by keyword", "unparsed python by keyword", "walrus argument", "parameter default"])
 def test_a_script_name_in_a_tuple_or_list_passed_whole_by_keyword_or_by_name_is_still_counted_6510(
-        ext, text, coupling):
-    assert coupling.invoking("a", ext, text.encode())
+        ext, text, reported):
+    assert reported(text, ext) == mutual(ext)
 
 
 @pytest.mark.parametrize("ext, text", [
@@ -121,8 +141,8 @@ def test_a_script_name_in_a_tuple_or_list_passed_whole_by_keyword_or_by_name_is_
     (".py", 'class C:\n    K = 1\n    NN = ("a.py",)\n    def f(self): run(self.NN)'),
 ])
 def test_a_script_name_in_a_tuple_or_list_reaching_a_call_through_a_later_name_parameter_or_element_is_still_counted_6510(
-        ext, text, coupling):
-    assert coupling.invoking("a", ext, text.encode())
+        ext, text, reported):
+    assert reported(text, ext) == mutual(ext)
 
 
 @pytest.mark.parametrize("ext, text", [
@@ -134,8 +154,8 @@ def test_a_script_name_in_a_tuple_or_list_reaching_a_call_through_a_later_name_p
 ], ids=["trailing comment", "comment line", "beside an alias of another name", "held twice",
         "python beside another list"])
 def test_a_script_name_only_in_a_comment_or_a_never_passed_tuple_or_list_beside_others_is_not_counted_6510(
-        ext, text, coupling):
-    assert not coupling.invoking("a", ext, text.encode())
+        ext, text, reported):
+    assert reported(text, ext) == NO_PAIR
 
 
 @pytest.mark.parametrize("ext, text", [
@@ -173,8 +193,8 @@ def test_a_script_name_only_in_a_comment_or_a_never_passed_tuple_or_list_beside_
     (".js", 'const NAMES = ["a.js"];\nrun({ NAMES })'),
 ])
 def test_a_script_name_in_a_tuple_or_list_reaching_a_call_inside_any_other_expression_is_still_counted_6510(
-        ext, text, coupling):
-    assert coupling.invoking("a", ext, text.encode())
+        ext, text, reported):
+    assert reported(text, ext) == mutual(ext)
 
 
 @pytest.mark.parametrize("ext, text", [
@@ -186,8 +206,8 @@ def test_a_script_name_in_a_tuple_or_list_reaching_a_call_inside_any_other_expre
     (".py", 'N = ("a.py",)\nrun(N := x)'),
 ])
 def test_a_script_name_in_a_tuple_or_list_only_tested_compared_indexed_or_formatted_is_not_counted_6510(
-        ext, text, coupling):
-    assert not coupling.invoking("a", ext, text.encode())
+        ext, text, reported):
+    assert reported(text, ext) == NO_PAIR
 
 
 @pytest.mark.parametrize("ext, text", [
@@ -218,8 +238,8 @@ def test_a_script_name_in_a_tuple_or_list_only_tested_compared_indexed_or_format
     (".bash", 'args=("a.sh" --x)\nbash "${args[@]}"'),
 ])
 def test_a_script_name_reaching_a_call_through_an_attribute_a_loop_a_copy_a_dict_or_a_shell_array_is_still_counted_6510(
-        ext, text, coupling):
-    assert coupling.invoking("a", ext, text.encode())
+        ext, text, reported):
+    assert reported(text, ext) == mutual(ext)
 
 
 @pytest.mark.parametrize("ext, text", [
@@ -229,17 +249,8 @@ def test_a_script_name_reaching_a_call_through_an_attribute_a_loop_a_copy_a_dict
     (".py", 'x = 1\r\ny = 2\r\nN = ("a.py",)\r\n'),
 ])
 def test_a_script_name_in_a_tuple_or_list_only_looped_over_sliced_or_named_like_an_attribute_is_not_counted_6510(
-        ext, text, coupling):
-    assert not coupling.invoking("a", ext, text.encode())
-
-
-def reported(tmp_path, monkeypatch, fake_processes, capsys, coupling, text):
-    """What coupling.main answers for `a.py` importing `b`, and `b.py` holding <text>."""
-    tree = {"veri/a.py": "import b\n", "veri/b.py": text}
-    write(tmp_path, tree)
-    monkeypatch.chdir(tmp_path)
-    range_git(fake_processes, ["veri/a.py"], list(tree))
-    return (coupling.main(["base"]),) + tuple(capsys.readouterr())
+        ext, text, reported):
+    assert reported(text, ext) == NO_PAIR
 
 
 @pytest.mark.parametrize("text", [
@@ -265,8 +276,8 @@ def reported(tmp_path, monkeypatch, fake_processes, capsys, coupling, text):
     'class C:\n    K = 1\n\ndef f():\n    N = ("a.py",)\n    return x.N\n',
 ])
 def test_a_script_name_in_a_python_list_only_indexed_compared_or_unused_makes_no_pair_exit_3_6510(
-        text, tmp_path, monkeypatch, fake_processes, capsys, coupling):
-    assert reported(tmp_path, monkeypatch, fake_processes, capsys, coupling, text) == (3, "", "")
+        text, reported):
+    assert reported(text) == NO_PAIR
 
 
 @pytest.mark.parametrize("text", [
@@ -302,15 +313,13 @@ def test_a_script_name_in_a_python_list_only_indexed_compared_or_unused_makes_no
     pytest.param('class C:\n    N = ("a.py",)\n    x = ' + "+".join(["y"] * 3000) + "\nrun(C.N)\n", id="long class"),
 ])
 def test_a_script_name_in_a_call_or_in_a_python_list_put_to_any_other_use_is_still_counted_6510(
-        text, tmp_path, monkeypatch, fake_processes, capsys, coupling):
-    assert reported(tmp_path, monkeypatch, fake_processes, capsys, coupling, text) == (
-        0, "mutual: veri/a.py veri/b.py\n", "")
+        text, reported):
+    assert reported(text) == mutual()
 
 
 def test_a_python_file_with_an_escape_python_warns_of_warns_of_nothing_6510(
-        tmp_path, monkeypatch, fake_processes, capsys, coupling, recwarn):
-    text = 'x = "\\d"\nN = ("a.py",)\n'
-    assert reported(tmp_path, monkeypatch, fake_processes, capsys, coupling, text) == (3, "", "")
+        reported, recwarn):
+    assert reported('x = "\\d"\nN = ("a.py",)\n') == NO_PAIR
     assert not recwarn.list
 
 
@@ -330,5 +339,5 @@ def test_a_dashed_script_name_passed_to_a_call_is_still_counted_6510(
     ("js", 'N = ["a.js"];\n'),
     ("sh", 'N=("a.sh" "x")\n'),
 ])
-def test_a_script_name_in_a_list_of_a_file_that_is_not_python_is_still_counted_6510(name, text, coupling):
-    assert coupling.invoking("a", "." + name, text.encode())
+def test_a_script_name_in_a_list_of_a_file_that_is_not_python_is_still_counted_6510(name, text, reported):
+    assert reported(text, "." + name) == mutual("." + name)
