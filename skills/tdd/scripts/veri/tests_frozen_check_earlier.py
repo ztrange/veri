@@ -8,6 +8,7 @@ import sys
 import case_history
 import case_identity
 import frozen_record
+import moved_helper
 import run_dir
 import run_pins
 import tests_frozen_rerecord
@@ -73,7 +74,7 @@ def _helpers_stale(held):
     beside = (case_identity.helper_digest(text, body),
               case_identity.helper_digest_beside(at, text, body),
               case_identity.helper_digest_imported(at, text, body))
-    return recorded not in beside and recorded not in case_identity.helper_digests_moved(at, text, body)
+    return recorded not in beside and recorded not in moved_helper.helper_digests_moved(at, text, body)
 
 
 def _current_bodies(key, held, consumed):
@@ -179,7 +180,7 @@ def _tick_finder(ledger):
 
 def _helper_left_changed(name, recorded, callers, frozen_at):
     return bool(frozen_at) and all(
-        case_identity.helper_unheld(name, body, recorded, frozen_at) for body in callers)
+        moved_helper.helper_unheld(name, body, recorded, frozen_at) for body in callers)
 
 
 def _judge_earlier(step, latest, helper_digests, spared, ticked_at):

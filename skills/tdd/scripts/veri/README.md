@@ -1003,6 +1003,7 @@ Choosing and running the suites of the project veri works on: finding its test c
 The tests-frozen rule: recording and checking that a step's tests are not changed afterwards, ticking a ledger step (which re-records the earlier steps' cases), gating an already-holding step, routing a wrong test, and the git history of cases. Builds on Ledger and plan, Run state and journal and Foundations.
 
 - `case_identity`: when a case in the tree is the same case as a recorded one (moves, renames, refactors) and the digest of the helpers it calls; tests_frozen decides, this module only identifies.
+- `moved_helper`: the helper a frozen case calls, looked for in the files it may have moved to; `tests_frozen_check_earlier` calls it.
 - `moved_case`: the one other test file holding a recorded case that has moved, and the record line naming it; `tests_frozen_rerecord` and `verify_prompt_frozen_changes` call it.
 - `tests_frozen_shared`: what `tests-frozen.sh`'s command modules share.
 - `tests_frozen_record`: its `record` command.
@@ -1042,8 +1043,13 @@ Every query runs in the current directory through `git.git`; a git failure becom
 ## case_identity
 When a case in the tree is the same case as a recorded one; `tests_frozen`, `tests_frozen_rerecord` and `moved_case` decide, this module only identifies.
 - `squeezed(text)`: the text without whitespace. `assertion_lines(body)`, `checked_lines(body)`: a body's assertion lines, squeezed, and its checked lines. `assertion_statements(body)`: each assertion line with its continuation lines. `bodies_of(text, case)`: the bodies of every case of that name in `text`. `tree_text(path)`: a tree file's text, `""` when it cannot be read.
-- `helpers_in(text, body)`: the helper text a body calls. `helper_digest(text, body)`: the digest of its assertion lines. `called_helpers(rev, name, body)`: the same read at `rev`, Go sibling files included. `helper_digest_beside(name, text, body)`: the digest over the helpers beside `name`. `helper_digest_imported(name, text, body)`: the digest over `text` and the modules beside `name` it imports from. `helper_digests_moved(name, text, body)`: the digests over `text` and the helpers an earlier revision of `name` held that a file of the tree still holds. `helper_unheld(name, body, recorded, frozen_at)`: True when a called helper that left `name` since the case was frozen at the revision `frozen_at` with the helpers digest `recorded` is held by no file as `name` last had it.
+- `helpers_in(text, body)`: the helper text a body calls. `helper_digest(text, body)`: the digest of its assertion lines. `walk(texts, body)`, `first_named(texts, body)`: those definitions looked up across several texts, as a list and joined. `continuation_lines(text)`: how many lines after its first a JS or Go statement runs on. `called_helpers(rev, name, body)`: the same read at `rev`, Go sibling files included. `helper_digest_beside(name, text, body)`: the digest over the helpers beside `name`. `helper_digest_imported(name, text, body)`: the digest over `text` and the modules beside `name` it imports from.
 - `as_recorded(body, digests)`: the variant of `body` one of `digests` matches, else `body`. `moved_path(name, case, digests)`: where a moved case now lives. `renamed_to(recorded, text, consumed)`: the case a rename left, where `recorded` is a `Recorded` namedtuple of `(name, case, digest)`. `changed_by_refactor(name, case)`: whether a refactor changed the case.
+
+## moved_helper
+The helper a frozen case calls, looked for in the files it may have moved to; `tests_frozen_check_earlier` calls it.
+- `helper_digests_moved(name, text, body)`: the digests over `text` and the helpers an earlier revision of `name` held that a file of the tree still holds.
+- `helper_unheld(name, body, recorded, frozen_at)`: True when a called helper that left `name` since the case was frozen at the revision `frozen_at` with the helpers digest `recorded` is held by no file as `name` last had it.
 
 ## moved_case
 The one other test file holding a recorded case that has moved; `tests_frozen_rerecord` and `verify_prompt_frozen_changes` call it.

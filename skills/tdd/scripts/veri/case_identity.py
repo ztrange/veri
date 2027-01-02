@@ -32,6 +32,11 @@ Interface (a function says what it touches: text only, the tree's files, or case
                                           nothing (#4868). A python `test*` def and a Go `Test*` func are never
                                           helpers. "" when none. Text only.
   helper_digest(text, body)               the body digest of the sorted assertion lines of helpers_in. Text only.
+  walk(texts, body)                       the definitions of helpers_in, as a list, looked up across every one of
+                                          `texts`, the first text first. Text only.
+  first_named(texts, body)                walk's definitions joined by newlines. Text only.
+  continuation_lines(text)                how many lines after its first the JS or Go statement opening `text` runs
+                                          on. Text only.
   root_variants(body)                     `body`, then `body` with each `parents[N]` rewritten to depth 0..9. Text only.
   as_recorded(body, digests)              the first of root_variants(body) whose digest is in `digests`, else
                                           `body`. Text only.
@@ -74,15 +79,6 @@ Interface (a function says what it touches: text only, the tree's files, or case
                                           helper_digest over `text` (the file `name`) plus the files beside it that it
                                           names in a `from <module> import` line, each helper name taken once, `text`
                                           first. Reads the tree's files; one that cannot be read adds nothing.
-  helper_digests_moved(name, text, body)  per case_history revision of `name`: helper_digest over `text` plus each
-                                          helper that revision held whose own lines, without what followed them,
-                                          a file of the tree still holds as a whole helper, `text` first.
-                                          Reads the tree's files; asks case_history.
-  helper_unheld(name, body, recorded, frozen_at)
-                                          True when a helper `body` calls has left the tree's `name` and no file of the
-                                          tree holds it as `name` last had it. Only the revisions of `name` from
-                                          `frozen_at` on count, from the oldest whose helpers give the digest
-                                          `recorded`; False when none does. Reads the tree's files; asks case_history.
 
 Error modes: only changed_by_refactor catches anything (OSError from case_history, answered False). The rest let
 case_reader's UnclosedCase, a file's OSError and case_history's OSError through to the caller, who decides.
@@ -114,7 +110,7 @@ def assertion_statements(body):
     for k, line in enumerate(lines):
         if line.lstrip().startswith(_ASSERTION_STARTS):
             if python_ends is None:
-                end = k + 1 + _continuation_lines("\n".join(lines[k:]))
+                end = k + 1 + continuation_lines("\n".join(lines[k:]))
             else:
                 end = python_ends.get(k, k + 1)
             yield squeezed("\n".join(lines[k:end]))
@@ -134,7 +130,7 @@ def _python_statement_ends(body):
     return ends
 
 
-def _continuation_lines(text):
+def continuation_lines(text):
     """How many lines after its first the JS or Go statement opening `text` runs on: while a bracket or a literal is
     open, a line ends in an operator, or the next code starts with `.` or `?`."""
     depth, last, end = 0, "", None
@@ -204,7 +200,7 @@ def _own_lines(definition):
     return definition
 
 
-def _walk(texts, body):
+def walk(texts, body):
     """The definitions of every helper `body` calls in `texts`, directly or through another helper it calls: each
     helper once, by name (a visited set, so a helper that calls itself or a pair calling each other ends the walk)."""
     seen, found, pending = set(), [], [body]
@@ -220,7 +216,7 @@ def _walk(texts, body):
 
 
 def helpers_in(text, body):
-    return "\n".join(_walk([text], body))
+    return "\n".join(walk([text], body))
 
 
 def helper_digest(text, body):
@@ -308,14 +304,14 @@ def _go_siblings(name, paths):
     return [path for path in paths if path != os.path.normpath(name) and path.endswith("_test.go")]
 
 
-def _first_named(texts, body):
-    return "\n".join(_walk(texts, body))
+def first_named(texts, body):
+    return "\n".join(walk(texts, body))
 
 
 def called_helpers(rev, name, body):
     siblings = _go_siblings(name, case_history.paths_at(rev, os.path.dirname(name)))
     texts = [case_history.text_at(rev, path, quiet=True) for path in [name] + siblings]
-    return _first_named(texts, body)
+    return first_named(texts, body)
 
 
 def tree_text(path):
@@ -330,75 +326,11 @@ def helper_digest_beside(name, text, body):
     directory = os.path.dirname(name)
     listed = sorted(os.path.normpath(os.path.join(directory, f)) for f in os.listdir(directory or "."))
     siblings = _go_siblings(os.path.normpath(name), listed)
-    helpers = _first_named([text] + [tree_text(path) for path in siblings], body)
+    helpers = first_named([text] + [tree_text(path) for path in siblings], body)
     return body_digest("\n".join(sorted(assertion_lines(helpers))))
 
 
 def helper_digest_imported(name, text, body):
     modules = re.findall(r"from (\w+) import ", text)
     texts = [text] + [tree_text(os.path.join(os.path.dirname(name), module + ".py")) for module in modules]
-    return body_digest("\n".join(sorted(assertion_lines(_first_named(texts, body)))))
-
-
-def _helper_block(text, start):
-    """The whole lines of the one helper whose head is at `start` of `text`, nothing that follows it; the rest of
-    `text` when a Python `text` does not parse."""
-    rest = text[start:]
-    lines = rest.split("\n")
-    if rest.startswith("def"):
-        return "\n".join(lines[:_python_def_lines(text, text.count("\n", 0, start) + 1)])
-    end = 1 + _continuation_lines(rest)
-    after = "\n".join(lines[end:])
-    if after.lstrip().startswith("{"):
-        opening = len(after) - len(after.lstrip())
-        end += after.count("\n", 0, opening) + 1 + _continuation_lines(after[opening:])
-    return "\n".join(lines[:end])
-
-
-def _python_def_lines(text, first):
-    """How many lines the def on line `first` of `text` spans; None when `text` does not parse or has none there."""
-    try:
-        tree = ast.parse(text)
-    except (SyntaxError, ValueError):
-        return None
-    return next((node.end_lineno - first + 1 for node in ast.walk(tree)
-                 if isinstance(node, ast.FunctionDef) and node.lineno == first), None)
-
-
-def _paths_holding(line):
-    yield from case_history.paths_holding("HEAD", line)
-    yield from case_history.changed_files()
-
-
-def _held_in_a_file(block):
-    for path in _paths_holding(block.split("\n")[0]):
-        text = tree_text(path)
-        if any(_helper_block(text, at.start()) == block for at in re.finditer(re.escape(block), text)):
-            return True
-    return False
-
-
-def helper_digests_moved(name, text, body):
-    for rev in case_history.revisions(name):
-        earlier = case_history.text_at(rev, name)
-        held = [definition for definition in _walk([earlier], body)
-                if _held_in_a_file(_helper_block(earlier, earlier.index(definition)))]
-        yield body_digest("\n".join(sorted(assertion_lines(_first_named([text] + held, body)))))
-
-
-def helper_unheld(name, body, recorded, frozen_at):
-    since = case_history.revisions(name, since=frozen_at)
-    states = since + [frozen_at] if since else ["HEAD"]
-    as_frozen = [k for k, rev in enumerate(states) if recorded in _helper_digests_at(rev, name, body)]
-    now = tree_text(name)
-    texts = [now] + [case_history.text_at(rev, name, quiet=True) for rev in states[:max(as_frozen, default=-1) + 1]]
-    for definition in _walk(texts, body):
-        source = next(text for text in texts if definition in text)
-        if source != now and not _held_in_a_file(_helper_block(source, source.index(definition))):
-            return True
-    return False
-
-
-def _helper_digests_at(rev, name, body):
-    return (helper_digest(case_history.text_at(rev, name, quiet=True), body),
-            body_digest("\n".join(sorted(assertion_lines(called_helpers(rev, name, body))))))
+    return body_digest("\n".join(sorted(assertion_lines(first_named(texts, body)))))
