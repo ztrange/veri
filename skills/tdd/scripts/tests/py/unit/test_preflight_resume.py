@@ -254,10 +254,36 @@ def test_4023_a_worktree_not_handed_back_runs_none_of_the_handed_back_calls(driv
 
 
 def test_5586_a_relaunch_with_restart_pending_makes_no_rebase_call_and_writes_no_resume_rebase_event(drive):
-    (drive.wt / ".tdd" / "restart-pending").write_text("")
+    (drive.wt / ".tdd" / "restart-pending").write_text("%d\n" % os.getpid())
 
     code, out, fake = drive(ledger=True, handed_back=True)
 
     assert code == 0
     assert "rebase-onto-default.sh" not in fake.names()
     assert not [c for c in fake.calls if c[0] == "event.sh" and c[1][:1] == ("resume-rebase",)]
+
+
+def test_6929_a_preflight_that_ends_with_exit_0_has_removed_restart_pending_only_after_its_baseline(drive):
+    marker = drive.wt / ".tdd" / "restart-pending"
+    marker.write_text("%d\n" % os.getpid())
+    held_at_start = []
+
+    class Watching(Fake):
+        def __call__(self, name, *args, cwd=None, env=None):
+            if os.path.basename(name) == "detach-command.sh" and args[:1] == ("start",):
+                held_at_start.append(marker.exists())
+            return super().__call__(name, *args, cwd=cwd, env=env)
+
+    code, _, fake = drive(ledger=True, handed_back=True, fake=Watching(drive.wt))
+
+    assert (code, "rebase-onto-default.sh" in fake.names(), held_at_start, marker.exists()) == (
+        0, False, [True, True], False)
+
+
+def test_6929_a_preflight_that_exits_3_on_a_wait_slice_running_out_leaves_restart_pending_in_place(drive):
+    marker = drive.wt / ".tdd" / "restart-pending"
+    marker.write_text("%d\n" % os.getpid())
+
+    code, out, _ = drive(ledger=True, handed_back=True, answers={("detach-command.sh", "wait"): (3, "")})
+
+    assert (code, "waiting on preflight-fast-12" in out.splitlines(), marker.exists()) == (3, True, True)

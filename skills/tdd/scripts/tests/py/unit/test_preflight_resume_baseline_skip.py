@@ -63,13 +63,21 @@ class TreeFake(Fake):
         return super().__call__(name, *args, cwd=cwd, env=env)
 
 
+class DifferingTreeFake(TreeFake):
+    def __call__(self, name, *args, cwd=None, env=None):
+        if os.path.basename(name) == "git" and args[:1] == ("diff",):
+            self.calls.append(("git", args, cwd, env))
+            return 1, "", ""
+        return super().__call__(name, *args, cwd=cwd, env=env)
+
+
 def test_5912_a_relaunch_at_the_marked_sha_with_a_verify_green_pass_on_it_skips_the_baseline_but_checks_auth_and_push(
         drive, monkeypatch, tmp_path):
     journal = tmp_path / "12.jsonl"
     journal.write_text(json.dumps({"event": "verdict", "verdict": "PASS", "phase": "green", "name": "verify-green",
                                    "tree": "d" * 40}) + "\n")
     monkeypatch.setattr(importlib.import_module("veri.journal_files"), "journal_path", lambda clone, issue: str(journal))
-    (drive.wt / ".tdd" / "restart-pending").write_text("4242\n" + POST + "\n")
+    (drive.wt / ".tdd" / "restart-pending").write_text("%d\n" % os.getpid() + POST + "\n")
 
     code, out, fake = drive(ledger=True, fake=TreeFake(drive.wt))
 
@@ -85,9 +93,9 @@ def test_5912_a_relaunch_whose_head_moved_off_the_marked_sha_runs_the_baseline_d
     journal.write_text(json.dumps({"event": "verdict", "verdict": "PASS", "phase": "green", "name": "verify-green",
                                    "tree": "d" * 40}) + "\n")
     monkeypatch.setattr(importlib.import_module("veri.journal_files"), "journal_path", lambda clone, issue: str(journal))
-    (drive.wt / ".tdd" / "restart-pending").write_text("4242\n" + PRE + "\n")
+    (drive.wt / ".tdd" / "restart-pending").write_text("%d\n" % os.getpid() + PRE + "\n")
 
-    code, out, fake = drive(ledger=True, fake=TreeFake(drive.wt))
+    code, out, fake = drive(ledger=True, fake=DifferingTreeFake(drive.wt))
 
     started = [c[1][1] for c in fake.calls if c[0] == "detach-command.sh" and c[1][:1] == ("start",)]
     assert (code, "baseline: skip" in out, started) == (0, False, ["preflight-fast-12", "preflight-full-12"])
@@ -99,7 +107,7 @@ def test_5912_a_relaunch_at_the_marked_sha_whose_journal_holds_only_verify_green
     journal.write_text(json.dumps({"event": "verify-green-skipped", "name": "verify-green",
                                    "tree": "d" * 40}) + "\n")
     monkeypatch.setattr(importlib.import_module("veri.journal_files"), "journal_path", lambda clone, issue: str(journal))
-    (drive.wt / ".tdd" / "restart-pending").write_text("4242\n" + POST + "\n")
+    (drive.wt / ".tdd" / "restart-pending").write_text("%d\n" % os.getpid() + POST + "\n")
 
     code, out, fake = drive(ledger=True, fake=TreeFake(drive.wt))
 
@@ -113,9 +121,9 @@ def test_5912_a_relaunch_at_the_marked_sha_whose_verify_green_pass_is_on_another
     journal.write_text(json.dumps({"event": "verdict", "verdict": "PASS", "phase": "green", "name": "verify-green",
                                    "tree": "e" * 40}) + "\n")
     monkeypatch.setattr(importlib.import_module("veri.journal_files"), "journal_path", lambda clone, issue: str(journal))
-    (drive.wt / ".tdd" / "restart-pending").write_text("4242\n" + POST + "\n")
+    (drive.wt / ".tdd" / "restart-pending").write_text("%d\n" % os.getpid() + POST + "\n")
 
-    code, out, fake = drive(ledger=True, fake=TreeFake(drive.wt))
+    code, out, fake = drive(ledger=True, fake=DifferingTreeFake(drive.wt))
 
     started = [c[1][1] for c in fake.calls if c[0] == "detach-command.sh" and c[1][:1] == ("start",)]
     assert (code, "baseline: skip" in out, started) == (0, False, ["preflight-fast-12", "preflight-full-12"])
@@ -127,7 +135,7 @@ def test_5912_a_relaunch_that_skips_the_baseline_records_the_skip_with_the_sha_i
     journal.write_text(json.dumps({"event": "verdict", "verdict": "PASS", "phase": "green", "name": "verify-green",
                                    "tree": "d" * 40}) + "\n")
     monkeypatch.setattr(importlib.import_module("veri.journal_files"), "journal_path", lambda clone, issue: str(journal))
-    (drive.wt / ".tdd" / "restart-pending").write_text("4242\n" + POST + "\n")
+    (drive.wt / ".tdd" / "restart-pending").write_text("%d\n" % os.getpid() + POST + "\n")
 
     code, out, fake = drive(ledger=True, fake=TreeFake(drive.wt))
 
