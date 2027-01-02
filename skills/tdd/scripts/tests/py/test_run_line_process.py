@@ -319,3 +319,25 @@ def test_with_a_branch_base_a_veri_toml_link_out_of_the_tree_to_no_file_gives_no
             run_line.run_lines(str(repo), base)]
 
     assert seen == [None, b"base-all", (b"base-fast",) * 2]
+
+
+@pytest.mark.process("git init and commit run for real in a scratch repository, then run_line's three commands at a commit of it")
+def test_with_a_branch_base_a_symlinked_claude_md_is_read_through_to_the_file_that_commit_holds_6840(tmp_path):
+    def lines(prefix):
+        return "".join("veri: %s: %s-%s\n" % (marker, prefix, key)
+                       for marker, key in (("fast tests", "fast"), ("all tests", "all"), ("lint", "lint")))
+
+    repo = new_repo(tmp_path)
+    (repo / "CLAUDE.md").symlink_to("docs/AGENTS.md")
+    base = commit_all(repo, "a linked CLAUDE.md", **{"docs__AGENTS.md": lines("base")})
+    (repo / "CLAUDE.md").unlink()
+    (repo / "CLAUDE.md").symlink_to("docs/BRANCH.md")
+    commit_all(repo, "the branch's own link and files", **{"docs__AGENTS.md": lines("changed"),
+                                                          "docs__BRANCH.md": lines("retargeted")})
+    (repo / "docs" / "AGENTS.md").write_text(lines("uncommitted"))
+    run_line = importlib.import_module("veri.run_line")
+
+    seen = [run_line.lint_command(str(repo), base), run_line.full_line(str(repo), base),
+            run_line.run_lines(str(repo), base)]
+
+    assert seen == [b"base-lint", b"base-all", (b"base-fast",) * 2]

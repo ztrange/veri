@@ -120,12 +120,17 @@ def _at_base(branch_base, root):
         raise BaseUnresolved(branch_base)
 
     def held(name):
-        shown = git.git("show", f"{branch_base}:./{name}", cwd=root, capture_output=True)
+        return setting.held_at(root, branch_base, name) or b""
+
+    def claude_md():
+        name = "./" + detect_test_command.CLAUDE_MD
+        if git.git("ls-tree", branch_base, name, cwd=root, capture_output=True).stdout.startswith(b"120000 "):
+            return held(name)
+        shown = git.git("show", f"{branch_base}:{name}", cwd=root, capture_output=True)
         return shown.stdout if shown.returncode == 0 else b""
 
     def project():
-        return detect_test_command.Project(root, held(detect_test_command.CLAUDE_MD),
-                                           setting.held_at(root, branch_base, setting.FILE) or b"")
+        return detect_test_command.Project(root, claude_md(), held(setting.FILE))
 
     return project, own_tree_at(branch_base, root)
 
