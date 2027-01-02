@@ -54,3 +54,26 @@ def test_5363_wrap_fast_returns_a_compound_command_as_a_quoted_sh_c():
     run_line = importlib.import_module("veri.run_line")
 
     assert run_line.wrap_fast("make unit && a/b") == "sh -c 'make unit && a/b'"
+
+
+def test_6840_quiet_prefix_runs_the_veri_toml_quiet_command_without_a_claude_md_and_ahead_of_its_line(tmp_path):
+    run_line = importlib.import_module("veri.run_line")
+    toml = '[commands]\nquiet = "zorblat-quiet -q"\n'
+    repos = {"declared_by_line": {"CLAUDE.md": "veri: quiet test files: zorblat-quiet -q\n"},
+             "toml_alone": {"veri.toml": toml},
+             "toml_and_line": {"veri.toml": toml, "CLAUDE.md": "veri: quiet test files: stale-quiet\n"}}
+    for name, files in repos.items():
+        (tmp_path / name).mkdir()
+        for file, text in files.items():
+            (tmp_path / name / file).write_text(text)
+    prefix, changed = {}, {}
+    for name in repos:
+        prefix[name] = run_line.quiet_prefix(str(tmp_path / name))
+        changed[name] = run_line.run_lines(str(tmp_path / name))[0]
+
+    command = 'zorblat-quiet -q "$@"'
+    runs_it = {name: (command in " ".join(prefix[name] or []), command in changed[name].decode()) for name in repos}
+    assert runs_it == {name: (True, True) for name in repos}
+    expected, line = prefix["declared_by_line"], changed["declared_by_line"]
+    assert (prefix["toml_alone"], prefix["toml_and_line"]) == (expected, expected)
+    assert (changed["toml_alone"], changed["toml_and_line"]) == (line, line)

@@ -8,8 +8,9 @@ Interface:
                           PYTEST_DIR as a directory. What a script a verifier runs decides by, so a
                           working tree that adds the directory gains nothing.
   quiet_prefix(root=".", claude_md=None)
-                          the argv prefix `["sh", "-c", <script>, "sh"]` running the command <root>'s CLAUDE.md
-                          declares as `veri: quiet test files: <quiet>` over the paths appended to it (the command
+                          the argv prefix `["sh", "-c", <script>, "sh"]` running the command <root>'s veri.toml
+                          gives as `quiet`, else its CLAUDE.md declares as `veri: quiet test files: <quiet>`,
+                          over the paths appended to it (the command
                           says no runner owns a path by exiting 2 and printing the line `no runner owns <path>`; a run
                           exiting 2 is repeated over the paths not refused so, until none is newly refused; the last run
                           gives the exit code, so any other refusal is still red, and the last line names those skipped;
@@ -72,23 +73,21 @@ def own_tree(root="."):
 
 
 def quiet_prefix(root=".", claude_md=None):
-    claude = os.path.join(root, "CLAUDE.md")
-    if claude_md is None and (own_tree(root) or not os.path.isfile(claude)):
+    if claude_md is None:
+        if own_tree(root):
+            return None
+        claude = os.path.join(root, "CLAUDE.md")
+        claude_md = detect_test_command.read(claude) if os.path.isfile(claude) else b""
+    command = detect_test_command.resolved(detect_test_command.QUIET_TIER, None, root, claude_md)
+    if command is None:
         return None
-    try:
-        if claude_md is None:
-            detect_test_command.answer_from_file(claude, b"veri: quiet test files:")
-        for line in (claude_md or b"").split(b"\n"):
-            detect_test_command.answer_from(line, b"veri: quiet test files:")
-    except detect_test_command.Answer as found:
-        loop = ('while :; do o=$(exec 2>&1; %s "$@"); r=$?; printf "%%s\\n" "$o"; [ $r = 2 ] || break; n=$#; '
-                'for f; do if printf "%%s\\n" "$o" | grep -qxF "%s $f"; then skipped="$skipped $f"; '
-                'else set -- "$@" "$f"; fi; done; shift $n; [ $# -gt 0 ] && [ $# -lt $n ] || break; done; '
-                '[ -z "$skipped" ] || { echo "skipped, %s:$skipped"; '
-                '[ $# -gt 0 ] || echo "%s"; }; exit $r') % (os.fsdecode(found.command),
-                                                                   NO_RUNNER, NO_RUNNER, NO_RESULT)
-        return ["sh", "-c", loop, "sh"]
-    return None
+    loop = ('while :; do o=$(exec 2>&1; %s "$@"); r=$?; printf "%%s\\n" "$o"; [ $r = 2 ] || break; n=$#; '
+            'for f; do if printf "%%s\\n" "$o" | grep -qxF "%s $f"; then skipped="$skipped $f"; '
+            'else set -- "$@" "$f"; fi; done; shift $n; [ $# -gt 0 ] && [ $# -lt $n ] || break; done; '
+            '[ -z "$skipped" ] || { echo "skipped, %s:$skipped"; '
+            '[ $# -gt 0 ] || echo "%s"; }; exit $r') % (os.fsdecode(command),
+                                                       NO_RUNNER, NO_RUNNER, NO_RESULT)
+    return ["sh", "-c", loop, "sh"]
 
 
 class BaseUnresolved(Exception):
