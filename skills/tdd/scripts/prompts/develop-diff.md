@@ -8,7 +8,7 @@ so no test is this step's deliverable.
 
 ### The step
 
-{{STEP}}{{TEST_QUALITY}}
+{{STEP}}{{DIFF_KIND}}
 
 {{INCLUDE:_develop-spec-context-only.md}}
 
