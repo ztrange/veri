@@ -17,6 +17,8 @@ PROVEN = "proven"
 OWED = "owed"
 UNPROVEN = "unproven"
 COVERED = "covered"
+UNBUILT = ""
+GO_TEST_SUFFIX = "_test.go"
 
 
 class Pair(NamedTuple):
@@ -45,9 +47,7 @@ def no_bytecode_env():
 
 
 def failed_cases(suite):
-    run = subprocess.run([os.path.join(".", suite)], capture_output=True, text=True,
-                         stdin=subprocess.DEVNULL,
-                         env=no_bytecode_env())
+    run = captured([os.path.join(".", suite)])
     lines = run.stdout.splitlines()
     failed = {line[len("FAIL - "):] for line in lines if line.startswith("FAIL - ")}
     count = COUNT_LINE.match(lines[-1]) if lines else None
@@ -56,10 +56,13 @@ def failed_cases(suite):
     return failed, int(count.group(1)), int(count.group(1)) + int(count.group(2))
 
 
+def captured(command, cwd=None):
+    return subprocess.run(command, cwd=cwd, capture_output=True, text=True, stdin=subprocess.DEVNULL,
+                          env=no_bytecode_env())
+
+
 def pytest(*args, answers=(0, 1)):
-    run = subprocess.run([venv_python(), "-m", "pytest", "-q", "-p", "no:cacheprovider", *args], capture_output=True,
-                         text=True, stdin=subprocess.DEVNULL,
-                         env=no_bytecode_env())
+    run = captured([venv_python(), "-m", "pytest", "-q", "-p", "no:cacheprovider", *args])
     if run.returncode not in answers:
         raise RuntimeError(f"pytest could not run {' '.join(args)}: exit {run.returncode}")
     return run
@@ -76,6 +79,12 @@ def failed_nodes(suite, target):
 
 
 def node_fails(node):
+    path, _, case = node.partition("::")
+    if path.endswith(GO_TEST_SUFFIX):
+        run = captured(["go", "test", "-run", f"^{case}$", "."], cwd=os.path.dirname(path) or ".")
+        if "[build failed]" in run.stdout or "[setup failed]" in run.stdout:
+            return UNBUILT
+        return run.returncode != 0
     return pytest(node).returncode != 0
 
 
@@ -84,6 +93,12 @@ def named(name, failed):
 
 
 def suite_results(pair):
+    if pair.suite.endswith(GO_TEST_SUFFIX):
+        outcome = node_fails(pair.old)
+        failed = {pair.old} if outcome else set()
+        if outcome == UNBUILT:
+            failed.add(UNBUILT)
+        return failed, 0, 0
     if not pair.suite.endswith(".py"):
         return failed_cases(pair.suite)
     return failed_nodes(pair.suite, pair.old if pair.fate == COVERED else pair.suite)
@@ -99,9 +114,9 @@ def unmutated_failures(pair):
     except SuiteDied:
         return [f"suite {pair.suite} did not run to completion"]
     bad = []
-    if named(pair.old, failed):
+    if named(pair.old, failed) or UNBUILT in failed:
         bad.append(f"old case {pair.old}")
-    if replacement_fails(pair, failed):
+    if replacement_fails(pair, failed) is not False:
         bad.append(f"replacement {pair.kept}")
     return bad
 
@@ -150,6 +165,10 @@ def check(pair):
         if failed_cases(pair.suite)[2] != 1:
             raise died
         return OWED
+    unbuilt = pair.old if UNBUILT in failed else pair.kept if caught == UNBUILT else None
+    if unbuilt:
+        print(f"the package does not build under the patch: {unbuilt}", file=sys.stderr)
+        return UNPROVEN
     if named(pair.old, failed) and (passed > 0 or total == 1 or pair.fate == COVERED):
         if caught:
             return PROVEN
