@@ -286,7 +286,8 @@ def new_cut(checkout):
     """Cut a new branch for <checkout> once origin's claims allow it: from the stack branch CLAUDE.md names, else the
     default branch."""
     url = origin_url()
-    if url is not None and (refused := issue_claims.branch_claim_refusal(issue_of(checkout.branch))) is not None:
+    issue = issue_of(checkout.branch)
+    if url is not None and (refused := issue_claims.branch_claim_refusal(issue, checkout.branch)) is not None:
         return refused
     stack, refused = unclaimed_stack(checkout.branch, url, lambda: stack_branch.named(checkout.root))
     if refused is not None:
@@ -328,8 +329,7 @@ def ordinary_cut(checkout):
         resume, resumed = found
         return resume(checkout.path, resumed)
     if len(names) > 1:
-        return entry.refuse("%s exist for the issue — cannot pick one for the requested %s"
-                            % (", ".join(names), checkout.branch), prefix=PREFIX)
+        return issue_claims.several_branches_refusal(names, checkout.branch)
     if github_outage.git_operations_down(checkout.root):
         refused = issue_claims.outage_held_refusal(names or ([checkout.branch] if on_origin else []))
         return outage_cut(checkout) if refused is None else refused

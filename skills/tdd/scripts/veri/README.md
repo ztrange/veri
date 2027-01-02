@@ -1429,8 +1429,9 @@ The git and process helpers `queued_merge`'s jobs share; each takes the worktree
 - `named(subject)`: the issue numbers a commit subject names in the parenthesised group or groups it ends with. `issue_ends(subjects)`: per subject, whether its commit is an issue end. `tested(runs)`: whether check runs `[(status, conclusion)]` call a commit tested. `ENDS_READ`: the newest issue ends read.
 
 ## issue_claims
+- `several_branches_refusal(names, requested)`: exit 2, stderr naming the issue's branches and the requested one.
 - `remote_issue_branch(issue)`: the first branch on origin matching `<issue>-*`, `""` when there is none, `None` when origin gave no answer.
-- `held_refusal(branch)`, `outage_held_refusal(held)`, `branch_claim_refusal(issue)`, `pr_claim_refusal(issue, url)`, `join_refusal(branch, url, stack)`: `None` when the run may go on, else the refusal's exit code, the reason on stderr.
+- `held_refusal(branch)`, `outage_held_refusal(held)`, `branch_claim_refusal(issue, requested="")`, `pr_claim_refusal(issue, url)`, `join_refusal(branch, url, stack)`: `None` when the run may go on, else the refusal's exit code, the reason on stderr.
 
 ## worktree_git
 - `PREFIX`: the `issue-worktree: ` that leads a refusal. `HEADS`, `ORIGIN_REFS`: the ref prefixes of local branches and of origin's tracked ones.
