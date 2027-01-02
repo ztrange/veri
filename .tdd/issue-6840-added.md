@@ -1,0 +1,1 @@
+- [ ] `setting.sh x.y` prints nothing and exits 3 when `veri.toml` gives `x` a value that is not a table (`x = 1`), the key being absent; a fast-tier case in `skills/tdd/scripts/tests/py/unit/test_setting.py` ⟦added⟧ ⟦criterion 1⟧
