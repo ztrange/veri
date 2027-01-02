@@ -21,6 +21,7 @@ from ledger import handed_out
 
 NAME = "reroute"
 VERIFY = "verify"
+RED = "red"
 STAGE = named_stage.Stage(VERIFY)
 USAGE = "usage: reroute.sh <n> <report>"
 SPEC = run_dir.spec("", "%s")
@@ -33,7 +34,7 @@ CALLS = ("wrong-test-route.sh", "event.sh", "build-develop-prompt.sh", "restore-
          "detach-leaf.sh", "supervise.sh", "run-leaf.sh", "wait-leaf.sh", "step-cost.sh", "step-budget.sh",
          "extract-result.sh", "run-verdict.sh", "tests-frozen.sh")
 # The answers this stage runs (S12) -> the rerouted red's prompt phase, its leaf being `develop-<phase>`.
-RUNS = {"red": "red-contradicted", "repair": "red-repair", "supersede": "red-supersede"}
+RUNS = {RED: "red-contradicted", "repair": "red-repair", "supersede": "red-supersede"}
 
 # The answers it stops on with exit 1, naming them (RRT4, S11, S12): plan growth (`prep`, `fixture`), the
 # `diff` verifier over a stash snapshot (`supersede-diff`), and the repair exhaustion, whose bail is the conductor's.
@@ -129,7 +130,7 @@ def reject(step_at, stage, at, red, **more):
 def prompt(kind, cases, report):
     """build-develop-prompt.sh's arguments after <test-cmd> for the answer's red: `red <case>`, `repair <case>
     <superseded>…` and `supersede <case>…`, the report being the brief of the last two."""
-    if kind == "red":
+    if kind == RED:
         return cases[:1]
     if kind == "repair":
         return [cases[0], report] + cases[1:]
@@ -174,8 +175,8 @@ def verify(step_at, settled, values):
     wt, n, step = step_at
     STAGE.at(fused.checked, fused.script("tests-frozen.sh"), "check-earlier", LEDGER % n, "--step", step,
              *[arg for case in values["cases"] for arg in ("--except", case)], cwd=wt)
-    if fused_step.verify_switched_off(wt, n, "red"):
-        STAGE.at(fused_step.skip_verdict, fused_step.StepRun(n, wt, step, values), "red")
+    if fused_step.verify_switched_off(wt, n, RED):
+        STAGE.at(fused_step.skip_verdict, fused_step.StepRun(n, wt, step, values), RED)
         return None
     path, target = values["verify"][0]
     STAGE.at(red_half.launch_verdict, fused_step.StepRun(n, wt, step, {"test_path": path, "target_test": target}),
@@ -215,7 +216,7 @@ def revise_test_text(step_at, route, cited):
     fused.mark("route", wt, n, step, "reroute", "kind=test-text", "case=" + cited)
     shutil.copyfile(os.path.join(wt, report), os.path.join(wt, red_half.RED_REASON))
     reject(step_at, "red-half", red_half.VERDICT_RED, red)
-    raise Revise("red")
+    raise Revise(RED)
 
 
 def revise_red(step_at, red, values):
@@ -225,7 +226,7 @@ def revise_red(step_at, red, values):
     revised PASS that rewrote one of them in place keeps the step's own Red case and records the frozen tests over
     every path, as a reroute PASS does."""
     reject(step_at, "red-half", red_half.VERDICT_RED, red, rerouted=values["paths"], cases=values["cases"])
-    raise Revise("red")
+    raise Revise(RED)
 
 
 def pending(wt, n, step):
@@ -270,7 +271,7 @@ def launch(step_at, settled, route):
     fast = settled["fast_cmd"]
     fused.checked("launch", fused.script("build-develop-prompt.sh"), phase, SPEC % n, step, fast,
                   *prompt(kind, shlex.split(rest), report), cwd=wt, out=".tdd/%s.prompt" % leaf)
-    if kind in ("red", "repair"):
+    if kind in (RED, "repair"):
         fused.checked("launch", fused.script("restore-production.sh"), red["test_path"],
                       *dict.fromkeys(case.partition("::")[0] for case in shlex.split(rest)), cwd=wt)
     fused.launch("launch", wt, leaf, "run-leaf.sh", ".tdd/%s.prompt" % leaf, "--permission-mode", "bypassPermissions",
