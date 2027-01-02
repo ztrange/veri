@@ -8,11 +8,11 @@ Interface (each reads the tree's files and asks case_history):
   helper_unheld(frozen, case_text)        True when a helper that the case of `case_text` (the CaseText of the file it
                                           is in now) calls has left the tree's `name`, and the case no longer reaches it
                                           as `name` last had it, `name` being that of the FrozenHelper
-                                          `frozen`. It reaches it when a file of the tree still holds it so and no
-                                          file of the case's language has gained another definition of that name
-                                          since its `frozen_at`; no import line is read. Only the revisions of `name`
-                                          from `frozen_at` on count, from the oldest whose helpers give the digest
-                                          `recorded`; False when none does. Reads the tree's files; asks case_history.
+                                          `frozen`. It reaches it when the helper has a recognised definition, a file
+                                          of the tree still holds it so and no file of the case's language holds
+                                          another definition of that name; no import line is read. Only the revisions
+                                          of `name` from `frozen_at` on count. Reads the tree's files; asks
+                                          case_history.
 
 Error modes: nothing is caught; case_reader's UnclosedCase and the OSError of a file or case_history reach the caller.
 """
@@ -24,10 +24,8 @@ import re
 import case_history
 from case_identity import (
     assertion_lines,
-    called_helpers,
     continuation_lines,
     first_named,
-    helper_digest,
     tree_text,
     walk,
 )
@@ -80,7 +78,7 @@ def helper_digests_moved(name, text, body):
         yield body_digest("\n".join(sorted(assertion_lines(first_named([text] + held, body)))))
 
 
-_DEFINITION = r"\b(?:(?:function|func|def)\s+(?:\([^)]*\)\s*)?|(?:const|let|var)\s+)(%s)\b"
+_DEFINITION = r"\b(?:(?:function|func|def)\s+(?:\([^)]*\)\s*)?)(%s)\b"
 _JS_SUFFIX = re.compile(r"\.[cm]?[jt]sx?$")
 
 
@@ -97,12 +95,12 @@ def _files_defining(helper, language):
             if _language(path) == language and _definitions(tree_text(path), helper)]
 
 
-def _reaches(case_text, block, frozen_at):
-    helper = re.search(_DEFINITION % r"\w+", block).group(1)
-    return any(_files_holding(block)) and not any(
-        other != block and not _holds(case_history.text_at(frozen_at, path, quiet=True), other)
-        for path in _files_defining(helper, _language(case_text.name))
-        for other in _definitions(tree_text(path), helper))
+def _reaches(case_text, block):
+    head = re.match(_DEFINITION % r"\w+", block)
+    return bool(head) and any(_files_holding(block)) and not any(
+        other != block
+        for path in _files_defining(head.group(1), _language(case_text.name))
+        for other in _definitions(tree_text(path), head.group(1)))
 
 
 @dataclasses.dataclass(frozen=True)
@@ -114,20 +112,14 @@ class FrozenHelper:
 
 
 def helper_unheld(frozen, case_text):
-    name, recorded, frozen_at = frozen.name, frozen.recorded, frozen.frozen_at
+    name, frozen_at = frozen.name, frozen.frozen_at
     body = case_text.body
     since = case_history.revisions(name, since=frozen_at)
     states = since + [frozen_at] if since else ["HEAD"]
-    as_frozen = [k for k, rev in enumerate(states) if recorded in _helper_digests_at(rev, name, body)]
     now = tree_text(name)
-    texts = [now] + [case_history.text_at(rev, name, quiet=True) for rev in states[:max(as_frozen, default=-1) + 1]]
+    texts = [now] + [case_history.text_at(rev, name, quiet=True) for rev in states]
     for definition in walk(texts, body):
         source = next(text for text in texts if definition in text)
-        if source != now and not _reaches(case_text, _helper_block(source, source.index(definition)), frozen_at):
+        if source != now and not _reaches(case_text, _helper_block(source, source.index(definition))):
             return True
     return False
-
-
-def _helper_digests_at(rev, name, body):
-    return (helper_digest(case_history.text_at(rev, name, quiet=True), body),
-            body_digest("\n".join(sorted(assertion_lines(called_helpers(rev, name, body))))))
