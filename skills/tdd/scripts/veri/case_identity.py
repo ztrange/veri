@@ -74,6 +74,10 @@ Interface (a function says what it touches: text only, the tree's files, or case
                                           helper_digest over `text` (the file `name`) plus the files beside it that it
                                           names in a `from <module> import` line, each helper name taken once, `text`
                                           first. Reads the tree's files; one that cannot be read adds nothing.
+  helper_digests_moved(name, text, body)  per case_history revision of `name`: helper_digest over `text` plus each
+                                          helper that revision held whose own lines, without what followed them,
+                                          a file of the tree still holds as a whole helper, `text` first.
+                                          Reads the tree's files; asks case_history.
 
 Error modes: only changed_by_refactor catches anything (OSError from case_history, answered False). The rest let
 case_reader's UnclosedCase, a file's OSError and case_history's OSError through to the caller, who decides.
@@ -329,3 +333,44 @@ def helper_digest_imported(name, text, body):
     modules = re.findall(r"from (\w+) import ", text)
     texts = [text] + [tree_text(os.path.join(os.path.dirname(name), module + ".py")) for module in modules]
     return body_digest("\n".join(sorted(assertion_lines(_first_named(texts, body)))))
+
+
+def _helper_block(text, start):
+    """The whole lines of the one helper whose head is at `start` of `text`, nothing that follows it; the rest of
+    `text` when a Python `text` does not parse."""
+    rest = text[start:]
+    lines = rest.split("\n")
+    if rest.startswith("def"):
+        return "\n".join(lines[:_python_def_lines(text, text.count("\n", 0, start) + 1)])
+    end = 1 + _continuation_lines(rest)
+    after = "\n".join(lines[end:])
+    if after.lstrip().startswith("{"):
+        opening = len(after) - len(after.lstrip())
+        end += after.count("\n", 0, opening) + 1 + _continuation_lines(after[opening:])
+    return "\n".join(lines[:end])
+
+
+def _python_def_lines(text, first):
+    """How many lines the def on line `first` of `text` spans; None when `text` does not parse or has none there."""
+    try:
+        tree = ast.parse(text)
+    except (SyntaxError, ValueError):
+        return None
+    return next((node.end_lineno - first + 1 for node in ast.walk(tree)
+                 if isinstance(node, ast.FunctionDef) and node.lineno == first), None)
+
+
+def _held_in_a_file(block):
+    for path in case_history.paths_holding("HEAD", block.split("\n")[0]):
+        text = tree_text(path)
+        if any(_helper_block(text, at.start()) == block for at in re.finditer(re.escape(block), text)):
+            return True
+    return False
+
+
+def helper_digests_moved(name, text, body):
+    for rev in case_history.revisions(name):
+        earlier = case_history.text_at(rev, name)
+        held = [definition for definition in _walk([earlier], body)
+                if _held_in_a_file(_helper_block(earlier, earlier.index(definition)))]
+        yield body_digest("\n".join(sorted(assertion_lines(_first_named([text] + held, body)))))
