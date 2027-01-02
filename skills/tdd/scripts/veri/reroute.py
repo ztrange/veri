@@ -23,6 +23,7 @@ NAME = "reroute"
 VERIFY = "verify"
 RED = "red"
 ROUTE = "route"
+LAUNCH = "launch"
 STAGE = named_stage.Stage(VERIFY)
 USAGE = "usage: reroute.sh <n> <report>"
 SPEC = run_dir.spec("", "%s")
@@ -270,12 +271,12 @@ def launch(step_at, settled, route):
     phase = RUNS[kind]
     leaf = "develop-" + phase
     fast = settled["fast_cmd"]
-    fused.checked("launch", fused.script("build-develop-prompt.sh"), phase, SPEC % n, step, fast,
+    fused.checked(LAUNCH, fused.script("build-develop-prompt.sh"), phase, SPEC % n, step, fast,
                   *prompt(kind, shlex.split(rest), report), cwd=wt, out=".tdd/%s.prompt" % leaf)
     if kind in (RED, "repair"):
-        fused.checked("launch", fused.script("restore-production.sh"), red["test_path"],
+        fused.checked(LAUNCH, fused.script("restore-production.sh"), red["test_path"],
                       *dict.fromkeys(case.partition("::")[0] for case in shlex.split(rest)), cwd=wt)
-    fused.launch("launch", wt, leaf, "run-leaf.sh", ".tdd/%s.prompt" % leaf, "--permission-mode", "bypassPermissions",
+    fused.launch(LAUNCH, wt, leaf, "run-leaf.sh", ".tdd/%s.prompt" % leaf, "--permission-mode", "bypassPermissions",
                  env=fused.step_env(n, step, VERI_TEST_CMD=fast), out=".tdd/%s.out" % leaf, err=".tdd/%s.err" % leaf)
     values = {"step": step, "kind": kind, "cases": shlex.split(rest), "report": report, "own": own,
               "own_path": red["test_path"], "leaf": leaf}
