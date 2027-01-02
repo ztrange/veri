@@ -34,3 +34,4 @@ applied | dc610d3931c25437425f89c1bfc8d89abca753ec | Data Clumps: Introduce Para
 taken | Data Clumps: Introduce Parameter Object — `here, text, helper` travel together in the signatures of `_python_modules` and `_js_modules` in `skills/tdd/scripts/veri/moved_helper.py`
 not-done | uncovered | Data Clumps: Introduce Parameter Object — `here, text, helper` travel together in the signatures of `_python_modules` and `_js_modules` in `skills/tdd/scripts/veri/moved_helper.py`
 taken | Leaky Scope: Move Statements into Function — the module-level `_PYTHON_IMPORT` and `_JS_IMPORT` in `skills/tdd/scripts/veri/moved_helper.py` are each used by one function only
+not-done | uncovered | Leaky Scope: Move Statements into Function — the module-level `_PYTHON_IMPORT` and `_JS_IMPORT` in `skills/tdd/scripts/veri/moved_helper.py` are each used by one function only
