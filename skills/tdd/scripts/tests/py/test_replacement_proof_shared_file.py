@@ -1,5 +1,6 @@
 """In-process cases for veri/replacement_proof.py: a ready group that extends a component an earlier group created."""
 import importlib
+import json
 
 import pytest
 
@@ -84,3 +85,105 @@ def test_6916_files_also_prints_the_component_file_the_ready_group_extended_that
     code, out, _ = run_cli(replacement_proof, ["7", "--files"], cwd=tmp_path)
 
     assert (code, sorted(out.splitlines())) == (0, ["component.py", "own.py"])
+
+
+def feed_git_trees(repo, fake_processes):
+    """Answers git's tree and diff listings from <repo>'s snapshots."""
+    def tree(rev):
+        name = rev.rstrip("^").removesuffix("~1")
+        number = int((repo.head if name == "HEAD" else name)[1:]) - (name != rev)
+        return repo.snapshots[f"c{number}"][1]
+
+    def listed(line, paths):
+        end = "\0" if " -z " in line else "\n"
+        return 0, "".join(path + end for path in sorted(paths)), ""
+
+    def diff(line, **kwargs):
+        words = line.split()
+        revs = [word for part in words[2:] for word in part.split("..") if word[:1] == "c" or word[:4] == "HEAD"]
+        before, after = tree(revs[0]), tree(revs[1])
+        changed = {path: "A" if path not in before else "D" if path not in after else "M"
+                   for path in set(before) | set(after) if before.get(path) != after.get(path)}
+        wanted = next((word.split("=")[1] for word in words if word.startswith("--diff-filter=")), "AMD")
+        return listed(line, [path for path, kind in changed.items() if kind in wanted])
+
+    fake_processes.answers({
+        **repo.git_answers(),
+        "git commit": (0, "", ""),
+        "git diff-tree": diff,
+        "git diff": diff,
+        "git ls-tree": lambda line, **kwargs: listed(
+            line, tree(next(word for word in line.split() if word == "HEAD" or word[1:2].isdigit()))),
+    })
+
+
+def test_6916_each_row_also_runs_the_cases_of_the_earlier_groups_that_added_or_changed_the_extended_file(
+    tmp_path, run_cli, fed_commits, fake_processes, monkeypatch
+):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+    ran = []
+
+    def probe(row, command):
+        ran.append(sorted(argument for argument in command if "::" in argument))
+        return "red"
+
+    monkeypatch.setattr(importlib.import_module("surround_mutants"), "probe", probe)
+    repo = fed_commits(branch="tdd/7-x")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (tmp_path / "tests").mkdir()
+    ledger = records / "issue-7.md"
+
+    def seam(name):
+        return SEAM_DONE.replace("parse", name)
+
+    def built(what):
+        return REPLACEMENT_DONE.replace("reads a plan", what)
+
+    def migrate(which):
+        return MIGRATE_DONE.replace("the callers", f"the {which} callers")
+
+    lines = [
+        seam("parse"), built("reads a plan"), built("checks a plan"), migrate("first"),
+        seam("dump"), built("writes a plan"), migrate("second"),
+        seam("load"), built("has a neighbour"), migrate("third"),
+        seam("emit"), built("drops a plan"), MIGRATE_OPEN,
+    ]
+    opened = [line.replace("[x]", "[ ]").split(" ⟂ ")[0].rstrip("\n") + "\n" for line in lines]
+
+    def commit(done, *written, case=None):
+        ledger.write_text("".join(lines[:done] + opened[done:]), encoding="utf-8")
+        for path in written:
+            body = "".join(f"def f{number}():\n    return {number}\n" for number in range(1, 6))
+            (tmp_path / path).write_text(f"{body}# {path} after {done}\n", encoding="utf-8")
+        if case:
+            (tmp_path / "tests" / f"test_{case}.py").write_text(f"def test_{case}():\n    pass\n", encoding="utf-8")
+            written = (*written, f"tests/test_{case}.py")
+        repo.add(".tdd/issue-7.md", *written)
+        repo.commit(f"step {done}")
+
+    (tmp_path / "CLAUDE.md").write_text("veri: one test file: pytest \"$1\"\n", encoding="utf-8")
+    repo.add("CLAUDE.md")
+    commit(0, "existing.py")
+    commit(1, case="pin_adder")
+    commit(2, "component.py", case="adder")
+    commit(3, "helper.py", case="adder_more")
+    commit(4, "caller.py")
+    commit(5, case="pin_changer")
+    commit(6, "component.py", case="changer")
+    commit(7, "caller.py")
+    commit(8, case="pin_bystander")
+    commit(9, "other.py", "existing.py", case="bystander")
+    commit(10, "caller.py")
+    commit(11, case="pin_ready")
+    commit(12, "component.py", "existing.py", case="ready")
+    (records / "issue-7-preflight").write_text(f"worktree={tmp_path}\n", encoding="utf-8")
+    report = {"type": "result",
+              "result": "".join(f"MUTANT: component.py | return {number} | return None\n" for number in range(1, 6))}
+    (records / "develop-breaks.out").write_text(json.dumps(report) + "\n", encoding="utf-8")
+    feed_git_trees(repo, fake_processes)
+
+    code, _, err = run_cli(replacement_proof, ["7"], cwd=tmp_path)
+
+    cases = [f"tests/test_{name}.py::test_{name}" for name in ("adder", "adder_more", "changer", "ready")]
+    assert (code, err, ran) == (0, "", [cases] * 5)

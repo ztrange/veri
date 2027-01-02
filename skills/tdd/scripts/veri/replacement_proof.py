@@ -110,13 +110,35 @@ def files_added(group, n):
     return sorted(path for path in added.intersection(held) if path and not case_reader.is_test_path(path))
 
 
+def changed_by(group, n):
+    """The paths the own commits of <group>'s steps changed."""
+    return {path for step in group for sha in case_history.step_commits(step, n)
+            for path in case_history.paths_changed(sha)}
+
+
 def component_files(group, n):
     """files_added of every ⟦replacement⟧ step of the plan, cut to what <group>'s own commits changed."""
     steps = ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(CHECKOUT, n)))
     built = [step.text for step in steps if ledger.has_kind(step.text, ledger.REPLACEMENT_MARK)]
-    changed = {path for step in group for sha in case_history.step_commits(step, n)
-               for path in case_history.paths_changed(sha)}
+    changed = changed_by(group, n)
     return [path for path in files_added(built, n) if path in changed]
+
+
+def with_earlier_groups(group, n):
+    """<group> plus the ⟦replacement⟧ steps of each earlier group that changed one of its component files."""
+    found, earlier = list(group), []
+    for step in ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(CHECKOUT, n))):
+        if step.state == ledger.STATE_OPEN:
+            break
+        if MIGRATE in ledger.listed_phases(step.text):
+            touched = {path for path in changed_by(earlier, n)
+                       if not path.startswith(".tdd/") and not case_reader.is_test_path(path)}
+            if touched and touched & set(component_files(group, n)):
+                found += earlier
+            earlier = []
+        elif ledger.has_kind(step.text, ledger.REPLACEMENT_MARK):
+            earlier.append(step.text)
+    return found
 
 
 def main(argv):
@@ -134,7 +156,7 @@ def main(argv):
     with open(".tdd/develop-breaks.out") as handle:
         table = list(dict.fromkeys(surround_mutants.rows(extract_result.extract(handle.read()))))
     one = os.fsdecode(detect_test_command.resolved("one test file", None, CHECKOUT))
-    own = cases_added(group, n)
+    own = cases_added(with_earlier_groups(group, n), n)
     mixed = sorted(set(own) & set(cases_added(pins, n)))
     if mixed:
         return entry.refuse("replacement-proof.sh: %s also holds a pin, so its own cases cannot run alone" % mixed[0])
