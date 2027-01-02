@@ -223,13 +223,13 @@ def resolve_onto():
     if down:
         onto = output("rev-parse", default)
     else:
-        for _ in range(FETCH_ATTEMPTS):
+        for attempt in range(FETCH_ATTEMPTS):
             if git("fetch", "-q", "origin", text=True,
-                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0 and attempt == 0:
                 return None, refuse("git fetch of origin failed")
             remote = git("ls-remote", "origin", f"refs/heads/{default}", text=True,
                          stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-            if remote.returncode != 0:
+            if remote.returncode != 0 and attempt == 0:
                 return None, refuse(f"git ls-remote of refs/heads/{default} on origin failed")
             onto = output("rev-parse", f"origin/{default}")
             if onto == re.match(r"\S*", remote.stdout).group():
