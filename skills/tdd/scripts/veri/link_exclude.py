@@ -15,10 +15,14 @@ def list_entries(common, wanted, dropped=()):
     os.makedirs(os.path.dirname(exclude), exist_ok=True)
     with open(exclude, "a+") as out:
         out.seek(0)
-        listed = out.read().splitlines()
+        text = out.read()
+        listed = text.splitlines()
         kept = [line for line in listed if line not in dropped]
         if kept != listed:
             out.seek(0)
             out.truncate()
-            out.write("".join(line + "\n" for line in kept))
+            body = "".join(line + "\n" for line in kept)
+            if not text.endswith("\n") and listed[-1] not in dropped:
+                body = body[:-1]
+            out.write(body)
         out.write("".join(line + "\n" for line in wanted if line not in listed))
