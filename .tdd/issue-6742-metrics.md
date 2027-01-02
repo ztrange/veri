@@ -1,63 +1,74 @@
 ### 📊 Metrics — issue 6742
 
-Wall time for the issue: 4376 s, summed over the run's launches, without the time between them.
-Seconds the machine was not running inside that span: 1 s, excluded from it.
-Steps done: 6 of 18 planned.
-GitHub calls: 114; largest kinds: GET repos/{owner}/{repo}/issues/{n} 16, GET repos/{owner}/{repo}/issues/{n}/comments?per_page={v}&page={v} 12, GET repos/{owner}/{repo}/pulls?state={v}&per_page={v}&head={v}&page={v} 11
-Outcome: the run bailed — row-untraced, a process failure.
+Wall time for the issue: 8637 s, summed over the run's launches, without the time between them.
+Seconds the machine was not running inside that span: 0 s, excluded from it.
+Steps done: 25 of 25 planned.
+GitHub calls: 179; largest kinds: GET repos/{owner}/{repo}/issues/{n} 31, GET repos/{owner}/{repo}/issues/{n}/comments?per_page={v}&page={v} 28, GET repos/{owner}/{repo}/pulls?state={v}&per_page={v}&head={v}&page={v} 25
+Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/6831.
 Lane: ready-for-agent
-Bail: 1798824377 row-untraced
-Rework: rejected=0.00 repairs=0.00 lost=0.00 conductor=0.00 total=8.56
+Codebase health: commit=60cc677c198976438311f49e44a609403bae27ad cores=4 unit_tests=15874 total_tests=19127 unit_seconds=153 functions=4237 functions_tested=4034 code_files=616 code_lines=61955 test_files=910 test_lines=302445 code_files_over=5 test_files_over=64 build_bytes=20330589 dependencies=10 dependencies_direct=5 full_seconds=506 full_source=ci
+Rework: rejected=0.00 repairs=1.61 lost=0.00 conductor=0.76 total=10.22
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $3.75 over 60 turns, in 2 sessions, on opus (estimate).
+Conductor own spending: $3.28 over 64 turns, in 2 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
-Conductor context: first turn 22112 tokens, largest 241078 tokens
-Conductor context: first turn 22112 tokens, largest 104857 tokens
+Conductor context: first turn 22035 tokens, largest 150731 tokens
+Conductor context: first turn 22035 tokens, largest 125655 tokens
 The per-turn dollars are estimated: each turn's non-output usage priced, plus a share of the result record's remaining cost.
 
 #### Conductor per turn
 
 | turn | dollars | context |
 | --- | ---: | ---: |
-| 1 | $0.17 | 22112 |
-| 2 | $0.09 | 28145 |
-| 3 | $0.09 | 35021 |
-| 4 | $0.13 | 46669 |
-| 5 | $0.12 | 56423 |
-| 6 | $0.22 | 78650 |
-| 7 | $0.24 | 103316 |
-| 8 | $0.42 | 148839 |
-| 9 | $0.25 | 171839 |
-| 10 | $0.27 | 197447 |
-| 11 | $0.14 | 206280 |
-| 12 | $0.20 | 222921 |
-| 13 | $0.15 | 231762 |
-| 14 | $0.11 | 235385 |
-| 15 | $0.11 | 239930 |
-| 16 | $0.09 | 241078 |
-| 17 | $0.00 | 22112 |
-| 18 | $0.04 | 27023 |
-| 19 | $0.02 | 28635 |
-| 20 | $0.12 | 43327 |
-| 21 | $0.03 | 45734 |
-| 22 | $0.02 | 46855 |
-| 23 | $0.05 | 51690 |
-| 24 | $0.03 | 53932 |
-| 25 | $0.03 | 56362 |
-| 26 | $0.06 | 62917 |
-| 27 | $0.04 | 66274 |
-| 28 | $0.04 | 69109 |
-| 29 | $0.03 | 71299 |
-| 30 | $0.04 | 74257 |
-| 31 | $0.03 | 75733 |
-| 32 | $0.03 | 76993 |
-| 33 | $0.03 | 78221 |
-| 34 | $0.03 | 80115 |
-| 35 | $0.05 | 84020 |
-| 36 | $0.04 | 86533 |
-| 37 | $0.03 | 88505 |
-| 38 | $0.13 | 101966 |
-| 39 | $0.04 | 104857 |
+| 1 | $0.15 | 22035 |
+| 2 | $0.07 | 28278 |
+| 3 | $0.09 | 36666 |
+| 4 | $0.10 | 46773 |
+| 5 | $0.07 | 51813 |
+| 6 | $0.06 | 56078 |
+| 7 | $0.08 | 62910 |
+| 8 | $0.05 | 65247 |
+| 9 | $0.04 | 67288 |
+| 10 | $0.07 | 72478 |
+| 11 | $0.08 | 78849 |
+| 12 | $0.11 | 88892 |
+| 13 | $0.05 | 90185 |
+| 14 | $0.06 | 94683 |
+| 15 | $0.09 | 101243 |
+| 16 | $0.04 | 102081 |
+| 17 | $0.05 | 103528 |
+| 18 | $0.11 | 113423 |
+| 19 | $0.07 | 117188 |
+| 20 | $0.06 | 119391 |
+| 21 | $0.15 | 133646 |
+| 22 | $0.08 | 138418 |
+| 23 | $0.05 | 139317 |
+| 24 | $0.06 | 141699 |
+| 25 | $0.06 | 143317 |
+| 26 | $0.06 | 145694 |
+| 27 | $0.08 | 149434 |
+| 28 | $0.05 | 150731 |
+| 29 | $0.00 | 22035 |
+| 30 | $0.05 | 27722 |
+| 31 | $0.09 | 38877 |
+| 32 | $0.05 | 44513 |
+| 33 | $0.03 | 47556 |
+| 34 | $0.09 | 57392 |
+| 35 | $0.03 | 59724 |
+| 36 | $0.03 | 61380 |
+| 37 | $0.11 | 73873 |
+| 38 | $0.06 | 79296 |
+| 39 | $0.08 | 86698 |
+| 40 | $0.12 | 99310 |
+| 41 | $0.03 | 100315 |
+| 42 | $0.04 | 102401 |
+| 43 | $0.06 | 107194 |
+| 44 | $0.03 | 107824 |
+| 45 | $0.04 | 109528 |
+| 46 | $0.09 | 117730 |
+| 47 | $0.04 | 119864 |
+| 48 | $0.04 | 121351 |
+| 49 | $0.04 | 123017 |
+| 50 | $0.05 | 125655 |
 
 #### Conductor comments, by family
 
@@ -82,21 +93,21 @@ The per-turn dollars are estimated: each turn's non-output usage priced, plus a 
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 27 | 1.77 |
-| plan | 8 | 1.86 |
-| untimed | 21 | 0.00 |
-| verify-green | 1 | 0.03 |
-| develop-green | 2 | 0.05 |
-| verify-diff | 1 | 0.03 |
+| between | 42 | 2.89 |
+| structural | 1 | 0.05 |
+| verify-diff | 2 | 0.08 |
+| untimed | 14 | 0.00 |
+| develop-diff | 1 | 0.03 |
+| branch-checks | 1 | 0.11 |
+| verify-green | 2 | 0.08 |
+| verify-branch | 1 | 0.04 |
 
 #### Conductor by kind of turn (estimated)
 
 | kind | turns | output tokens | $ |
 | --- | ---: | ---: | ---: |
-| other | 37 | 23926 | 3.64 |
-| next | 1 | 1577 | 0.08 |
-| unseen | 21 | 0 | 0.00 |
-| read | 1 | 64 | 0.03 |
+| other | 50 | 21481 | 3.28 |
+| unseen | 14 | 0 | 0.00 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-opus-5-6, claude-sonnet-5-5, claude-sonnet-5-6.
 
@@ -104,53 +115,55 @@ Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIF
 
 | phase | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| contradiction | 2 | 0 | 0 | 0 | 12 | 8 | 2 | 4 | 1309 | 2203 | 20547 | 0.06 |
-| legacy | 1 | 0 | 0 | 0 | 35 | 16 | 7 | 8 | 2511 | 113561 | 62349 | 0.19 |
-| plan | 1 | 1 | 0 | 0 | 122 | 115 | 24 | 24 | 17242 | 1102455 | 133887 | 0.62 |
-| diff | 8 | 4 | 0 | 0 | 1345 | 228 | 65 | 104 | 35890 | 1602333 | 336205 | 1.36 |
-| red | 5 | 3 | 0 | 0 | 529 | 103 | 38 | 56 | 15821 | 709547 | 162171 | 0.63 |
-| green | 5 | 2 | 0 | 0 | 706 | 116 | 42 | 72 | 17747 | 1119487 | 159973 | 0.69 |
-| refactor | 2 | 0 | 0 | 0 | 38 | 33 | 10 | 18 | 4892 | 205917 | 62934 | 0.23 |
-| red-contradicted | 1 | 0 | 0 | 0 | 33 | 24 | 10 | 18 | 3404 | 303767 | 43149 | 0.17 |
-| prose | 1 | 0 | 0 | 0 | 31 | 28 | 1 | 2 | 4845 | 649 | 32148 | 0.13 |
-| skill-edit | 1 | 0 | 0 | 0 | 133 | 15 | 5 | 10 | 2317 | 191577 | 45341 | 0.16 |
-| trace-rows | 1 | 0 | 0 | 0 | 54 | 51 | 24 | 22 | 7904 | 516622 | 88530 | 0.35 |
-| row | 2 | 0 | 0 | 0 | 43 | 37 | 17 | 20 | 5293 | 160153 | 58130 | 0.21 |
+| contradiction | 2 | 0 | 0 | 0 | 11 | 7 | 2 | 4 | 1085 | 1298 | 22538 | 0.07 |
+| plan | 2 | 2 | 0 | 0 | 68 | 56 | 22 | 22 | 8719 | 624691 | 186259 | 0.62 |
+| prose | 30 | 0 | 0 | 0 | 255 | 202 | 30 | 60 | 35262 | 69672 | 130916 | 0.69 |
+| skill-edit | 10 | 0 | 0 | 0 | 205 | 94 | 46 | 80 | 14377 | 587150 | 141164 | 0.56 |
+| trace-rows | 10 | 0 | 0 | 0 | 117 | 89 | 46 | 74 | 12953 | 597162 | 183987 | 0.65 |
+| diff | 14 | 7 | 0 | 0 | 2813 | 405 | 155 | 246 | 61372 | 4108840 | 574801 | 2.46 |
+| predicate | 1 | 0 | 0 | 0 | 12 | 9 | 4 | 8 | 1017 | 61436 | 14172 | 0.05 |
+| test-quality | 1 | 0 | 0 | 0 | 101 | 98 | 18 | 8 | 15863 | 99048 | 288777 | 0.89 |
+| red | 2 | 1 | 0 | 0 | 142 | 41 | 19 | 30 | 6017 | 355754 | 53697 | 0.23 |
+| green | 2 | 1 | 0 | 0 | 1028 | 29 | 10 | 18 | 4316 | 170502 | 64425 | 0.22 |
+| refactor | 1 | 0 | 0 | 0 | 7 | 5 | 2 | 4 | 757 | 27775 | 20963 | 0.06 |
+| branch | 1 | 1 | 0 | 0 | 386 | 60 | 22 | 24 | 9722 | 823618 | 107028 | 0.45 |
 
 #### By model
 
 | role | model | attempts | PASS | REJECT | kills | wall s | API s | turns | input | output | cache read | cache creation | $ |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| developer | claude-sonnet-5-6 | 14 | 0 | 0 | 0 | 1466 | 345 | 119 | 196 | 53972 | 3077115 | 568450 | 2.27 |
-| verifier | claude-sonnet-5-6 | 12 | 10 | 0 | 0 | 1439 | 378 | 118 | 146 | 56732 | 2756727 | 538878 | 2.19 |
+| verifier | claude-sonnet-5-6 | 22 | 12 | 0 | 0 | 3246 | 415 | 167 | 248 | 62692 | 3800852 | 808133 | 3.03 |
+| developer | claude-sonnet-5-6 | 12 | 0 | 0 | 0 | 1428 | 377 | 131 | 186 | 58044 | 3067974 | 685976 | 2.60 |
 
 #### Rework and waste, by phase
 
 | phase | rework wall s | rework $ | waste wall s | waste $ |
 | --- | ---: | ---: | ---: | ---: |
 | contradiction | 0 | 0.00 | 0 | 0.00 |
-| legacy | 0 | 0.00 | 0 | 0.00 |
 | plan | 0 | 0.00 | 0 | 0.00 |
-| diff | 0 | 0.00 | 0 | 0.00 |
-| red | 0 | 0.00 | 0 | 0.00 |
-| green | 0 | 0.00 | 0 | 0.00 |
-| refactor | 0 | 0.00 | 0 | 0.00 |
-| red-contradicted | 0 | 0.00 | 0 | 0.00 |
 | prose | 0 | 0.00 | 0 | 0.00 |
 | skill-edit | 0 | 0.00 | 0 | 0.00 |
 | trace-rows | 0 | 0.00 | 0 | 0.00 |
-| row | 0 | 0.00 | 0 | 0.00 |
+| diff | 0 | 0.00 | 0 | 0.00 |
+| predicate | 0 | 0.00 | 0 | 0.00 |
+| test-quality | 0 | 0.00 | 0 | 0.00 |
+| red | 0 | 0.00 | 0 | 0.00 |
+| green | 0 | 0.00 | 0 | 0.00 |
+| refactor | 0 | 0.00 | 0 | 0.00 |
+| branch | 0 | 0.00 | 0 | 0.00 |
 
 #### By step
 
 | step | attempts | PASS | REJECT | kills | retries | no-verdict | API s | turns | input | output | cache read | cache creation | $ | wall s | revise | refactor | stopped | crossed at | split | kind |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- | --- | --- | --- | --- | --- |
-| test-only, no production change: the older cases of `skills/tdd/scripts/tests/py/unit/test_ledger_steps.py` that pin the order of an interface change's phases are amended under their present names, and hold on the code as it stands: `test_next_phase_prints_expand_on_an_unmarked_phased_step_migrate_once_expand_is_marked_and_exits_3_with_no_unfinished_phased_step` drives a step listing `⟦phases: dual-stub, migrate, contract-a, contract-b⟧` through every mark, so that the phases are handed over in that order, and keeps its no-phased-step row; `test_next_phase_hands_over_cover_new_never_migrate_while_cover_new_is_listed_and_unmarked_and_tick_phase_migrate_exits_2_leaving_the_ledger_byte_identical_2034` lists `migrate` before an unmarked `dual-stub` and keeps its exit 2 and byte-identical assertions; `test_next_phase_never_hands_over_migrate_while_a_listed_dual_stub_is_unmarked_whatever_order_the_step_lists_them_2826` lists no `beside` and no `cover-new`; `test_next_phase_resumes_at_cover_new_once_expand_is_marked_and_at_migrate_once_cover_new_is_marked_2034` goes, its one subject being the order of two removed phases; no other case changes ⟦diff-checked⟧ ⟦criterion 1⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 33 | 14 | 26 | 5356 | 296815 | 48367 | 0.20 | 304 | n/a | n/a | n/a |  |  | full |
-| `scope-check.sh` refuses, with exit 1 and a stderr line naming the phase and the step, a ledger holding a step whose `⟦phases: …⟧` mark lists `expand`, `beside` or `cover-new`, whatever else it lists, and writes no `plan` event (one case in `skills/tdd/scripts/tests/py/unit/test_scope_check.py`, parametrized over the three phases, each listed beside `migrate` and `contract-b`); that a step listing none of them passes is already pinned there by `test_6326_a_legacy_record_whose_functions_all_have_their_seam_surround_group_passes_silently`, whose groups list `migrate, contract-b` and `seam,surround` ⟦criterion 1⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 80 | 31 | 56 | 12110 | 653347 | 134970 | 0.52 | 651 | unknown | 0/5 | nothing-left |  |  | full |
-| test-only, no production change: the older cases that pin the three removed phases in the prompt builders are brought to what holds both before and after the next step. In `skills/tdd/scripts/tests/py/unit/test_build_develop_prompt.py` the literals `PHASES` and `NAMED_REVISABLE` and the cases named `…for_each_interface_phase_naming_it…_1448`, `…each_interface_phases_freeze_rule…_1448` and `…naming_dual_stub_and_beside_2923` stop asking for them; `test_main_refuses_no_argument_an_unknown_phase_…` drops the three names from the phase lists the script prints before it compares them whole; `test_every_phase_revise_md_sends_to_build_develop_prompt_revise_passes_the_scripts_argument_check_with_no_exit_2_2127` leaves the three names out of the phases it reads from `REVISE.md`, until that file's own step; `…cover_new_revise_prompt…_2034`, `…beside_revise_prompt…_2922` and `test_main_renders_a_beside_prompt_…_2826` go, each having a removed phase as its subject and `…freeze_rule…_1448` still pinning the freeze of the phases that stay. In `skills/tdd/scripts/tests/py/unit/test_build_verify_prompt.py` the refused-arguments case drops the names from the printed list in the same way; the cases on a missing fast command, on the base sha, on both builders' unknown phase, on the last-phase check (`…_1495` twice, `…_4_outside_…_6558`, `…_5_in_migrate_6558`), on the phase headings, on the dual-stub prompt and on the output contract use only `dual-stub`, `migrate`, `contract-a` and `contract-b`; `…_5_in_expand_and_cover_new_6558` and the two `beside` cases `…_2826` go, each having a removed phase as its subject. `skills/tdd/scripts/tests/py/unit/test_ledger.py` pins that `INTERFACE_PHASES` ends in `migrate`, `contract-a`, `contract-b`; `skills/tdd/scripts/tests/py/unit/test_prompt_test_tiers.py` and `skills/tdd/scripts/tests/py/unit/test_prose_units_signed.py` no longer name a removed phase's prompt; no assertion on a phase that stays is weakened ⟦diff-checked⟧ ⟦criterion 2⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 74 | 16 | 26 | 11687 | 482767 | 103917 | 0.42 | 319 | n/a | n/a | n/a |  |  | full |
-| `build-develop-prompt.sh <phase>`, `build-develop-prompt.sh revise <phase>` and `build-verify-prompt.sh <phase>` refuse `expand`, `beside` and `cover-new` as they refuse any unknown phase: exit 2, no prompt on stdout, and a stderr that names the phase as unknown and does not list it among the phases wanted (one small case in `skills/tdd/scripts/tests/py/unit/test_build_verify_prompt.py`, beside the one that drives both builders, parametrized over the three phases and the three calls, each call otherwise complete); that `migrate`, `contract-a`, `contract-b` and `dual-stub` are still accepted is pinned by the committed cases of both prompt builders' test files ⟦criterion 2⟧ | 8 | 3 | 0 | 0 | 0 | 0 | 196 | 69 | 108 | 29754 | 1685371 | 293257 | 1.20 | 1171 | unknown | 0/5 | nothing-left |  |  | full |
-| What the refusals leave dead goes, in one commit: the prompt files `develop-expand.md`, `verify-expand.md`, `develop-beside.md`, `verify-beside.md`, `develop-cover-new.md` and `verify-cover-new.md` under `skills/tdd/scripts/prompts/`, with their six sections in `skills/tdd/scripts/prompts/REQUIREMENTS.md` and their six lines in `skills/tdd/GRADED`; every mention of the three phases as a phase in `skills/tdd/scripts/veri/ledger.py` (the early phases of `next_phase` and its docstring), `skills/tdd/scripts/veri/develop_arguments.py`, `skills/tdd/scripts/veri/build_develop_prompt.py`, `skills/tdd/scripts/veri/build_verify_prompt.py` and `skills/tdd/scripts/veri/verify_prompt_slots.py`, the refusal of `skills/tdd/scripts/veri/scope_check.py` aside; and the allowances an earlier step made in `test_build_develop_prompt.py`, `test_build_verify_prompt.py` and `test_ledger.py`, so that the printed phase lists and `INTERFACE_PHASES` are again pinned whole, the allowance for `REVISE.md` aside; the behaviour of every other phase is unchanged ⟦diff-checked⟧ ⟦criterion 2⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 74 | 22 | 28 | 11546 | 536886 | 124234 | 0.48 | 395 | n/a | n/a | n/a |  |  | full |
-| test-only, no production change: the cases of `skills/tdd/scripts/tests/py/unit/test_ledger_steps.py`, `skills/tdd/scripts/tests/py/unit/test_build_develop_prompt.py` and `skills/tdd/scripts/tests/py/unit/test_build_verify_prompt.py` whose bodies earlier steps of this plan amended and whose names still say `expand`, `cover_new` or `beside` are renamed to say what they now assert; names only, every body unchanged ⟦diff-checked⟧ ⟦criterion 2⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 47 | 13 | 24 | 7301 | 285865 | 59687 | 0.25 | 455 | n/a | n/a | n/a |  |  | full |
+| The records state the new order: a new ADR `docs/adr/0051-*.md` says that a new interface is written by Red/Green steps whose tests call it, before the one `⟦phases: …⟧` step that moves the callers and removes the old interface, that it replaces ADR 0030's `expand` phase and its `cover-new` amendment, that `beside` goes with them, and why; `docs/adr/0030-tests-change-by-parallel-change-and-mutation-parity.md` points to it, its decision otherwise as written; `skills/tdd/SCRIPTS.md` (the entries of `build-develop-prompt.sh` and `scope-check.sh`, and any other naming a removed phase) and `skills/tdd/scripts/veri/README.md` (`INTERFACE_PHASES`, `scope_check`, and any other) name no removed phase as one that exists, the new refusal described without listing them; `CONTEXT.md` names none already and is left as it is; no code, test or graded file changes ⟦diff-checked⟧ ⟦criterion 4⟧ | 3 | 1 | 0 | 0 | 0 | 0 | 95 | 43 | 56 | 14406 | 1288541 | 155532 | 0.66 | 550 | unknown | unknown | unknown |  |  | full |
+| the existing test file `skills/tdd/scripts/tests/py/unit/test_build_verify_prompt.py` is 4058 lines, over its limit of 1000; reach 3882: cases are moved, whole and unchanged, into other test files beside it with the imports and helpers they need; no behaviour and no test case changes, none is added, dropped or weakened, each new file the split makes is under the new-file limit, and no production code changes ⟦file-length⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 67 | 20 | 34 | 10127 | 586782 | 94408 | 0.40 | 403 | n/a | n/a | n/a |  |  | full |
+| the existing test file `skills/tdd/scripts/tests/py/unit/test_build_develop_prompt.py` is 2470 lines, over its limit of 1000; reach 2318: cases are moved, whole and unchanged, into other test files beside it with the imports and helpers they need; no behaviour and no test case changes, none is added, dropped or weakened, each new file the split makes is under the new-file limit, and no production code changes ⟦file-length⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧ | 3 | 1 | 0 | 0 | 0 | 0 | 154 | 39 | 38 | 24413 | 590691 | 377675 | 1.25 | 401 | unknown | unknown | unknown |  |  | full |
+| fix the weak-assertion case skills/tdd/scripts/tests/py/unit/test_build_develop_prompt_later_phases.py::test_main_builds_a_rebase_revise_prompt_non_empty_with_no_unfilled_placeholder_5946: A `revise rebase` that drops the rejection reason, or renders another phase's non-empty template, passes, because only non-emptiness and the absence of placeholders are checked.; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 43 | 19 | 34 | 6305 | 484552 | 63981 | 0.27 | 387 | n/a | n/a | n/a |  |  | full |
+| fix the weak-assertion case skills/tdd/scripts/tests/py/unit/test_build_develop_prompt_later_phases.py::test_6326_cli_legacy_given_an_unreadable_ledger_exits_2_with_no_stdout: A refusal that prints nothing on stderr, or never names the unreadable ledger, passes, because stderr is not checked.; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 46 | 19 | 32 | 6861 | 337759 | 51498 | 0.23 | 471 | n/a | n/a | n/a |  |  | full |
+| fix the implementation-coupled case skills/tdd/scripts/tests/py/unit/test_build_develop_prompt.py::test_main_refuses_in_the_check_order_each_missing_argument_by_its_own_name_and_ignores_arguments_past_the_count: The expected stderr is built from the module's own `WANT_PHASES` and `USAGE`, so a wrong phase list or usage line is expected as printed.; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 36 | 16 | 32 | 5372 | 336811 | 42913 | 0.19 | 377 | n/a | n/a | n/a |  |  | full |
+| delete the redundant cases skills/tdd/scripts/tests/py/unit/test_build_develop_prompt.py::test_cli_develop_diff_given_every_argument_but_an_empty_test_cmd_exits_2_with_no_prompt_and_missing_test_cmd_on_stderr, covered by kept skills/tdd/scripts/tests/py/unit/test_build_develop_prompt.py::test_main_answers_what_the_bash_contract_cases_from_the_rebase_prompt_to_the_end_asserted: makes the same call and checks the same exit, stdout and first stderr line in its `#995` entry; skills/tdd/scripts/tests/py/unit/test_build_develop_prompt.py::test_main_builds_a_predicate_prompt_from_the_spec_the_candidate_the_test_command_and_the_bound_file_list_2194, covered by kept skills/tdd/scripts/tests/py/unit/test_build_develop_prompt.py::test_main_answers_what_the_bash_contract_cases_from_the_rebase_prompt_to_the_end_asserted: checks that the predicate prompt carries the candidate, file list and test command; skills/tdd/scripts/tests/py/unit/test_build_develop_prompt.py::test_cli_red_carries_spec_step_and_test_command_verbatim_and_the_against_unmodified_report_line, covered by kept skills/tdd/scripts/tests/py/unit/test_build_develop_prompt.py::test_main_answers_what_the_bash_contract_cases_before_the_out_of_scope_class_asserted: checks the same four strings in the red prompt; skills/tdd/scripts/tests/py/unit/test_build_develop_prompt.py::test_main_renders_no_suite_repair_paragraph_in_a_green_prompt_for_a_step_naming_suite_repair_mid_sentence_1919, covered by kept skills/tdd/scripts/tests/py/unit/test_build_develop_prompt.py::test_mid_line_marks_render_todays_prompts: asserts that same paragraph is absent from a green prompt for a mid-line mark; skills/tdd/scripts/tests/py/unit/test_build_develop_prompt.py::test_main_renders_a_red_revise_prompt_asking_for_fail_output_and_prediction_note_and_naming_both_in_its_report_format_key_list_2949, covered by kept skills/tdd/scripts/tests/py/unit/test_build_develop_prompt.py::test_main_asks_for_fail_output_and_prediction_note_in_a_revise_prompt_only_when_redoing_red_2949: checks both report lines and both format keys for a red revise; delete only those cases, no production code ⟦redundant-case⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧ | 2 | 1 | 0 | 0 | 0 | 0 | 71 | 21 | 36 | 10768 | 644188 | 91743 | 0.40 | 476 | n/a | n/a | n/a |  |  | full |
+| fix the full-suite failure, red in the branch checks command make test PY_SELECT="-m tree_audit": skills/tdd/scripts/tests/py/unit/test_wording_case_dispositions_2782.py — FAILED skills/tdd/scripts/tests/py/unit/test_wording_case_dispositions_2782.py::test_the_27_delete_cases_are_gone_and_the_23_keep_and_13_reduce_cases_remain_2782 - AssertionError: the KEEP case test_main_renders_no_suite_repair_paragraph_in_a_green_prompt_for_a_step_naming_suite_repair_mid_sentence_1919 is no longer defined ⟦suite-repair⟧ ⟦criterion 4⟧ | 5 | 2 | 0 | 0 | 0 | 0 | 75 | 31 | 52 | 11090 | 554031 | 139085 | 0.51 | 2171 | unknown | 0/5 | nothing-left |  |  | full |
 
 The figure comparable across runs is turns, the same measurement on any model; dollars are not comparable, the same measurement only at the same VERI_MODEL, VERI_MODEL_DEVELOPER, VERI_MODEL_VERIFIER, VERI_MODEL_REVISE and VERI_MODEL_REVISE_GREEN.
 
@@ -158,42 +171,44 @@ The figure comparable across runs is turns, the same measurement on any model; d
 
 | step | pass | refactor | stopped | verdict | revise | wall s | $ |
 | --- | ---: | ---: | --- | --- | ---: | ---: | ---: |
-| `scope-check.sh` refuses, with exit 1 and a stderr line naming the phase and the step, a ledger holding a step whose `⟦phases: …⟧` mark lists `expand`, `beside` or `cover-new`, whatever else it lists, and writes no `plan` event (one case in `skills/tdd/scripts/tests/py/unit/test_scope_check.py`, parametrized over the three phases, each listed beside `migrate` and `contract-b`); that a step listing none of them passes is already pinned there by `test_6326_a_legacy_record_whose_functions_all_have_their_seam_surround_group_passes_silently`, whose groups list `migrate, contract-b` and `seam,surround` ⟦criterion 1⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 16 | 0.11 |
-| `build-develop-prompt.sh <phase>`, `build-develop-prompt.sh revise <phase>` and `build-verify-prompt.sh <phase>` refuse `expand`, `beside` and `cover-new` as they refuse any unknown phase: exit 2, no prompt on stdout, and a stderr that names the phase as unknown and does not list it among the phases wanted (one small case in `skills/tdd/scripts/tests/py/unit/test_build_verify_prompt.py`, beside the one that drives both builders, parametrized over the three phases and the three calls, each call otherwise complete); that `migrate`, `contract-a`, `contract-b` and `dual-stub` are still accepted is pinned by the committed cases of both prompt builders' test files ⟦criterion 2⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 22 | 0.12 |
+| fix the full-suite failure, red in the branch checks command make test PY_SELECT="-m tree_audit": skills/tdd/scripts/tests/py/unit/test_wording_case_dispositions_2782.py — FAILED skills/tdd/scripts/tests/py/unit/test_wording_case_dispositions_2782.py::test_the_27_delete_cases_are_gone_and_the_23_keep_and_13_reduce_cases_remain_2782 - AssertionError: the KEEP case test_main_renders_no_suite_repair_paragraph_in_a_green_prompt_for_a_step_naming_suite_repair_mid_sentence_1919 is no longer defined ⟦suite-repair⟧ ⟦criterion 4⟧ | 1 | 0/5 | nothing-left | skipped | 0 | 7 | 0.06 |
+
+#### Structural pass
+
+Stopped: nothing-structural
 
 #### Refactor totals
 
 | step | passes | transforms | landed nothing | stopped |
 | --- | ---: | ---: | ---: | --- |
-| `scope-check.sh` refuses, with exit 1 and a stderr line naming the phase and the step, a ledger holding a step whose `⟦phases: …⟧` mark lists `expand`, `beside` or `cover-new`, whatever else it lists, and writes no `plan` event (one case in `skills/tdd/scripts/tests/py/unit/test_scope_check.py`, parametrized over the three phases, each listed beside `migrate` and `contract-b`); that a step listing none of them passes is already pinned there by `test_6326_a_legacy_record_whose_functions_all_have_their_seam_surround_group_passes_silently`, whose groups list `migrate, contract-b` and `seam,surround` ⟦criterion 1⟧ | 1 | 0 | 1 | nothing-left 1 |
-| `build-develop-prompt.sh <phase>`, `build-develop-prompt.sh revise <phase>` and `build-verify-prompt.sh <phase>` refuse `expand`, `beside` and `cover-new` as they refuse any unknown phase: exit 2, no prompt on stdout, and a stderr that names the phase as unknown and does not list it among the phases wanted (one small case in `skills/tdd/scripts/tests/py/unit/test_build_verify_prompt.py`, beside the one that drives both builders, parametrized over the three phases and the three calls, each call otherwise complete); that `migrate`, `contract-a`, `contract-b` and `dual-stub` are still accepted is pinned by the committed cases of both prompt builders' test files ⟦criterion 2⟧ | 1 | 0 | 1 | nothing-left 1 |
-| issue | 2 | 0 | 2 | nothing-left 2 |
+| fix the full-suite failure, red in the branch checks command make test PY_SELECT="-m tree_audit": skills/tdd/scripts/tests/py/unit/test_wording_case_dispositions_2782.py — FAILED skills/tdd/scripts/tests/py/unit/test_wording_case_dispositions_2782.py::test_the_27_delete_cases_are_gone_and_the_23_keep_and_13_reduce_cases_remain_2782 - AssertionError: the KEEP case test_main_renders_no_suite_repair_paragraph_in_a_green_prompt_for_a_step_naming_suite_repair_mid_sentence_1919 is no longer defined ⟦suite-repair⟧ ⟦criterion 4⟧ | 1 | 0 | 1 | nothing-left 1 |
+| issue | 2 | ? | ? | nothing-left 1, nothing-structural 1 |
 
 #### Test-command seconds, by tier
 
-| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s | run 22 s | run 23 s |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| fast | 118 | 98 | 101 | 100 | 134 | 0 | 97 | 96 | 95 | 104 | 119 | 0 | 105 | 105 | 105 | 95 |  |  |  |  |  |  |  |
-| changed | 4 | 3 | 4 | 4 | 10 | 11 | 9 | 0 | 7 | 13 | 4 | 4 | 4 | 58 | 5 | 4 | 64 | 84 | 0 | 36 | 34 | 6 | 61 |
-| target | 4 | 5 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
+| tier | run 1 s | run 2 s | run 3 s | run 4 s | run 5 s | run 6 s | run 7 s | run 8 s | run 9 s | run 10 s | run 11 s | run 12 s | run 13 s | run 14 s | run 15 s | run 16 s | run 17 s | run 18 s | run 19 s | run 20 s | run 21 s |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| fast | 82 | 81 | 84 | 83 | 85 | 84 | 82 | 84 | 85 | 82 | 82 | 83 | 83 | 85 | 82 | 83 | 86 | 91 | 95 | 0 |  |
+| changed | 49 | 138 | 4 | 120 | 4 | 5 | 122 | 3 | 116 | 2 | 3 | 116 | 3 | 115 | 4 | 4 | 3 | 3 | 3 | 4 | 0 |
+| target | 3 |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  |
 
 #### Stages
 
 | stage | runs | ok | failed | no answer | nothing | unended | wall s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| preflight | 2 | 2 | 0 | 0 | 0 | 0 | 288 |
-| baseline | 2 | 2 | 0 | 0 | 0 | 0 | 229 |
-| plan | 1 | 1 | 0 | 0 | 0 | 0 | 176 |
-| push | 10 | 10 | 0 | 0 | 0 | 0 | 18 |
-| draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| rebase | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
-| refactor-loop | 2 | 2 | 0 | 0 | 0 | 0 | 83 |
+| preflight | 3 | 2 | 0 | 0 | 0 | 1 | 406 |
+| baseline | 3 | 2 | 0 | 0 | 0 | 1 | 379 |
+| rebase | 15 | 5 | 0 | 9 | 1 | 0 | 26 |
+| push | 25 | 25 | 0 | 0 | 0 | 0 | 31 |
+| structural | 1 | 1 | 0 | 0 | 0 | 0 | 21 |
+| branch-checks | 4 | 3 | 1 | 0 | 0 | 0 | 371 |
+| refactor-loop | 1 | 1 | 0 | 0 | 0 | 0 | 42 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 282 | 392 | 144417 | 8057784 | 1441634 | 8.56 (estimate) |
+| total | 418 | 634 | 192494 | 10042171 | 1934731 | 10.22 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
@@ -203,9 +218,9 @@ Green rejects by route: none
 
 | role | model | leaves | first-turn cache creation | first-turn cache read | first-turn input |
 | --- | --- | ---: | ---: | ---: | ---: |
-| grader | claude-sonnet-5-5 | 3 | 52695 | 2852 | 6 |
-| developer | claude-sonnet-5-6 | 14 | 162444 | 98882 | 28 |
-| verifier | claude-sonnet-5-6 | 12 | 158677 | 79350 | 24 |
-| author | claude-sonnet-5-6 | 1 | 33773 | 6610 | 2 |
+| grader | claude-sonnet-5-5 | 32 | 153454 | 70970 | 64 |
+| verifier | claude-sonnet-5-6 | 22 | 249067 | 145483 | 44 |
+| author | claude-sonnet-5-6 | 10 | 79852 | 64595 | 20 |
+| developer | claude-sonnet-5-6 | 12 | 134833 | 79356 | 24 |
 
-Gradings: 1, PASS 1, REJECT 0, cost $0.13, efforts default
+Gradings: 20, PASS 15, REJECT 5, cost $0.56, efforts default
