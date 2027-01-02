@@ -4,6 +4,8 @@ import subprocess
 
 import pytest
 
+from repo_builder import new_repo
+
 
 def git(repo, *args):
     return subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
@@ -16,7 +18,7 @@ def test_2213_record_existing_writes_a_record_per_step_the_plan_commit_lacked_an
     ledger_growth = importlib.import_module("veri.ledger_growth")
     repo = tmp_path / "repo"
     (repo / ".tdd").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     ledger = repo / ".tdd" / "issue-42.md"
     planned = "# Plan for #42\n\n- [ ] a cog exists ⟦criterion 1⟧\n"
     ledger.write_text(planned)
@@ -49,7 +51,7 @@ def test_2213_record_existing_refuses_when_the_added_file_already_exists_and_lea
     ledger_growth = importlib.import_module("veri.ledger_growth")
     repo = tmp_path / "repo"
     (repo / ".tdd").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     ledger = repo / ".tdd" / "issue-42.md"
     ledger.write_text("# Plan for #42\n\n- [ ] a cog exists ⟦criterion 1⟧\n")
     git(repo, "add", ".")
@@ -69,7 +71,7 @@ def test_2213_record_existing_exits_2_naming_the_cause_and_writes_nothing_when_t
     ledger_growth = importlib.import_module("veri.ledger_growth")
     repo = tmp_path / "repo"
     (repo / ".tdd").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     ledger = repo / ".tdd" / "issue-42.md"
     ledger.write_text("# Plan for #42\n\n- [ ] a cog exists ⟦criterion 1⟧\n")
     git(repo, "add", ".")
@@ -85,7 +87,7 @@ def test_2213_record_existing_exits_2_naming_the_cause_and_writes_nothing_when_t
     ledger_growth = importlib.import_module("veri.ledger_growth")
     repo = tmp_path / "repo"
     (repo / ".tdd").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     ledger = repo / ".tdd" / "issue-42.md"
     ledger.write_text("# Plan for #42\n\n- [ ] a cog exists ⟦criterion 1⟧\n")
     git(repo, "add", ".")
@@ -101,7 +103,7 @@ def test_2213_record_existing_takes_its_baseline_from_the_newest_of_two_plan_com
     ledger_growth = importlib.import_module("veri.ledger_growth")
     repo = tmp_path / "repo"
     (repo / ".tdd").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     ledger = repo / ".tdd" / "issue-42.md"
     ledger.write_text("# Plan for #42\n\n- [ ] a cog exists ⟦criterion 1⟧\n")
     git(repo, "add", ".")
@@ -124,7 +126,7 @@ def test_5944_record_existing_takes_its_baseline_from_its_own_issues_plan_commit
     ledger_growth = importlib.import_module("veri.ledger_growth")
     repo = tmp_path / "repo"
     (repo / ".tdd").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     ledger = repo / ".tdd" / "issue-42.md"
     ledger.write_text("# Plan for #42\n\n- [ ] a cog exists ⟦criterion 1⟧\n")
     git(repo, "add", ".")

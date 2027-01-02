@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from conftest import INTERPRETER_VENV
+from repo_builder import new_repo
 
 SCRIPTS = Path(__file__).resolve().parents[2]
 
@@ -20,7 +21,7 @@ def _repo(tmp_path):
     def git(*argv):
         return subprocess.run(["git", *argv], cwd=work, env=env, check=True, capture_output=True, text=True).stdout.strip()
 
-    git("init", "-q", "-b", "main")
+    new_repo(work)
     return work, env, git
 
 
@@ -35,7 +36,7 @@ def test_2653_exits_0_and_prints_nothing_when_no_graded_file_differs_between_the
     def git(*argv):
         return subprocess.run(["git", *argv], cwd=work, env=env, check=True, capture_output=True, text=True).stdout.strip()
 
-    git("init", "-q", "-b", "main")
+    new_repo(work)
     (work / "skills" / "tdd" / "unit.md").write_text("graded prose\n")
     (work / "skills" / "tdd" / "GRADED").write_text("skills/tdd/unit.md " + "0" * 64 + " 2026-01-01 sig\n")
     (work / "other.txt").write_text("one\n")
@@ -61,7 +62,7 @@ def test_2653_exits_1_and_prints_each_changed_graded_file_but_not_a_changed_ungr
     def git(*argv):
         return subprocess.run(["git", *argv], cwd=work, env=env, check=True, capture_output=True, text=True).stdout.strip()
 
-    git("init", "-q", "-b", "main")
+    new_repo(work)
     (work / "skills" / "tdd" / "unit.md").write_text("graded prose\n")
     (work / "skills" / "tdd" / "GRADED").write_text("skills/tdd/unit.md " + "0" * 64 + " 2026-01-01 sig\n")
     (work / "other.txt").write_text("one\n")
@@ -88,7 +89,7 @@ def test_2653_exits_2_and_prints_nothing_when_git_cannot_resolve_the_base_sha(tm
     def git(*argv):
         return subprocess.run(["git", *argv], cwd=work, env=env, check=True, capture_output=True, text=True).stdout.strip()
 
-    git("init", "-q", "-b", "main")
+    new_repo(work)
     (work / "skills" / "tdd" / "unit.md").write_text("graded prose\n")
     (work / "skills" / "tdd" / "GRADED").write_text("skills/tdd/unit.md " + "0" * 64 + " 2026-01-01 sig\n")
     git("add", ".")

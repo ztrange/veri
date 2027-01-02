@@ -6,6 +6,8 @@ import subprocess
 
 import pytest
 
+from repo_builder import new_repo
+
 
 def git(repo, *args):
     return subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
@@ -16,7 +18,7 @@ def git(repo, *args):
 def repo(tmp_path, monkeypatch):
     repo = tmp_path / "repo"
     (repo / ".tdd").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / "a.txt").write_text("one\n")
     (repo / "run.sh").write_text("echo hi\n")
     git(repo, "add", ".")
