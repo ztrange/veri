@@ -69,7 +69,7 @@ def declared_limits():
 
 def idle(days, head, code_limit, test_limit):
     changed = set(git.out("log", "-z", "--name-only", "--format=", f"--since={days}.days.ago", head).split(NUL))
-    found = 0
+    over = []
     for name in git.out("ls-tree", "-r", "-z", "--name-only", head).split(NUL):
         if name in changed or not name.endswith(codebase_health.SOURCE_SUFFIXES):
             continue
@@ -77,9 +77,10 @@ def idle(days, head, code_limit, test_limit):
         length = len(io.BytesIO(blob).readlines())
         limit = test_limit if codebase_health.is_test_file(name) else code_limit
         if length > limit:
-            print(name, length, limit)
-            found = 1
-    return found
+            over.append((length, name, limit))
+    for length, name, limit in sorted(over, reverse=True):
+        print(name, length, limit)
+    return 1 if over else 0
 
 
 def main(argv):

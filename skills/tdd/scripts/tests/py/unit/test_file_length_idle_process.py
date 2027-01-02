@@ -82,3 +82,19 @@ def test_main_given_idle_holds_code_and_tests_each_to_its_own_declared_existing_
     code, out, err = run_cli(file_length, ["--idle", "7"], cwd=str(repo))
 
     assert (code, sorted(out.splitlines())) == (1, ["over.py 251 250", "test_over.py 601 600"]), err
+
+
+@pytest.mark.process("file-length --idle's git calls in a repository built by repo_builder, its commits dated")
+def test_main_given_idle_prints_the_files_longest_first_whatever_the_order_of_their_paths_and_commits(
+        tmp_path, run_cli, monkeypatch):
+    file_length = importlib.import_module("veri.file_length")
+    repo = repo_builder.new_repo(tmp_path / "repo")
+    for days_ago, name, lines in ((50, "z.py", 404), (40, "a.py", 402), (30, "test_b.py", 1001)):
+        for variable in ("GIT_AUTHOR_DATE", "GIT_COMMITTER_DATE"):
+            monkeypatch.setenv(variable, f"@{int(time.time()) - days_ago * 86400} +0000")
+        repo_builder.commit_all(repo, "dated", **{name: "x\n" * lines})
+    repo_builder.origin_head_at(repo)
+
+    code, out, err = run_cli(file_length, ["--idle", "7"], cwd=str(repo))
+
+    assert (code, out) == (1, "test_b.py 1001 1000\nz.py 404 400\na.py 402 400\n"), err
