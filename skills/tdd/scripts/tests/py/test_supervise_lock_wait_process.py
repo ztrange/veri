@@ -65,7 +65,6 @@ sys.exit(pytest_leg.main([]))
 
 
 CLOCK = """\
-#!/bin/sh
 n=$(cat "$1/ticks" 2>/dev/null || echo 0)
 set -- "$1" "$1/../legs-full.lock.wait-"*
 if [ -e "$2" ]; then n=$((n + 1)); echo $n > "$1/ticks.tmp" && mv "$1/ticks.tmp" "$1/ticks"; fi
@@ -74,7 +73,6 @@ echo $n
 
 
 DATE = """\
-#!/bin/sh
 cat "%s/ticks" 2>/dev/null || echo 0
 """
 
@@ -103,8 +101,7 @@ def run_queued_leaf_past_window(tmp_path, limits, own_session=False):
     shims = tmp_path / "shims"
     shims.mkdir()
     for name, body in (("clock", CLOCK), ("date", DATE % state)):
-        (shims / name).write_text(body)
-        (shims / name).chmod(0o755)
+        write_stub(shims / name, body)
     held = open(str(tmp_path / "legs") + "-full.lock", "a+")
     fcntl.flock(held, fcntl.LOCK_EX)
     window = int(limits["VERI_TIMEOUT"]) if limits["VERI_HEARTBEAT"] == "600" else int(limits["VERI_HEARTBEAT"])
@@ -167,7 +164,6 @@ def test_2380_a_leaf_whose_full_run_queues_on_the_lock_from_its_own_process_grou
 
 
 HANG_CLOCK = """\
-#!/bin/sh
 n=$(cat "$1/ticks" 2>/dev/null || echo 0)
 set -- "$1" "$1/../legs-full.lock.wait-"*
 if [ -e "$1/../acquired" ] || [ -e "$2" ]; then n=$((n + 1)); echo $n > "$1/ticks.tmp" && mv "$1/ticks.tmp" "$1/ticks"; fi
@@ -196,8 +192,7 @@ def run_hang_after_lock(tmp_path, wait_ticks):
     state = tmp_path / "state"
     state.mkdir()
     clock = tmp_path / "clock"
-    clock.write_text(HANG_CLOCK)
-    clock.chmod(0o755)
+    write_stub(clock, HANG_CLOCK)
     held = open(str(tmp_path / "legs") + "-full.lock", "a+")
     fcntl.flock(held, fcntl.LOCK_EX)
     with supervised([str(SCRIPTS / "supervise.sh"), "verify-rebase", sys.executable, str(script)],
@@ -329,15 +324,13 @@ def test_3989_a_lock_wait_marker_whose_waiters_start_time_cannot_be_read_is_igno
         "killed-stuck", "hard timeout 600s exceeded")
 
 
-LOCK_WAIT_ONLY_CLOCK = """#!/bin/sh
-touch %(dir)s/ticks
+LOCK_WAIT_ONLY_CLOCK = """touch %(dir)s/ticks
 if [ -f %(dir)s/waiting ] && [ ! -f %(dir)s/done ]; then printf x >>%(dir)s/ticks; fi
 printf '%%d\\n' "$(wc -c <%(dir)s/ticks)"
 """
 
 
-TICKING_WAIT_STUB = """#!/bin/sh
-: >"$PYTEST_LEG_LOCK_WAIT_MARKER"
+TICKING_WAIT_STUB = """: >"$PYTEST_LEG_LOCK_WAIT_MARKER"
 : >%(dir)s/waiting
 while [ "$(wc -c <%(dir)s/ticks)" -lt 20 ]; do sleep 0.05; done
 : >%(dir)s/done
@@ -354,11 +347,9 @@ def test_5248_a_verdict_supervision_is_not_killed_while_its_inner_verifier_holds
     work.mkdir()
     new_repo(work)
     stub = tmp_path / "waiting-verifier"
-    stub.write_text(TICKING_WAIT_STUB % {"dir": tmp_path})
-    stub.chmod(0o755)
+    write_stub(stub, TICKING_WAIT_STUB % {"dir": tmp_path})
     clock = tmp_path / "awake-clock"
-    clock.write_text(LOCK_WAIT_ONLY_CLOCK % {"dir": tmp_path})
-    clock.chmod(0o755)
+    write_stub(clock, LOCK_WAIT_ONLY_CLOCK % {"dir": tmp_path})
     env = {"VERI_HOME": os.environ["VERI_HOME"], "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin",
            "VERI_STUCK_RETRIES": "0", "VERI_POLL": "0.05", "VERI_TIMEOUT": "2", "VERI_HEARTBEAT": "600",
            "VERI_TOOL_IDLE": "600", "VERI_ISSUE": "5248", "VERI_STEP": "1", "PYTHONDONTWRITEBYTECODE": "1",
@@ -404,8 +395,7 @@ def test_5248_a_verdict_supervision_is_not_killed_while_its_inner_verifier_waits
                        str(tmp_path / "ticks"), str(tmp_path / "done")))
     stub.chmod(0o755)
     clock = tmp_path / "awake-clock"
-    clock.write_text(LOCK_WAIT_ONLY_CLOCK % {"dir": tmp_path})
-    clock.chmod(0o755)
+    write_stub(clock, LOCK_WAIT_ONLY_CLOCK % {"dir": tmp_path})
     env = {"VERI_HOME": os.environ["VERI_HOME"], "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin",
            "VERI_STUCK_RETRIES": "0", "VERI_POLL": "0.05", "VERI_TIMEOUT": "2", "VERI_HEARTBEAT": "600",
            "VERI_TOOL_IDLE": "600", "VERI_ISSUE": "5248", "VERI_STEP": "1", "PYTHONDONTWRITEBYTECODE": "1",

@@ -14,6 +14,7 @@ from issue_worktree_process_support import (
     scratch_repo,
     scratch_wt_path,
 )
+from stub_script import write_stub
 
 
 @pytest.fixture
@@ -129,11 +130,8 @@ def test_main_hands_back_a_registered_worktree_by_n_alone_unless_its_pid_file_na
 
     claude_pid = tmp_path / "claude.pid"
     claude = tmp_path / "claude"
-    claude.write_text('#!/bin/sh\necho $$ > "%s"\nsleep 30\n' % claude_pid)
-    launcher = tmp_path / "run_conductor.py"
-    launcher.write_text('#!/bin/sh\n"%s" -p run\n' % claude)
-    for stub in (claude, launcher):
-        stub.chmod(0o755)
+    write_stub(claude, 'echo $$ > "%s"\nsleep 30\n' % claude_pid)
+    launcher = write_stub(tmp_path / "run_conductor.py", '"%s" -p run\n' % claude)
     parent = subprocess.Popen([str(launcher), "13"])
     try:
         for _ in range(200):

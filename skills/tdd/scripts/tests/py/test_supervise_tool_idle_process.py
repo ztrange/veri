@@ -10,14 +10,14 @@ from veri import launch_gates, leaf_watch
 
 from conftest import SCRIPTS
 from repo_builder import new_repo
+from stub_script import write_stub
 from supervise_process_support import (
     a_develop_red_launch,
     fake_git_only,
     work_tree_hashes_to_tree,  # noqa: F401
 )
 
-HUNG_AFTER_HEARTBEAT_CLOCK = """#!/bin/sh
-touch %(ticks)s
+HUNG_AFTER_HEARTBEAT_CLOCK = """touch %(ticks)s
 if [ -f %(pid)s ] && ps -o stat= -p "$(cat %(pid)s)" | grep -qv '^Z' \\
     && grep -q '"elapsed_time_seconds":870,.*"uuid":"u"}' %(log)s 2>/dev/null; then
   printf x >>%(ticks)s
@@ -41,9 +41,8 @@ def test_4627_a_leaf_killed_stuck_with_a_tool_call_in_flight_gets_a_kill_reason_
         '"parent_tool_use_id":"toolu_X","elapsed_time_seconds":870,"heartbeat":true,"session_id":"s","uuid":"u"}\n')
     pid = tmp_path / "leaf.pid"
     clock = tmp_path / "awake-clock"
-    clock.write_text(HUNG_AFTER_HEARTBEAT_CLOCK % {"pid": pid, "ticks": tmp_path / "ticks",
+    write_stub(clock, HUNG_AFTER_HEARTBEAT_CLOCK % {"pid": pid, "ticks": tmp_path / "ticks",
                                                    "log": work / ".tdd" / "develop-red.log"})
-    clock.chmod(0o755)
     ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "develop-red", "sh", "-c",
                           'cat "$1"; echo $$ >"$2"; exec sleep 60', "sh", str(stream), str(pid)],
                          cwd=work, capture_output=True, text=True, timeout=30,

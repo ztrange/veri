@@ -16,6 +16,7 @@ from skill_edit_step_process_support import (
     TRACE_SH,
     run_on_a_new_skill,
 )
+from stub_script import write_stub
 
 
 @pytest.mark.process("skill-edit-step.sh run against a real git repository with a stub claude recording the author, trace and grader calls")
@@ -47,10 +48,9 @@ def test_an_added_step_that_runs_no_author_sends_the_trace_prompt_to_the_stub_be
     cap = tmp_path / "cap"
     cap.mkdir()
     claude = tmp_path / "claude"
-    claude.write_text(STUB_ROLE_LOG.replace(
+    write_stub(claude, STUB_ROLE_LOG.replace(
         "\nanswer_trace\n",
         '\ncase "$prompt" in *"TRACED <id>"*) echo trace >> "$VERI_TEST_CAP/roles" ;; esac\nanswer_trace\n'))
-    claude.chmod(0o755)
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "VERI_TEST_CAP": str(cap), "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
@@ -64,8 +64,7 @@ def test_an_added_step_that_runs_no_author_sends_the_trace_prompt_to_the_stub_be
     assert [calls, ran.returncode] == [["trace", "grader"], 3], (calls, ran.stderr[-700:])
 
 
-STUB_FAILS_THEN_AUTHOR = """#!/bin/sh
-""" + TRACE_SH + ROWS_SH + """case "$2" in --*|"") prompt=$(cat) ;; *) prompt=$2 ;; esac
+STUB_FAILS_THEN_AUTHOR = """""" + TRACE_SH + ROWS_SH + """case "$2" in --*|"") prompt=$(cat) ;; *) prompt=$2 ;; esac
 case "$prompt" in *"TRACED <id>"*) echo trace >> "$VERI_TEST_CAP/roles" ;; esac
 answer_trace
 case "$prompt" in
@@ -100,8 +99,7 @@ def test_a_run_that_goes_to_the_author_sends_no_trace_prompt_to_the_stub_before_
     cap = tmp_path / "cap"
     cap.mkdir()
     claude = tmp_path / "claude"
-    claude.write_text(STUB_FAILS_THEN_AUTHOR)
-    claude.chmod(0o755)
+    write_stub(claude, STUB_FAILS_THEN_AUTHOR)
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "VERI_TEST_CAP": str(cap), "VERI_TEST_FAILS": fails, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
@@ -157,8 +155,7 @@ def run_added_with_no_author(tmp_path, stub, extra_env=None):
     cap = tmp_path / "cap"
     cap.mkdir()
     claude = tmp_path / "claude"
-    claude.write_text(stub)
-    claude.chmod(0o755)
+    write_stub(claude, stub)
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "VERI_TEST_CAP": str(cap), "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
@@ -213,8 +210,7 @@ def test_an_added_step_whose_rows_changed_only_by_id_and_no_sentence_launches_no
     cap = tmp_path / "cap"
     cap.mkdir()
     claude = tmp_path / "claude"
-    claude.write_text(STUB_ROLE_LOG.replace("\nanswer_trace\n", trace_answering(r"1s/.*/There is nothing to trace./p")))
-    claude.chmod(0o755)
+    write_stub(claude, STUB_ROLE_LOG.replace("\nanswer_trace\n", trace_answering(r"1s/.*/There is nothing to trace./p")))
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "CLAUDE_BIN": str(claude), "VERI_TEST_CAP": str(cap), "VERI_NO_VERDICT_RETRIES": "0",

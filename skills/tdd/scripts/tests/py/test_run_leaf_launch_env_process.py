@@ -9,12 +9,12 @@ import pytest
 from conftest import SCRIPTS
 from run_leaf_process_support import (
     _OK_RESULT_LINE,
-    _executable,
     _FakeLeaf,
     _prompt_workspace,
     _workspace,
     _write_prompt,
 )
+from stub_script import write_stub
 
 
 def test_main_launches_claude_with_background_tasks_disabled_whatever_the_callers_environment_holds_1939(
@@ -327,10 +327,10 @@ def test_cli_run_leaf_sh_under_a_zsh_login_shell_hands_claude_a_shell_that_split
         tmp_path, monkeypatch, run_cli):
     work = _prompt_workspace(tmp_path, monkeypatch, "Verify the test for issue 3.")
     out = tmp_path / "seen"
-    stub = _executable(tmp_path / "claude", "#!/bin/sh\n"
-                       "\"$SHELL\" -c 'x=\"make unit\"; set -- $x; echo $#' > \"$VERI_TEST_OUT_DIR.count\"\n"
-                       "\"$SHELL\" -c 'true | { exit 3; }; echo later' > \"$VERI_TEST_OUT_DIR.later\"\n"
-                       + _OK_RESULT_LINE)
+    stub = write_stub(tmp_path / "claude",
+                      "\"$SHELL\" -c 'x=\"make unit\"; set -- $x; echo $#' > \"$VERI_TEST_OUT_DIR.count\"\n"
+                      "\"$SHELL\" -c 'true | { exit 3; }; echo later' > \"$VERI_TEST_OUT_DIR.later\"\n"
+                      + _OK_RESULT_LINE)
 
     class _Launcher:
         @staticmethod

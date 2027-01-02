@@ -7,6 +7,7 @@ import pytest
 from conftest import INTERPRETER_VENV
 from repo_builder import git, new_repo
 from skill_edit_step_process_support import LIST, STEP, STUB_AUTHOR_TOUCHES_GRADED
+from stub_script import write_stub
 
 
 @pytest.mark.process("skill-edit-step.sh run against a real git repository with a stub grader and a stub author that touches GRADED")
@@ -25,8 +26,7 @@ def test_an_attempt_that_grades_pass_but_whose_author_touched_graded_is_rejected
     cap = tmp_path / "cap"
     cap.mkdir()
     claude = tmp_path / "claude"
-    claude.write_text(STUB_AUTHOR_TOUCHES_GRADED)
-    claude.chmod(0o755)
+    write_stub(claude, STUB_AUTHOR_TOUCHES_GRADED)
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "VERI_TEST_CAP": str(cap), "VERI_TEST_REPO": str(repo), "VERI_SKILL_EDIT_BUDGET": "1",

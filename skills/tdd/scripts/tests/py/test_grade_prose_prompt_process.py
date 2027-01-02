@@ -7,6 +7,7 @@ import pytest
 
 from conftest import INTERPRETER_VENV
 from grade_prose_process_support import PROSE, REQUIREMENTS, SCRIPTS, STUB
+from stub_script import write_stub
 
 
 @pytest.mark.process("grade-prose.sh launching a stub claude through supervise.sh")
@@ -15,8 +16,7 @@ def test_a_whole_file_unit_sends_the_stub_claude_the_unit_text_and_every_require
     (tmp_path / "guide" / "unit.md").write_text(PROSE)
     (tmp_path / "REQUIREMENTS.md").write_text(REQUIREMENTS)
     claude = tmp_path / "claude"
-    claude.write_text(STUB)
-    claude.chmod(0o755)
+    write_stub(claude, STUB)
     record = tmp_path / "record.txt"
 
     subprocess.run([str(SCRIPTS / "grade-prose.sh"), "REQUIREMENTS.md", "guide/unit.md"], cwd=tmp_path,
@@ -36,8 +36,7 @@ def test_the_prompt_sent_to_the_stub_claude_contains_no_text_from_any_why_cell(t
     (tmp_path / "REQUIREMENTS.md").write_text(REQUIREMENTS.replace("| because |", "| zebra-rationale-%s |", 1)
                                               .replace("| because |", "| quokka-rationale |") % "one")
     claude = tmp_path / "claude"
-    claude.write_text(STUB)
-    claude.chmod(0o755)
+    write_stub(claude, STUB)
     record = tmp_path / "record.txt"
 
     subprocess.run([str(SCRIPTS / "grade-prose.sh"), "REQUIREMENTS.md", "guide/unit.md"], cwd=tmp_path,
@@ -56,8 +55,7 @@ def test_a_unit_graded_in_a_repo_with_history_gets_a_prompt_carrying_no_diff_and
     (tmp_path / "guide" / "unit.md").write_text("The widget was painted green-old-wording.\n")
     (tmp_path / "REQUIREMENTS.md").write_text(REQUIREMENTS)
     claude = tmp_path / "claude"
-    claude.write_text(STUB)
-    claude.chmod(0o755)
+    write_stub(claude, STUB)
     record = tmp_path / "record.txt"
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
@@ -82,8 +80,7 @@ def test_a_section_unit_sends_only_that_sections_text_from_its_heading_to_the_ne
         "## Sound\nsound-line-quokka\n")
     (tmp_path / "REQUIREMENTS.md").write_text(REQUIREMENTS.replace("## guide/unit.md", "## guide/unit.md#Colour"))
     claude = tmp_path / "claude"
-    claude.write_text(STUB)
-    claude.chmod(0o755)
+    write_stub(claude, STUB)
     record = tmp_path / "record.txt"
 
     subprocess.run([str(SCRIPTS / "grade-prose.sh"), "REQUIREMENTS.md", "guide/unit.md#Colour"], cwd=tmp_path,
@@ -104,8 +101,7 @@ def test_a_section_units_text_ends_at_the_next_heading_of_higher_level_as_well_a
         "# Appendix\nappendix-line-zebra\n")
     (tmp_path / "REQUIREMENTS.md").write_text(REQUIREMENTS.replace("## guide/unit.md", "## guide/unit.md#Colour"))
     claude = tmp_path / "claude"
-    claude.write_text(STUB)
-    claude.chmod(0o755)
+    write_stub(claude, STUB)
     record = tmp_path / "record.txt"
 
     subprocess.run([str(SCRIPTS / "grade-prose.sh"), "REQUIREMENTS.md", "guide/unit.md#Colour"], cwd=tmp_path,
@@ -126,8 +122,7 @@ def test_a_line_starting_with_hash_inside_a_fenced_code_block_never_starts_or_en
         "It stays silent.\n## Sound\nsound-line-quokka\n")
     (tmp_path / "REQUIREMENTS.md").write_text(REQUIREMENTS.replace("## guide/unit.md", "## guide/unit.md#Colour"))
     claude = tmp_path / "claude"
-    claude.write_text(STUB)
-    claude.chmod(0o755)
+    write_stub(claude, STUB)
     record = tmp_path / "record.txt"
 
     subprocess.run([str(SCRIPTS / "grade-prose.sh"), "REQUIREMENTS.md", "guide/unit.md#Colour"], cwd=tmp_path,
@@ -146,8 +141,7 @@ def test_the_grader_leaf_is_launched_under_a_leaf_role_distinct_from_every_devel
     (tmp_path / "guide" / "unit.md").write_text(PROSE)
     (tmp_path / "REQUIREMENTS.md").write_text(REQUIREMENTS)
     claude = tmp_path / "claude"
-    claude.write_text(STUB)
-    claude.chmod(0o755)
+    write_stub(claude, STUB)
     record = tmp_path / "record.txt"
 
     subprocess.run([str(SCRIPTS / "grade-prose.sh"), "REQUIREMENTS.md", "guide/unit.md"], cwd=tmp_path,
@@ -167,8 +161,7 @@ def test_the_stub_claude_receives_model_from_grader_conf_and_veri_model_and_veri
     (tmp_path / "guide" / "unit.md").write_text(PROSE)
     (tmp_path / "REQUIREMENTS.md").write_text(REQUIREMENTS)
     claude = tmp_path / "claude"
-    claude.write_text(STUB)
-    claude.chmod(0o755)
+    write_stub(claude, STUB)
     record = tmp_path / "record.txt"
     conf = SCRIPTS.parents[0] / "grader.conf"
     lines = [line.strip() for line in conf.read_text().splitlines() if line.strip() and not line.lstrip().startswith("#")] \
@@ -192,8 +185,7 @@ def test_the_command_the_stub_claude_receives_carries_the_same_tool_limits_a_ver
     (tmp_path / "guide" / "unit.md").write_text(PROSE)
     (tmp_path / "REQUIREMENTS.md").write_text(REQUIREMENTS)
     claude = tmp_path / "claude"
-    claude.write_text(STUB)
-    claude.chmod(0o755)
+    write_stub(claude, STUB)
     record = tmp_path / "record.txt"
 
     subprocess.run([str(SCRIPTS / "grade-prose.sh"), "REQUIREMENTS.md", "guide/unit.md"], cwd=tmp_path,
@@ -214,8 +206,7 @@ def test_1874_the_grader_leaf_is_launched_with_no_tools_the_stub_claude_receives
     (tmp_path / "guide" / "unit.md").write_text(PROSE)
     (tmp_path / "REQUIREMENTS.md").write_text(REQUIREMENTS)
     claude = tmp_path / "claude"
-    claude.write_text(STUB)
-    claude.chmod(0o755)
+    write_stub(claude, STUB)
     record = tmp_path / "record.txt"
 
     subprocess.run([str(SCRIPTS / "grade-prose.sh"), "REQUIREMENTS.md", "guide/unit.md"], cwd=tmp_path,
@@ -235,8 +226,7 @@ def test_1874_the_stub_claude_receives_grader_conf_model_when_veri_model_grader_
     (tmp_path / "guide" / "unit.md").write_text(PROSE)
     (tmp_path / "REQUIREMENTS.md").write_text(REQUIREMENTS)
     claude = tmp_path / "claude"
-    claude.write_text(STUB)
-    claude.chmod(0o755)
+    write_stub(claude, STUB)
     record = tmp_path / "record.txt"
     conf = SCRIPTS.parents[0] / "grader.conf"
     lines = [line.strip() for line in conf.read_text().splitlines() if line.strip() and not line.lstrip().startswith("#")] \

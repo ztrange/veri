@@ -98,7 +98,7 @@ def test_an_offline_join_retried_after_its_cleanup_failed_is_exit_3_leaving_the_
     git(clone, "worktree", "lock", str(wt))
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
-    write_stub(str(bin_dir / "gh"), "#!/bin/sh\nexit 1\n")
+    write_stub(str(bin_dir / "gh"), "exit 1\n")
     env = {**os.environ, "PATH": "%s:%s" % (bin_dir, os.environ["PATH"]), "VERI_MERGE_LOCK_POLL": "0.05",
            "GIT_AUTHOR_NAME": "veri", "GIT_AUTHOR_EMAIL": "veri@example.test",
            "GIT_COMMITTER_NAME": "veri", "GIT_COMMITTER_EMAIL": "veri@example.test"}

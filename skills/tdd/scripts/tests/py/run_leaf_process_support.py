@@ -1,6 +1,8 @@
 """Helpers shared by the test_run_leaf_*_process.py files: the workspace, the fake leaf and the stub claude."""
 import os
 
+from stub_script import write_stub
+
 
 def _write_prompt(work, text):
     (work / "prompt.txt").write_text(text)
@@ -91,7 +93,7 @@ def _executable(path, text):
 
 
 def _leaf_stub(tmp_path, body):
-    return _executable(tmp_path / "claude", "#!/bin/sh\n" + body + _OK_RESULT_LINE)
+    return write_stub(tmp_path / "claude", body + _OK_RESULT_LINE)
 
 
 def _prompt_workspace(tmp_path, monkeypatch, prompt):

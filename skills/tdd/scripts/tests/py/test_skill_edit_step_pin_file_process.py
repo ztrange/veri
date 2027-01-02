@@ -7,6 +7,7 @@ import pytest
 from conftest import INTERPRETER_VENV
 from repo_builder import git, new_repo
 from skill_edit_step_process_support import LIST, STEP, STUB_AUTHOR_EDITS_PROSE
+from stub_script import write_stub
 
 STUB_AUTHOR_EDITS_PROSE_AND_PIN = STUB_AUTHOR_EDITS_PROSE.replace(
     "  reply='edited' ;;", "  echo pinned-crimson > \"$VERI_TEST_REPO/pin.txt\"\n  reply='edited' ;;")
@@ -29,8 +30,7 @@ def test_an_attempt_that_edits_the_unit_and_a_named_pin_file_commits_the_pin_fil
     cap = tmp_path / "cap"
     cap.mkdir()
     claude = tmp_path / "claude"
-    claude.write_text(STUB_AUTHOR_EDITS_PROSE_AND_PIN)
-    claude.chmod(0o755)
+    write_stub(claude, STUB_AUTHOR_EDITS_PROSE_AND_PIN)
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "VERI_TEST_CAP": str(cap), "VERI_TEST_REPO": str(repo),
@@ -65,8 +65,7 @@ def test_a_step_that_changes_a_checksum_pinned_unit_sentence_leaves_the_pin_matc
     cap = tmp_path / "cap"
     cap.mkdir()
     claude = tmp_path / "claude"
-    claude.write_text(STUB_AUTHOR_EDITS_PROSE_AND_REPINS)
-    claude.chmod(0o755)
+    write_stub(claude, STUB_AUTHOR_EDITS_PROSE_AND_REPINS)
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "VERI_TEST_CAP": str(cap), "VERI_TEST_REPO": str(repo),

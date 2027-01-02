@@ -36,8 +36,7 @@ def test_queued_merge_stopped_by_red_ci_exits_1_and_leaves_the_merge_lock_free_f
     assert (merged.returncode, second) == (1, 0)
 
 
-FAKE_GIT_CONFLICT = """#!/bin/sh
-case "$*" in
+FAKE_GIT_CONFLICT = """case "$*" in
   *"rev-parse --verify refs/remotes/origin/"*) echo 1111111; exit 0 ;;
   *"rev-parse --verify HEAD"*) echo abc1234abc1234abc1234abc1234abc1234abcde; exit 0 ;;
   *"diff --name-only origin/main...HEAD"*) exit 0 ;;
@@ -79,11 +78,10 @@ def test_queued_merge_stopped_by_a_rebase_conflict_exits_1_and_keeps_the_merge_l
     assert (stopped.returncode, second) == (1, "held")
 
 
-FAKE_GH_MERGING = FAKE_GH_GREEN.replace("#!/bin/sh\n", '#!/bin/sh\necho "gh $*" >> "$CALL_LOG"\n', 1)
+FAKE_GH_MERGING = 'echo "gh $*" >> "$CALL_LOG"\n' + FAKE_GH_GREEN
 
 
-FAKE_GIT_LOGGING = """#!/bin/sh
-echo "git $*" >> "$CALL_LOG"
+FAKE_GIT_LOGGING = """echo "git $*" >> "$CALL_LOG"
 case "$*" in
   *"worktree list"*) exec "$REAL_GIT" "$@" ;;
   *"rev-parse --verify refs/remotes/origin/"*) echo 1111111; exit 0 ;;
@@ -208,8 +206,7 @@ def test_queued_merge_whose_pr_is_not_merged_afterwards_exits_1_and_leaves_the_m
     assert (stopped.returncode, second) == (1, 0)
 
 
-FAKE_GIT_TAGGING = """#!/bin/sh
-echo "git $*" >> "$CALL_LOG"
+FAKE_GIT_TAGGING = """echo "git $*" >> "$CALL_LOG"
 case "$*" in
   *"tag --sort"*|*"tag -l"*|*"tag --list"*|*"worktree list"*) exec "$REAL_GIT" "$@" ;;
 esac

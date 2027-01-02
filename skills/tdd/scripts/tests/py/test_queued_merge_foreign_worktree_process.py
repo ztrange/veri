@@ -8,8 +8,7 @@ import pytest
 from merge_queue_process_support import FAKE_GH_WITH_BODY, SCRIPTS, plant
 from repo_builder import git, new_bare_repo
 
-GIT_HOLDING_THE_WORKTREE_FOREIGN = """#!/bin/sh
-case "$PWD/ $* " in
+GIT_HOLDING_THE_WORKTREE_FOREIGN = """case "$PWD/ $* " in
   "$WORKTREE/"*|*" -C $WORKTREE "*) export GIT_TEST_ASSUME_DIFFERENT_OWNER=1 ;;
 esac
 exec "$REAL_GIT" "$@"
@@ -102,8 +101,7 @@ def test_queued_merge_in_a_cloud_root_session_writes_no_safe_directory_to_the_gl
     assert (run.returncode, written) == (0, []), run.stderr
 
 
-GIT_HOLDING_THE_WORKTREE_FOREIGN_HOWEVER_IT_IS_SPELLED = """#!/bin/sh
-dir=$PWD
+GIT_HOLDING_THE_WORKTREE_FOREIGN_HOWEVER_IT_IS_SPELLED = """dir=$PWD
 if [ "$1" = -C ]; then dir=$2; fi
 case "$(cd "$dir" 2>/dev/null && pwd -P)/" in
   "$WORKTREE/"*) export GIT_TEST_ASSUME_DIFFERENT_OWNER=1 ;;

@@ -8,6 +8,7 @@ import pytest
 from conftest import INTERPRETER_VENV, SCRIPTS
 from repo_builder import git, new_repo
 from skill_edit_step_process_support import GRADER, LIST, STEP, STUB_MODEL
+from stub_script import write_stub
 
 
 @pytest.mark.process("skill-edit-step.sh --added run against a real git repository with a stub grader")
@@ -26,8 +27,7 @@ def test_an_added_step_refused_with_exit_2_leaves_git_status_porcelain_empty_223
     git(repo, "add", "issue.md")
     git(repo, "commit", "-q", "-m", "issue")
     claude = tmp_path / "claude"
-    claude.write_text(GRADER)
-    claude.chmod(0o755)
+    write_stub(claude, GRADER)
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
@@ -54,8 +54,7 @@ def test_an_added_step_on_a_unit_whose_own_table_has_no_rows_refused_with_exit_2
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", "feat: unit")
     claude = tmp_path / "claude"
-    claude.write_text(GRADER)
-    claude.chmod(0o755)
+    write_stub(claude, GRADER)
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
@@ -89,8 +88,7 @@ def test_the_skill_edit_step_insert_appends_for_a_graded_pinned_red_amends_the_l
     cap = tmp_path / "cap"
     cap.mkdir()
     claude = tmp_path / "claude"
-    claude.write_text(STUB_MODEL)
-    claude.chmod(0o755)
+    write_stub(claude, STUB_MODEL)
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "VERI_TEST_CAP": str(cap), "VERI_TEST_REPO": str(repo), "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
@@ -112,8 +110,7 @@ def test_the_skill_edit_step_insert_appends_for_a_graded_pinned_red_amends_the_l
 @pytest.mark.process("skill-edit-step.sh --added run against real git repositories with a stub grader")
 def test_an_added_step_on_a_pass_unit_signs_it_when_graded_has_only_another_units_line_or_no_file_exiting_3_3310(tmp_path):
     claude = tmp_path / "claude"
-    claude.write_text(GRADER)
-    claude.chmod(0o755)
+    write_stub(claude, GRADER)
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}

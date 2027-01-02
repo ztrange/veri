@@ -29,10 +29,10 @@ from skill_leaf_env_support import (
     scripts_fingerprint,
     skill_and_refactor_text,
     stage_recorder,
-    write_executable,
     write_ledger,
 )
 from skill_sections import skill_red_and_green
+from stub_script import write_stub
 
 SENTINEL_STEP = LITERAL_STEP.replace("shell s own", "shell's own")
 
@@ -256,8 +256,7 @@ CONDUCTOR_CALLEE = re.compile(r"\$S/(" + "|".join(CONDUCTOR_CALLEES) + r")\.sh")
 PROMPT_CALLEE = re.compile(r"\$S/(build-develop-prompt|add-ledger-step)\.sh")
 
 
-GH_STUB = """#!/bin/sh
-cat <<'BODY'
+GH_STUB = """cat <<'BODY'
 ## Problem
 
 - [ ] a checkbox in the prose, not a criterion
@@ -466,7 +465,7 @@ def scan_conductor_titles(probe):
     stage, _, _ = stage_recorder(probe, "conductor-title", *CONDUCTOR_CALLEES)
     bin_dir = probe.root / "conductor-title-bin"
     bin_dir.mkdir()
-    write_executable(bin_dir / "gh", GH_STUB % CRITERION_TEXT)
+    write_stub(bin_dir / "gh", GH_STUB % CRITERION_TEXT)
     counter = [0]
     for lineno, text in hits:
         script = CONDUCTOR_CALLEE.search(text).group(1)
@@ -677,8 +676,7 @@ def test_a_step_title_carrying_a_dollar_sign_a_backtick_and_a_double_quote_reach
 ANSWER_CEILING = 15
 
 
-LATE_COMPLETION_DETACH = """#!/bin/sh
-printf '%s\\n' "${VERI_TEST_CMD-<unset>}" > "$VERI_TEST_SEEN"
+LATE_COMPLETION_DETACH = """printf '%s\\n' "${VERI_TEST_CMD-<unset>}" > "$VERI_TEST_SEEN"
 printf '%s\\n' "$$" > ".tdd/$2.pid"
 ( sleep 1; printf '0\\n' > ".tdd/$2.exit" ) </dev/null >/dev/null 2>&1 &
 """
@@ -711,7 +709,7 @@ def developer_launch_fixture(probe, tag):
 def late_stage(probe, tag, script):
     stage = probe.root / f"{tag}-scripts"
     stage.mkdir()
-    write_executable(stage / "detach-leaf.sh", script)
+    write_stub(stage / "detach-leaf.sh", script)
     return stage
 
 
@@ -843,7 +841,7 @@ def test_a_launch_whose_leaf_name_no_completion_file_is_written_under_is_still_r
 @pytest.mark.timeout(120)
 def test_a_launch_line_that_reaches_no_supervisor_at_all_is_reported_as_no_leaf_ran_457(probe):
     lineno, line, launch, leaf, prompt = developer_launch_fixture(probe, "no-leaf-ran")
-    stage = late_stage(probe, "no-leaf-ran", "#!/bin/sh\nexit 0\n")
+    stage = late_stage(probe, "no-leaf-ran", "exit 0\n")
     now = [0.0]
 
     def jump(_seconds):

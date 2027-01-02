@@ -7,6 +7,7 @@ import pytest
 from conftest import INTERPRETER_VENV
 from repo_builder import git, new_repo
 from skill_edit_step_process_support import GRADER, ROWS, STEP
+from stub_script import write_stub
 
 
 @pytest.mark.process("skill-edit-step.sh run against a real git repository with a stub grader")
@@ -21,8 +22,7 @@ def test_a_unit_holding_its_own_requirements_table_with_no_list_beside_it_has_th
     git(repo, "commit", "-q", "-m", "feat: unit")
     (repo / "issue.md").write_text("## Problem\n\nnothing about requirements\n")
     claude = tmp_path / "claude"
-    claude.write_text(GRADER)
-    claude.chmod(0o755)
+    write_stub(claude, GRADER)
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
@@ -69,8 +69,7 @@ def test_a_unit_with_no_requirements_list_against_an_issue_with_no_requirements_
     git(repo, "commit", "-q", "-m", "feat: unit")
     (repo / "issue.md").write_text("## Problem\n\nnothing about requirements\n")
     claude = tmp_path / "claude"
-    claude.write_text(GRADER)
-    claude.chmod(0o755)
+    write_stub(claude, GRADER)
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
@@ -97,8 +96,7 @@ def test_an_issue_rewording_one_row_of_a_unit_below_the_root_with_its_path_secti
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", "feat: unit")
     claude = tmp_path / "claude"
-    claude.write_text(GRADER)
-    claude.chmod(0o755)
+    write_stub(claude, GRADER)
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
@@ -125,8 +123,7 @@ def test_a_new_unit_from_a_path_new_heading_gets_a_requirements_md_section_heade
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", "feat: base")
     claude = tmp_path / "claude"
-    claude.write_text(GRADER)
-    claude.chmod(0o755)
+    write_stub(claude, GRADER)
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
@@ -151,8 +148,7 @@ def test_a_new_unit_from_a_path_new_heading_is_graded_and_signed_exiting_0_or_3_
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", "feat: base")
     claude = tmp_path / "claude"
-    claude.write_text(GRADER)
-    claude.chmod(0o755)
+    write_stub(claude, GRADER)
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
@@ -182,8 +178,7 @@ def test_a_unit_with_no_table_beside_a_requirements_md_holding_only_another_unit
     git(repo, "commit", "-q", "-m", "feat: unit")
     launched = tmp_path / "launched"
     claude = tmp_path / "claude"
-    claude.write_text(GRADER + "echo run >> '%s'\n" % launched)
-    claude.chmod(0o755)
+    write_stub(claude, GRADER + "echo run >> '%s'\n" % launched)
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
@@ -208,8 +203,7 @@ def test_a_path_new_heading_for_a_unit_in_a_directory_that_does_not_exist_yet_is
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", "feat: base")
     claude = tmp_path / "claude"
-    claude.write_text(GRADER)
-    claude.chmod(0o755)
+    write_stub(claude, GRADER)
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
@@ -237,9 +231,8 @@ def test_an_issue_rewording_and_adding_rows_edits_only_the_path_section_leaving_
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", "feat: unit")
     claude = tmp_path / "claude"
-    claude.write_text(GRADER.replace("A2: PASS - ok\\n", "A2: PASS - ok\\nA3: PASS - ok\\n")
+    write_stub(claude, GRADER.replace("A2: PASS - ok\\n", "A2: PASS - ok\\nA3: PASS - ok\\n")
                         .replace('"is_error":false,', '"is_error":false,"duration_ms":1,"duration_api_ms":1,"num_turns":1,"total_cost_usd":0,"usage":{"input_tokens":1,"output_tokens":1,"cache_read_input_tokens":0,"cache_creation_input_tokens":0},'))
-    claude.chmod(0o755)
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}

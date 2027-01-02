@@ -11,8 +11,7 @@ from repo_builder import new_repo
 from stub_script import write_stub
 from supervise_process_support import work_tree_hashes_to_tree  # noqa: F401
 
-MUTATING_VERDICT_STUB = """#!/bin/sh
-if [ ! -e %(hung)s ]; then
+MUTATING_VERDICT_STUB = """if [ ! -e %(hung)s ]; then
   cp app.py app.py.orig
   echo 'VALUE = 2' >app.py
   git -c user.name=t -c user.email=t@t commit -qm mutant app.py
@@ -40,8 +39,7 @@ def test_the_retry_of_a_killed_stuck_verdict_starts_from_the_first_attempts_tree
     subprocess.run(git + ["commit", "-q", "-m", "base"], cwd=work, check=True)
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=work, check=True, capture_output=True, text=True).stdout
     stub = tmp_path / "verdict"
-    stub.write_text(MUTATING_VERDICT_STUB % {"hung": hung, "seen": seen})
-    stub.chmod(0o755)
+    write_stub(stub, MUTATING_VERDICT_STUB % {"hung": hung, "seen": seen})
     clock = tmp_path / "awake-clock"
     write_stub(clock, f"test -e {hung} && echo 1000 || echo 0\n")
 
@@ -58,8 +56,7 @@ def test_the_retry_of_a_killed_stuck_verdict_starts_from_the_first_attempts_tree
         0, True, "VALUE = 1\n", "app.py\n", head), ran.stderr
 
 
-UNREADABLE_LEAVING_VERDICT_STUB = """#!/bin/sh
-if [ ! -e %(hung)s ]; then
+UNREADABLE_LEAVING_VERDICT_STUB = """if [ ! -e %(hung)s ]; then
   cp app.py app.py.orig
   chmod 000 app.py.orig
   echo 'VALUE = 2' >app.py
@@ -86,8 +83,7 @@ def test_the_retry_of_a_killed_stuck_verdict_that_left_an_unreadable_file_starts
     subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "base"],
                    cwd=work, check=True)
     stub = tmp_path / "verdict"
-    stub.write_text(UNREADABLE_LEAVING_VERDICT_STUB % {"hung": hung, "seen": seen})
-    stub.chmod(0o755)
+    write_stub(stub, UNREADABLE_LEAVING_VERDICT_STUB % {"hung": hung, "seen": seen})
     clock = tmp_path / "awake-clock"
     write_stub(clock, f"test -e {hung} && echo 1000 || echo 0\n")
 
@@ -104,8 +100,7 @@ def test_the_retry_of_a_killed_stuck_verdict_that_left_an_unreadable_file_starts
         0, True, "VALUE = 1\n", "app.py\n"), ran.stderr
 
 
-HEAD_LOCKING_VERDICT_STUB = """#!/bin/sh
-if [ ! -e %(hung)s ]; then
+HEAD_LOCKING_VERDICT_STUB = """if [ ! -e %(hung)s ]; then
   echo 'VALUE = 2' >app.py
   git -c user.name=t -c user.email=t@t commit -qm mutant app.py
   touch .git/refs/heads/main.lock
@@ -128,8 +123,7 @@ def test_a_killed_stuck_verdict_whose_moved_head_cannot_be_put_back_is_not_retri
     subprocess.run(git + ["add", "."], cwd=work, check=True)
     subprocess.run(git + ["commit", "-q", "-m", "base"], cwd=work, check=True)
     stub = tmp_path / "verdict"
-    stub.write_text(HEAD_LOCKING_VERDICT_STUB % {"hung": hung, "again": again})
-    stub.chmod(0o755)
+    write_stub(stub, HEAD_LOCKING_VERDICT_STUB % {"hung": hung, "again": again})
     clock = tmp_path / "awake-clock"
     write_stub(clock, f"test -e {hung} && echo 1000 || echo 0\n")
 
@@ -185,8 +179,7 @@ def test_the_last_killed_stuck_attempt_of_a_verdict_leaves_the_first_attempts_tr
     subprocess.run(git + ["commit", "-q", "-m", "base"], cwd=work, check=True)
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=work, check=True, capture_output=True, text=True).stdout
     stub = tmp_path / "verdict"
-    stub.write_text(MUTATING_VERDICT_STUB % {"hung": hung, "seen": tmp_path})
-    stub.chmod(0o755)
+    write_stub(stub, MUTATING_VERDICT_STUB % {"hung": hung, "seen": tmp_path})
     clock = tmp_path / "awake-clock"
     write_stub(clock, f"test -e {hung} && echo 1000 || echo 0\n")
 
