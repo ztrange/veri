@@ -1,0 +1,23 @@
+"""setting.sh's entry point: the one reader of a project's veri.toml."""
+if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import os
+import sys
+import tomllib
+
+import entry
+
+USAGE = "usage: setting.sh <table>.<key> [repo-root]"
+
+
+def main(argv):
+    if not argv:
+        return entry.refuse(usage=USAGE)
+    table, key = argv[0].split(".")
+    root = argv[1] if len(argv) > 1 else "."
+    with open(os.path.join(root, "veri.toml"), "rb") as source:
+        print(tomllib.load(source)[table][key])
+    return 0
+
+
+if __name__ == "__main__":
+    entry.run(main, sys.argv[1:])

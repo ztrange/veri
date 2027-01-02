@@ -1000,6 +1000,9 @@ What each `make` target does.
   the default branch, a commit of an unknown type or none, a failed push, its local tag then deleted), **3** no issue of
   the slice owes a tag, or every owed tag is already there.
   Exit codes: 0 tags cut; 2 no answer or bad arguments; 3 no tag owed
+- `$S/setting.sh <table>.<key> [repo-root]` — print the string `veri.toml` at `<repo-root>` (default: the current directory)
+  gives `<key>` of `[<table>]`, as TOML reads it. **Exit 0** printed, **2** no argument.
+  Exit codes: 0 value printed; 2 no argument or no answer
 - `$S/detect-test-command.sh [--tier fast|all|"one test file"|"quiet test files"|lint|"branch checks"] [--issue <body-file>] [--at <commit>] [repo-root]` — print the one command that
   runs the **target repo's** suite of that tier on stdout; **exit 3** — the repo-wide *nothing to do*
   code — when no marker it trusts matched, which is your cue to ask the user. First match

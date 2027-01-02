@@ -88,7 +88,11 @@ What every module stands on: the one `__main__` path and exit contract, script p
 - `refactor-touched.sh`: the files a refactor leaf touched.
 - `report.sh`: read `KEY: value` lines off a leaf report.
 - `requirements.sh`: the prose units and requirement rows of a file.
+- `setting.sh`: the string a repository's `veri.toml` gives one setting.
 - `stack-branch.sh`: the stack branch a repository's `CLAUDE.md` names (`veri: stack branch: <name>`), refused when it cannot be one.
+
+## setting
+- `main(argv)`: `setting.sh <table>.<key> [repo-root]`; the one reader of `veri.toml`.
 
 ## awake_clock
 - `awake_seconds()`: the awake clock's reading in whole seconds (`VERI_AWAKE_CLOCK`, else `CLOCK_UPTIME_RAW`, else `CLOCK_MONOTONIC`); `supervise` reckons `VERI_LEAF_DEADLINE` on it and `break_check` counts it down.
