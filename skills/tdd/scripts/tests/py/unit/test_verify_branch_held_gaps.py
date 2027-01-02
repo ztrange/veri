@@ -4,6 +4,7 @@ import json
 import re
 
 import pytest
+from veri import github_issues
 from verify_branch_support import BASE
 
 
@@ -40,7 +41,7 @@ def test_6569_a_gap_whose_file_and_symbol_another_open_legacy_issue_names_is_lef
 
     bodies = []
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", listing)
+    monkeypatch.setattr(github_issues, "gh_issue_list", listing)
     monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create", lambda title, body, *given: bodies.append(body) or "/issues/99")
@@ -81,7 +82,7 @@ def test_6569_a_gap_named_by_an_open_legacy_issue_past_the_default_page_of_the_l
 
     bodies = []
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", listing)
+    monkeypatch.setattr(github_issues, "gh_issue_list", listing)
     monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create", lambda title, body, *given: bodies.append(body) or "/issues/99")
@@ -117,7 +118,7 @@ def test_6569_a_gap_whose_file_or_symbol_another_open_legacy_issue_holds_followe
                                   "The spring code is in lib/springs.py- the function to replace is recoil.\n"}])
     bodies = []
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: others)
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: others)
     monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create", lambda title, body, *given: bodies.append(body) or "/issues/99")
@@ -151,7 +152,7 @@ def test_6569_a_dot_in_a_gaps_file_matches_only_a_dot_in_another_open_legacy_iss
                           "body": "Replace `mesh` in `lib/gears_py` by a component built with TDD.\n"}])
     bodies = []
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: others)
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: others)
     monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create", lambda title, body, *given: bodies.append(body) or "/issues/99")
@@ -182,7 +183,7 @@ def test_6569_a_moved_gap_line_without_its_three_parts_is_listed_whole_in_the_fi
                           "body": "Replace `mesh` in `lib/gears.py` by a component built with TDD.\n"}])
     bodies = []
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: others)
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: others)
     monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create", lambda title, body, *given: bodies.append(body) or "/issues/99")
@@ -217,7 +218,7 @@ def test_6569_when_other_open_legacy_issues_name_every_gap_no_issue_is_filed_and
                           "body": "Replace `recoil` in `lib/springs.py` by a component built with TDD.\n"}])
     filed = []
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: others)
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: others)
     monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create", lambda title, body, *given: filed.append(title) or "/issues/99")
@@ -252,7 +253,7 @@ def test_6569_an_open_legacy_issue_with_a_null_body_names_no_gap_and_the_pass_fi
                           "body": None}])
     bodies = []
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: others)
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: others)
     monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create", lambda title, body, *given: bodies.append(body) or "/issues/99")
@@ -285,7 +286,7 @@ def test_6593_a_gap_named_by_no_open_legacy_issue_but_the_runs_own_is_listed_in_
                           "body": "Replace mesh in lib/gears.py by a component built with TDD.\n"}])
     bodies = []
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: others)
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: others)
     monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create", lambda title, body, *given: bodies.append(body) or "/issues/99")
@@ -323,7 +324,7 @@ def test_6593_a_gap_with_an_empty_file_or_symbol_is_not_held_by_a_legacy_issue_n
                           "body": other_body}])
     bodies = []
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: others)
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: others)
     monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create", lambda title, body, *given: bodies.append(body) or "/issues/99")

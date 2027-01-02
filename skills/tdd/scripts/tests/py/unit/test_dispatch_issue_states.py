@@ -3,6 +3,7 @@ import importlib
 import json
 
 import pytest
+from veri import github_issues
 
 
 @pytest.fixture(autouse=True)
@@ -25,7 +26,7 @@ def test_issue_states_answers_open_and_closed_for_every_named_issue_from_one_git
         return json.dumps([{"number": 2517, "state": "CLOSED"}, {"number": 2483, "state": "CLOSED"},
                            {"number": 3551, "state": "OPEN"}])
 
-    monkeypatch.setattr(dispatch.github, "gh_issue_list", gh_issue_list)
+    monkeypatch.setattr(github_issues, "gh_issue_list", gh_issue_list)
 
     states = dispatch.issue_states(["2517", "2483", "3551"])
 
@@ -41,7 +42,7 @@ def test_issue_states_reads_closed_issues_beyond_the_default_page_and_omits_an_u
         listed = [item for item in everything if option.get("--state", "open") == "all" or item["state"] == "OPEN"]
         return json.dumps(listed[:int(option.get("--limit", "30"))])
 
-    monkeypatch.setattr(dispatch.github, "gh_issue_list", gh_issue_list)
+    monkeypatch.setattr(github_issues, "gh_issue_list", gh_issue_list)
 
     states = dispatch.issue_states(["500", "501", "99999"])
 

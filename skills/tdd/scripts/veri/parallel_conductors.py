@@ -15,7 +15,8 @@ import run_dir
 import tunables
 from context_budget import START, watch
 from event import toplevel
-from github import NoAnswer, PullQuery, closed_issues, open_pulls_text, pulls_in
+from github import NoAnswer, PullQuery, closed_issues, pulls_in
+from github_pulls import open_pulls_text
 from run_end import run_end
 from solvable_issues import solvable_in_scope
 

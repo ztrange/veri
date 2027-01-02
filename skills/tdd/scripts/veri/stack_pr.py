@@ -5,6 +5,7 @@ import sys
 
 import entry
 import github
+import github_stack
 import stack_branch
 
 USAGE = "usage: stack-pr.sh"
@@ -18,7 +19,7 @@ def tracking(stack, default):
     """The url of the one open pull request from <stack> to <default>, opened (ready) when none is. NoAnswer when
     GitHub gives none; two or more open is NoAnswer naming them all, since none of them is the one; an open one that
     is a draft, on which CI runs nothing, is NoAnswer naming it and saying it must be marked ready."""
-    pulls = github.stack_pulls(stack, default)
+    pulls = github_stack.stack_pulls(stack, default)
     if len(pulls) > 1:
         raise github.NoAnswer("", "%d open pull requests track %s, so none is the one: %s" % (
             len(pulls), stack, " and ".join(str(p.html_url) for p in pulls)))
@@ -28,7 +29,7 @@ def tracking(stack, default):
                                   " draft: it must be marked ready (this script never changes it)" % (
                                       pulls[0].html_url, "" if pulls[0].draft else " (or does not say)"))
         return pulls[0].html_url
-    return github.pr_open(stack, default, TITLE % (stack, default), BODY % (stack, default))
+    return github_stack.pr_open(stack, default, TITLE % (stack, default), BODY % (stack, default))
 
 
 def main(argv):

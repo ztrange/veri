@@ -103,7 +103,7 @@ def test_6345_a_comment_behind_a_queued_issue_refused_by_a_secondary_rate_limit_
         monkeypatch, run_cli, fake_processes, tmp_path, found, write):
     comment = importlib.import_module("veri.comment")
     monkeypatch.setattr(importlib.import_module("veri.github_queue"), "incident", lambda: False)
-    monkeypatch.setattr(importlib.import_module("github"), "gh_issue_list", lambda *args: json.dumps(found))
+    monkeypatch.setattr(importlib.import_module("github_issues"), "gh_issue_list", lambda *args: json.dumps(found))
     monkeypatch.setenv("VERI_GH_REFUSAL_RETRIES", "0")
     said = "gh: You have exceeded a secondary rate limit (HTTP 403)\n"
 

@@ -13,6 +13,7 @@ import time
 import decision_log
 import event_log
 import github
+import github_issues
 import run_dir
 import run_end
 import stack_branch
@@ -79,7 +80,7 @@ def scope_totals(name, solvable, runs, as_json=False, bare=0):
 def issue_states():
     """{issue number: "open" | "closed"} from one gh call, empty when gh gave no answer."""
     try:
-        answer = github.gh_issue_list("--state", "all", "--limit", "1000", "--json", "number,state")
+        answer = github_issues.gh_issue_list("--state", "all", "--limit", "1000", "--json", "number,state")
         return {str(i["number"]): i["state"].lower() for i in json.loads(answer)}
     except (github.NoAnswer, ValueError, TypeError):
         return {}

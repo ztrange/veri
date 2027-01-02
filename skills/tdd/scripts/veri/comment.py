@@ -9,6 +9,7 @@ import detect_test_command
 import event as event
 import event_log
 import github
+import github_pulls
 import github_queue
 import metrics as metrics_module
 import paths
@@ -215,7 +216,7 @@ def current_branch():
 
 def run_pr_number():
     branch = current_branch()
-    prs = json.loads(github.gh_api(github.head_pulls_path(branch)).stdout)
+    prs = json.loads(github.gh_api(github_pulls.head_pulls_path(branch)).stdout)
     if not prs:
         print(f"comment.sh: no PR has {branch} as its head", file=sys.stderr)
         return None

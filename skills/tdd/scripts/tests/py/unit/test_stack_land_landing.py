@@ -5,6 +5,7 @@ import subprocess
 
 import pytest
 from stack_land_support import World
+from veri import github_pulls
 
 
 @pytest.fixture
@@ -49,7 +50,7 @@ def test_5211_a_landing_records_one_merged_per_run_pull_request_through_record_m
                   merged=[(101, "Closes #11\n"), (102, "Closes #12\n")])
     github = importlib.import_module("veri.github")
     listing = github.gh_api
-    monkeypatch.setattr(github, "merged_pulls", lambda base, repo=None: github.pulls_in(json.dumps(
+    monkeypatch.setattr(github_pulls, "merged_pulls", lambda base, repo=None: github.pulls_in(json.dumps(
         [{"number": n, "body": body + "\n", "state": "MERGED", "baseRefName": base,
           "isCrossRepository": False, "url": u, "html_url": u} for n, (body, u) in pulls.items()])))
 
@@ -278,13 +279,13 @@ def test_5211_a_landing_whose_merge_does_not_read_merged_by_the_end_of_the_settl
 
 
 def _landing(monkeypatch, merged_pulls, subjects="feat: one (#11)\n", merged=((101, "Closes #11\n"),)):
-    """A World whose slice pull request 90 lands at the cut; github.merged_pulls answers <merged_pulls>(read), <read>
+    """A World whose slice pull request 90 lands at the cut; github_pulls.merged_pulls answers <merged_pulls>(read), <read>
     True once the landed merge has been read, so a fake can fail only the listing made after the merge."""
     cut, url = "3f2a9c1d0b7e4a5f6c8d9e0f1a2b3c4d5e6f7a8b", "https://github.com/owner/repo/pull/90"
     world = World(monkeypatch, "stack", {"stack-red.sh": (3, ""), "stack-green.sh": (0, cut + "\n")}, ahead=7,
                   opens=url, subjects=subjects, merged=list(merged))
     github = importlib.import_module("veri.github")
-    listing, before, read = github.gh_api, github.merged_pulls, []
+    listing, before, read = github.gh_api, github_pulls.merged_pulls, []
 
     def gh_api(path, stderr=None):
         if path != "repos/owner/repo/pulls/90":
@@ -294,7 +295,7 @@ def _landing(monkeypatch, merged_pulls, subjects="feat: one (#11)\n", merged=((1
         return subprocess.CompletedProcess(["gh", "api", path], 0, json.dumps(said), "")
 
     monkeypatch.setattr(github, "gh_api", gh_api)
-    monkeypatch.setattr(github, "merged_pulls", lambda base, repo=None: (
+    monkeypatch.setattr(github_pulls, "merged_pulls", lambda base, repo=None: (
         merged_pulls(github) if read else before(base, repo)))
     seen = []
     monkeypatch.setattr(importlib.import_module("veri.event"), "record_merged",

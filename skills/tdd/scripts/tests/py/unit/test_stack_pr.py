@@ -3,6 +3,7 @@ GitHub reads and writes are injected in-process, so no case starts a process."""
 import importlib
 
 import pytest
+from veri import github_stack
 
 
 @pytest.fixture
@@ -20,7 +21,7 @@ class World:
     def __init__(self, monkeypatch, stack_pr, span=("stack", "trunk", [("a" * 40, "feat: x (#1)")]), pulls=(),
                  opened=URL % 9):
         self.opened, self.listed = [], []
-        github, stack_branch = stack_pr.github, stack_pr.stack_branch
+        stack_branch = stack_pr.stack_branch
 
         def ahead(root):
             if isinstance(span, BaseException):
@@ -40,8 +41,8 @@ class World:
             return opened
 
         monkeypatch.setattr(stack_branch, "ahead", ahead)
-        monkeypatch.setattr(github, "stack_pulls", stack_pulls)
-        monkeypatch.setattr(github, "pr_open", pr_open)
+        monkeypatch.setattr(github_stack, "stack_pulls", stack_pulls)
+        monkeypatch.setattr(github_stack, "pr_open", pr_open)
 
 
 def open_pull(stack_pr, number, draft=False):

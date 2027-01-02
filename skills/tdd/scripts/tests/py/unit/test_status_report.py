@@ -152,10 +152,10 @@ def test_2750_report_with_gh_refusing_exits_0_and_prints_the_same_report_as_with
 
     def refusing(*args, **kwargs):
         raise status.github.NoAnswer("gh refused")
-    monkeypatch.setattr(status.github, "gh_issue_list", lambda *a, **k: "[]")
+    monkeypatch.setattr(status.github_issues, "gh_issue_list", lambda *a, **k: "[]")
     available = run_cli(status, ["--report"])
     (tmp_path / ".tdd" / "status-last").unlink()
-    monkeypatch.setattr(status.github, "gh_issue_list", refusing)
+    monkeypatch.setattr(status.github_issues, "gh_issue_list", refusing)
     refused = run_cli(status, ["--report"])
 
     assert (refused[0], refused[1]) == (0, available[1])

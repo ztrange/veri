@@ -2,6 +2,8 @@
 import importlib
 import json
 
+from veri import github_issues
+
 from gh_login import answer_user
 
 
@@ -16,7 +18,7 @@ def _owed(monkeypatch, fake_processes, tmp_path, comments, push=(0, "", ""), sta
         seen["listed"].append(args)
         return json.dumps([{"number": 77, "state": state}])
 
-    monkeypatch.setattr(github, "gh_issue_list", listed)
+    monkeypatch.setattr(github_issues, "gh_issue_list", listed)
     answer_user(monkeypatch)
     monkeypatch.setattr(github, "issue_comments", lambda number: [
         body if isinstance(body, dict) else {"body": body, "user": {"login": "owner"}, "author_association": "OWNER"}

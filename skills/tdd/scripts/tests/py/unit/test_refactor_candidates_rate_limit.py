@@ -5,6 +5,7 @@ import sys
 
 import pytest
 from refactor_candidates_support import OWED
+from veri import github_issues
 
 
 @pytest.fixture
@@ -24,7 +25,7 @@ def test_6345_a_create_or_edit_refused_for_another_reason_than_a_secondary_rate_
     import json
     monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
     monkeypatch.setenv("VERI_GH_REFUSAL_RETRIES", "0")
-    monkeypatch.setattr(github, "gh_issue_list", lambda *args: json.dumps(found))
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *args: json.dumps(found))
     said = "gh: %s\n" % refusal
 
     def refused(line, **kwargs):
@@ -57,7 +58,7 @@ def test_6345_a_create_or_edit_refused_by_a_secondary_rate_limit_queues_the_issu
     import json
     monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
     monkeypatch.setattr(importlib.import_module("veri.github_queue"), "incident", lambda: False)
-    monkeypatch.setattr(github, "gh_issue_list", lambda *args: json.dumps(found))
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *args: json.dumps(found))
     said = "gh: You have exceeded a secondary rate limit and have been temporarily blocked (HTTP 403)\n"
 
     def refused(line, **kwargs):
@@ -93,7 +94,7 @@ def test_6345_an_issue_whose_label_add_a_secondary_rate_limit_refused_carries_bo
     monkeypatch.setattr(importlib.import_module("veri.github_queue"), "incident", lambda: False)
     said = "gh: You have exceeded a secondary rate limit and have been temporarily blocked (HTTP 403)\n"
     issues, blocked = [], [True]
-    monkeypatch.setattr(github, "gh_issue_list", lambda *args: json.dumps(
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *args: json.dumps(
         [{key: issue[key] for key in ("number", "title", "url", "body")} for issue in issues]))
 
     def gh(line, **kwargs):
@@ -132,7 +133,7 @@ def test_6345_a_second_refusal_on_a_resume_leaves_one_queued_entry_of_the_title_
     monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
     github_queue = importlib.import_module("veri.github_queue")
     monkeypatch.setattr(github_queue, "incident", lambda: False)
-    monkeypatch.setattr(github, "gh_issue_list", lambda *args: "[]")
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *args: "[]")
     said = "gh: You have exceeded a secondary rate limit and have been temporarily blocked (HTTP 403)\n"
 
     def refused(line, **kwargs):
@@ -194,7 +195,7 @@ def test_6594_a_later_runs_direct_write_of_the_candidates_issue_drops_the_rate_l
             issues[0]["body"] = handle.read()
 
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: json.dumps(issues))
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: json.dumps(issues))
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
     monkeypatch.setattr(github, "gh_issue_create", create)
     monkeypatch.setattr(github, "gh_issue_edit", edit)
@@ -226,7 +227,7 @@ def test_6594_a_direct_write_refused_for_another_reason_than_a_secondary_rate_li
         raise github.NoAnswer("", "gh: Validation Failed (HTTP 422)")
 
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: json.dumps(found))
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: json.dumps(found))
     monkeypatch.setattr(github, "gh_issue_create", refused)
     monkeypatch.setattr(github, "gh_issue_edit", refused)
     github_queue.queue_issue(str(tmp_path), title, "## queued\n", ["refactor", "refactor-owed"])
@@ -257,7 +258,7 @@ def test_6594_a_direct_create_github_accepts_drops_the_queued_entry_even_when_a_
         raise github.NoAnswer("", "gh: Validation Failed (HTTP 422)")
 
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: "[]")
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: "[]")
     monkeypatch.setattr(github, "gh_issue_create", create)
     monkeypatch.setattr(github, "gh_issue_add_label", refused)
     github_queue.queue_issue(str(tmp_path), title, "## queued\n", ["refactor", "refactor-owed"])

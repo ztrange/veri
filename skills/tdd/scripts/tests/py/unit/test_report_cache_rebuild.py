@@ -305,7 +305,7 @@ def test_refresh_with_a_cache_whose_cache_format_is_not_2_rebuilds_in_full_and_r
                 pool = [i for i in pool if i["updatedAt"] >= term[len("updated:>="):]]
         return json.dumps(pool)
 
-    monkeypatch.setattr(report_cache.github, "gh_issue_list", fake_gh_issue_list)
+    monkeypatch.setattr(report_cache.github_issues, "gh_issue_list", fake_gh_issue_list)
 
     code, out, err = run_cli(report_cache, ["refresh"], cwd=tmp_path)
 
@@ -330,7 +330,7 @@ def test_refresh_writes_cache_format_2_so_the_next_refresh_updates_incrementally
         reads.append((args[args.index("--search") + 1] if "--search" in args else "").split())
         return json.dumps(live)
 
-    monkeypatch.setattr(report_cache.github, "gh_issue_list", fake_gh_issue_list)
+    monkeypatch.setattr(report_cache.github_issues, "gh_issue_list", fake_gh_issue_list)
 
     first = run_cli(report_cache, ["refresh"], cwd=tmp_path)
     after_first = len(reads)
@@ -367,7 +367,7 @@ def test_refresh_with_a_cache_whose_issues_lack_links_names_it_on_stderr_rebuild
                 pool = [i for i in pool if i["updatedAt"] >= term[len("updated:>="):]]
         return json.dumps(pool)
 
-    monkeypatch.setattr(report_cache.github, "gh_issue_list", fake_gh_issue_list)
+    monkeypatch.setattr(report_cache.github_issues, "gh_issue_list", fake_gh_issue_list)
 
     code, out, err = run_cli(report_cache, ["refresh"], cwd=tmp_path)
 

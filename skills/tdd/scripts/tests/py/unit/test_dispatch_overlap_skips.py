@@ -14,6 +14,7 @@ from dispatch_support import (
     no_unfaked_process_listing,  # noqa: F401
     target_repo_o_r,  # noqa: F401
 )
+from veri import github_issues, github_pulls
 
 from dispatch_world import FakeWorld
 
@@ -88,7 +89,7 @@ def test_main_while_every_solvable_issue_overlaps_reads_each_issue_body_once_eac
                 "80": "Runs other work.\n"}[issue]
 
     _serve_pulls(monkeypatch, dispatch, open_prs)
-    monkeypatch.setattr(dispatch.github, "gh_pr_diff_names", diff)
+    monkeypatch.setattr(github_pulls, "gh_pr_diff_names", diff)
     monkeypatch.setattr(dispatch.github, "gh_issue_view", view)
 
     with pytest.raises(_StopWaiting):
@@ -121,7 +122,7 @@ def test_main_launches_an_issue_naming_a_path_only_a_parked_run_draft_pr_changes
         {"number": 91, "url": other, "isCrossRepository": False, "isDraft": True, "headRefName": "tdd/81-live", "headRefOid": "b2",
          "labels": []}])
     diffs = {90: ["skills/tdd/SCRIPTS.md"], 91: ["skills/tdd/scripts/veri/status.py"]}
-    monkeypatch.setattr(dispatch.github, "gh_pr_diff_names", lambda number: diffs[number])
+    monkeypatch.setattr(github_pulls, "gh_pr_diff_names", lambda number: diffs[number])
     monkeypatch.setattr(dispatch.github, "gh_issue_view", lambda issue, field: "Live work.\n")
 
     with pytest.raises(_StopWaiting):
@@ -138,8 +139,8 @@ def test_main_launches_an_issue_naming_a_path_only_an_unlabelled_run_draft_pr_ch
     _serve_pulls(monkeypatch, dispatch, lambda fields, **extra: [
         {"number": 90, "url": "https://github.com/o/r/pull/90", "isCrossRepository": False, "isDraft": True,
          "headRefName": "tdd/80-parked", "headRefOid": "a1", "labels": []}])
-    monkeypatch.setattr(dispatch.github, "gh_pr_diff_names", lambda number: ["skills/tdd/SCRIPTS.md"])
-    monkeypatch.setattr(dispatch.github, "gh_issue_list",
+    monkeypatch.setattr(github_pulls, "gh_pr_diff_names", lambda number: ["skills/tdd/SCRIPTS.md"])
+    monkeypatch.setattr(github_issues, "gh_issue_list",
                         lambda *args, **kwargs: json.dumps([{"number": 80}] if "parked" in args else []))
 
     with pytest.raises(_StopWaiting):
@@ -157,9 +158,9 @@ def test_main_still_skips_an_issue_naming_a_path_an_unlabelled_run_draft_pr_chan
     _serve_pulls(monkeypatch, dispatch, lambda fields, **extra: [
         {"number": 90, "url": url, "isCrossRepository": False, "isDraft": True,
          "headRefName": "tdd/80-live", "headRefOid": "a1", "labels": []}])
-    monkeypatch.setattr(dispatch.github, "gh_pr_diff_names", lambda number: ["skills/tdd/scripts/veri/dispatch_reads.py"])
+    monkeypatch.setattr(github_pulls, "gh_pr_diff_names", lambda number: ["skills/tdd/scripts/veri/dispatch_reads.py"])
     monkeypatch.setattr(dispatch.github, "gh_issue_view", lambda issue, field: "Live work.\n")
-    monkeypatch.setattr(dispatch.github, "gh_issue_list",
+    monkeypatch.setattr(github_issues, "gh_issue_list",
                         lambda *args, **kwargs: json.dumps([{"number": 81}] if "parked" in args else []))
 
     code = dispatch.main(["--target", "1"])

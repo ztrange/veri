@@ -7,7 +7,7 @@ import sys
 
 import fused
 import fused_step
-import github
+import github_pulls
 import pr_finish
 import run_dir
 import run_start
@@ -207,8 +207,8 @@ def unserved(n, wt, text):
 def pr_url(wt):
     """The open PR the branch already has, read off the branch, never remembered."""
     branch = pr_finish.answered(SUBSTEP_4, "git", "branch", "--show-current", cwd=wt).strip()
-    url = pr_finish.gh_answered(SUBSTEP_4, "api", github.head_pulls_path(branch), "-q", github.FIRST_PULL_URL,
-                                wt=wt).strip()
+    url = pr_finish.gh_answered(SUBSTEP_4, "api", github_pulls.head_pulls_path(branch), "-q",
+                                github_pulls.FIRST_PULL_URL, wt=wt).strip()
     if not url:
         raise fused.Stop(SUBSTEP_4, "no open PR for " + branch, 1)
     return url

@@ -8,6 +8,7 @@ import sys
 import entry
 import git
 import github
+import github_pulls
 import stack_branch
 import stack_culprit
 import stack_fix
@@ -186,7 +187,7 @@ def _lift_claims(stack, n, sha):
     whose body could not be edited, or saying the merged pull requests could not be read; the revert stays pushed."""
     closes = re.compile(r"\bCloses #%s(?![0-9])" % n)
     try:
-        pulls = [pr for pr in github.merged_pulls(stack)
+        pulls = [pr for pr in github_pulls.merged_pulls(stack)
                  if not pr.cross_repository and n in github.closed_issues(pr.body)]
     except (github.NoAnswer, ValueError) as no:
         _say("the pull requests merged into %s could not be read (%s); the revert %s stays pushed, but issue %s may"
@@ -195,7 +196,7 @@ def _lift_claims(stack, n, sha):
     failed = []
     for pr in pulls:
         try:
-            github.pr_body_edit(pr.number, closes.sub("Reverted from %s by %s" % (stack, sha), pr.body))
+            github_pulls.pr_body_edit(pr.number, closes.sub("Reverted from %s by %s" % (stack, sha), pr.body))
         except github.NoAnswer as no:
             failed.append(pr.number)
             _say("the body of pull request %s could not be edited (%s); the revert %s stays pushed" % (

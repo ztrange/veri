@@ -5,6 +5,7 @@ import subprocess
 
 import pytest
 from stack_land_support import World
+from veri import github_pulls, github_stack
 
 
 @pytest.fixture
@@ -96,8 +97,8 @@ def test_a_failed_push_of_the_slice_branch_exits_2_naming_the_branch_nothing_ope
         return faked(*args, **kwargs)
 
     monkeypatch.setattr(git, "network", network)
-    for name in ("run_gh", "pr_open", "gh_pr_create"):
-        monkeypatch.setattr(github, name, lambda *args, _name=name, **kwargs: writes.append((_name,) + args))
+    for module, name in ((github, "run_gh"), (github_stack, "pr_open"), (github_pulls, "gh_pr_create")):
+        monkeypatch.setattr(module, name, lambda *args, _name=name, **kwargs: writes.append((_name,) + args))
 
     code, out, err = run_cli(stack_land, ["--now"])
 
@@ -119,13 +120,13 @@ def test_the_slice_pull_request_is_opened_with_the_title_land_stack_at_the_first
         monkeypatch, run_cli, stack_land):
     cut = "3f2a9c1d0b7e4a5f6c8d9e0f1a2b3c4d5e6f7a8b"
     World(monkeypatch, "stack", {"stack-red.sh": (3, ""), "stack-green.sh": (0, cut + "\n")}, ahead=7)
-    github, titles = importlib.import_module("veri.github"), []
+    titles = []
 
     def pr_open(head, base, title, body):
         titles.append(title)
         return "https://github.com/owner/repo/pull/90"
 
-    monkeypatch.setattr(github, "pr_open", pr_open)
+    monkeypatch.setattr(github_stack, "pr_open", pr_open)
 
     code, out, err = run_cli(stack_land, ["--now"])
 
@@ -156,7 +157,7 @@ def test_an_open_pull_request_of_the_slice_branchs_head_reading_cross_repository
     github = importlib.import_module("veri.github")
     forks = github.pulls_in(json.dumps([{"number": 88, "html_url": "https://github.com/owner/repo/pull/88", "state": "OPEN",
                                          "isCrossRepository": True}]))
-    monkeypatch.setattr(github, "stack_pulls", lambda head, base: forks)
+    monkeypatch.setattr(github_stack, "stack_pulls", lambda head, base: forks)
 
     code, out, err = run_cli(stack_land, ["--now"])
 

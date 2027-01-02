@@ -4,6 +4,8 @@ import json
 import re
 import subprocess
 
+from veri import github_pulls, github_stack
+
 
 class World:
     """What stack_branch.named answers, and every sibling script run; <answers> maps a script's name to its (exit code,
@@ -11,8 +13,8 @@ class World:
     <ahead> to `rev-list --count`; GitHub (github.gh_api) lists <onto>, the open pull requests as REST records, and
     reads every pull request as merged and every issue as closed, save those numbered in <open_issues>. origin
 (git.network, its calls kept in <network>) fetches and pushes, and its heads are <heads>, a branch name to its commit.
-GitHub opens a pull request (github.pr_open, each kept in <opened> as (head, base), its body in <bodies>) at <opens>, its
-url; every other gh command (github.run_gh) is kept in <gh>, each answering 0. `git log` of a range from origin/<default> answers <subjects>; the pull requests merged into a base (github.merged_pulls) are <merged>,
+GitHub opens a pull request (github_stack.pr_open, each kept in <opened> as (head, base), its body in <bodies>) at <opens>, its
+url; every other gh command (github.run_gh) is kept in <gh>, each answering 0. `git log` of a range from origin/<default> answers <subjects>; the pull requests merged into a base (github_pulls.merged_pulls) are <merged>,
 (number, body) pairs from this repository. origin/<default> is an ancestor of the cut (`merge-base --is-ancestor`) when
 <ancestor>; a worktree added, its rebase, and `rev-parse HEAD` in it answer, the last <rebased>, save that the rebase onto
 origin/<default> fails with a conflict when <rebase_conflict>. `git log` of that range asking for the Veri-Suite trailer
@@ -76,11 +78,11 @@ call is also kept, in order, in <log>: ("git", *args), (script, *args) and ("gh"
             return opens
 
         monkeypatch.setattr(github, "gh_api", gh_api)
-        monkeypatch.setattr(github, "pr_open", pr_open)
+        monkeypatch.setattr(github_stack, "pr_open", pr_open)
         monkeypatch.setattr(github, "run_gh", lambda *args, stderr=None: (
             self.gh.append(("gh",) + args) or self.log.append(("gh",) + args)
             or subprocess.CompletedProcess(["gh", *args], 0, "", "")))
-        monkeypatch.setattr(github, "merged_pulls", lambda base, repo=None: github.pulls_in(json.dumps([
+        monkeypatch.setattr(github_pulls, "merged_pulls", lambda base, repo=None: github.pulls_in(json.dumps([
             {"number": number, "body": body, "state": "MERGED", "baseRefName": base, "isCrossRepository": False}
             for number, body in merged])))
 

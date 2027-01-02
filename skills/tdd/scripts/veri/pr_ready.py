@@ -4,6 +4,7 @@ import sys
 
 import event
 import github
+import github_ready
 import tunables
 
 USAGE = "usage: pr-ready.sh <pr-number> <sha>"
@@ -18,7 +19,7 @@ def main(argv):
 
 def ready(argv):
     try:
-        github.gh_pr_ready(argv[0], argv[1])
+        github_ready.gh_pr_ready(argv[0], argv[1])
     except github.NoAnswer:
         return 2
     issue = tunables.read("VERI_STATE_LABEL_ISSUE")

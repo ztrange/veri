@@ -5,6 +5,7 @@ import importlib
 import re
 
 import pytest
+from veri import github_stack
 
 
 @pytest.fixture
@@ -141,9 +142,9 @@ class World:
 
         self.processes = fake_processes.answers({"git ": git, "merge-lock.sh": script, "stack-red.sh": script,
                                                  "prose-owed.sh": script, "sh -c": run})
-        monkeypatch.setattr(revert.github, "merged_pulls", merged_pulls)
-        monkeypatch.setattr(revert.github, "pr_body_edit", pr_body_edit)
-        monkeypatch.setattr(revert.github, "stack_pulls", stack_pulls)
+        monkeypatch.setattr(revert.github_pulls, "merged_pulls", merged_pulls)
+        monkeypatch.setattr(revert.github_pulls, "pr_body_edit", pr_body_edit)
+        monkeypatch.setattr(github_stack, "stack_pulls", stack_pulls)
         monkeypatch.setattr(revert.github, "gh_comment_post", lambda number, body: self.posted.append((number, body)))
 
 
@@ -330,7 +331,8 @@ def test_it_adds_removes_or_changes_no_label_and_writes_nothing_else(
     writes = []
     for name in ("gh_api", "run_gh", "gh_issue_edit", "gh_issue_comment", "gh_issue_add_label", "gh_issue_remove_label",
                  "gh_api_add_label", "gh_label_create", "gh_label_ensure", "gh_comment_edit", "pr_open"):
-        monkeypatch.setattr(revert.github, name, lambda *args, _name=name, **kwargs: writes.append(_name))
+        home = github_stack if name == "pr_open" else revert.github
+        monkeypatch.setattr(home, name, lambda *args, _name=name, **kwargs: writes.append(_name))
 
     code, _, err = run_cli(revert, ["12"], cwd=world.top)
 

@@ -12,6 +12,7 @@ import extra_code
 import fused
 import fused_step
 import github
+import github_issues
 import github_queue
 import ledger
 import parse_verdict
@@ -126,7 +127,7 @@ def record_moved_gaps(n, wt):
 
 def holders(gaps, own_title, own_number):
     """Per gap, the number of the other open `legacy` issue that names it, or None."""
-    listed = json.loads(github.gh_issue_list("--state", "open", "--search", "label:legacy",
+    listed = json.loads(github_issues.gh_issue_list("--state", "open", "--search", "label:legacy",
                                              "--limit", "1000", "--json", "number,title,body"))
     others = [other for other in listed if other["title"] != own_title and str(other["number"]) != own_number]
 

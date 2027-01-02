@@ -2,6 +2,7 @@
 import importlib
 
 import pytest
+from veri import github_issues
 from verify_branch_support import BASE, named, open_repairs
 
 
@@ -134,7 +135,7 @@ def test_6593_a_line_with_a_multi_digit_list_number_is_read_as_the_plain_line_wi
     (wt / ".tdd" / "issue-12.md").write_text("- [x] a gear turns ⟦criterion 1⟧\n")
     monkeypatch.delenv("VERI_BRANCH_REPAIRS", raising=False)
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: "[]")
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: "[]")
     monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create", lambda *a: "/issues/99")

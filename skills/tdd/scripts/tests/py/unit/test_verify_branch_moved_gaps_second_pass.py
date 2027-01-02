@@ -4,6 +4,7 @@ import json
 import re
 
 import pytest
+from veri import github_issues
 from verify_branch_support import BASE
 
 
@@ -36,7 +37,7 @@ def test_6569_a_second_pass_on_a_new_tip_replaces_the_body_of_the_runs_open_move
             "lib/gears.py | mesh", "lib/springs.py | recoil", "lib/brakes.py | clamp")]))
 
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: own)
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: own)
     monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create", lambda title, *a: created.append(title) or "/issues/99")
@@ -85,7 +86,7 @@ def test_6569_a_second_pass_with_no_gap_left_to_list_replaces_the_body_of_the_ru
                          "an empty train raises" in body))
 
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: listed)
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: listed)
     monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create", lambda title, *a: created.append(title) or "/issues/99")
@@ -119,7 +120,7 @@ def test_6569_a_second_pass_with_no_moved_gap_line_removes_the_moved_gaps_file_a
          "labels": [{"name": "legacy"}],
          "body": "## Untested code\n\nMOVED_GAP: lib/gears.py | mesh | an empty train raises\n"}])
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: listed)
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: listed)
     monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create", lambda *a: "/issues/99")
@@ -156,7 +157,7 @@ def test_6569_called_again_on_the_same_tip_after_github_gave_no_answer_the_stage
         return "/issues/99"
 
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: "[]")
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: "[]")
     monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create", create)
@@ -193,7 +194,7 @@ def test_6569_called_on_a_new_tip_after_github_gave_no_answer_the_stage_launches
         raise github.NoAnswer("", "HTTP 502: Bad Gateway")
 
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: "[]")
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: "[]")
     monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create", unanswered)
@@ -229,7 +230,7 @@ def test_6569_called_again_on_the_same_tip_once_the_issue_is_filed_it_launches_n
         return lambda *a, **kw: writes.append(name) or answer
 
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: "[]")
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: "[]")
     monkeypatch.setattr(github, "gh_label_ensure", write("label-ensure"))
     monkeypatch.setattr(github, "gh_issue_add_label", write("add-label"))
     monkeypatch.setattr(github, "gh_issue_create", write("create", "/issues/99"))
@@ -269,7 +270,7 @@ def test_6569_on_a_second_pass_the_moved_gaps_file_names_the_runs_open_issue_bes
                        "labels": [{"name": "legacy"}],
                        "body": "## Untested code\n\nMOVED_GAP: lib/gears.py | mesh | an empty train raises\n"}])
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: own)
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: own)
     monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create", lambda *a: "/issues/99")

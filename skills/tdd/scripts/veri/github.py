@@ -1,7 +1,8 @@
-"""veri's GitHub access through gh: the one home of gh_pr_ready and every other GitHub call.
+"""veri's GitHub access through gh: every GitHub call starts here. github_issues, github_pulls, github_ready and
+github_stack build on it and it imports none of them.
 
-VERI_GH_DRIVER picks the route an operation with a GraphQL route takes (gh_pr_ready,
-gh_issue_view, gh_list, gh_json with gh args): rest, the default when unset, runs only `gh api`; graphql
+VERI_GH_DRIVER picks the route an operation with a GraphQL route takes (github_ready's gh_pr_ready, github_issues'
+gh_issue_list, gh_issue_view, gh_list, gh_json with gh args): rest, the default when unset, runs only `gh api`; graphql
 runs only the gh porcelain command, with no fallback; auto tries GraphQL, then REST. Set
 but empty, or any other value, raises NoAnswer at call time with a stderr line naming the
 variable and the value. Operations with no GraphQL route (issue edit and create,
@@ -19,28 +20,27 @@ import sys
 import time
 import urllib.parse
 
-import json_documents
-import tunables
 from bounded_child import TimedOut as TimedOut
 from bounded_child import bounded, bounded_group, wait_seconds
 from github_adapters import (
     EMPTY_PAGE,
-    ISSUES,
     LABEL_FIELD,
-    PER_PAGE,
-    TOTAL_COUNT,
     GhCalls,
     GraphQLOnlyAdapter,
     RestOnlyAdapter,
-    ends_list,
-    issue_path,
     page_paths,
     select,
     stdout_or_no_answer,
 )
+from github_adapters import ISSUES as ISSUES
+from github_adapters import PER_PAGE as PER_PAGE
+from github_adapters import TOTAL_COUNT as TOTAL_COUNT
+from github_adapters import ends_list as ends_list
+from github_adapters import issue_path as issue_path
 from github_pull import Pull as Pull
 from github_pull import PullQuery as PullQuery
-from github_pull import closed_issues, pulls_in
+from github_pull import closed_issues as closed_issues
+from github_pull import pulls_in as pulls_in
 from github_refusal import RATE_LIMIT, NoAnswer, refusal_kind
 from published_comment import PARKED_HEADING as PARKED_HEADING
 from published_comment import VERI_COMMENT_PREFIXES as VERI_COMMENT_PREFIXES
@@ -168,7 +168,7 @@ def gh_api_add_label(path, name):
     return run_gh("api", "-X", "POST", "-f", LABEL_FIELD % name, path, stderr=subprocess.PIPE)
 
 
-def _pages(path, reader=None):
+def pages(path, reader=None):
     for paged in page_paths(path):
         yield _gh_api_said(paged, reader)
 
@@ -176,7 +176,7 @@ def _pages(path, reader=None):
 def _comments(number):
     path = "%s/comments" % issue_path(number)
     bodies = ""
-    for run in _pages(path):
+    for run in pages(path):
         if run.returncode != 0:
             raise NoAnswer("", run.stderr)
         comments = json.loads(run.stdout)
@@ -204,7 +204,7 @@ def issue_comments(number):
     return rest_items("%s/comments" % issue_path(number))
 
 
-def _quiet_write(*args):
+def quiet_write(*args):
     run = run_gh("api", *args, stderr=subprocess.PIPE)
     if run.returncode != 0:
         raise NoAnswer("", run.stderr or "")
@@ -214,12 +214,12 @@ def _quiet_write(*args):
 def gh_comment_post(number, body):
     """Post <body> as a new comment on issue <number>, returning gh's answer; NoAnswer whose detail is gh's stderr,
     not echoed."""
-    return _quiet_write("-X", "POST", "%s/comments" % issue_path(number), "-f", "body=%s" % body)
+    return quiet_write("-X", "POST", "%s/comments" % issue_path(number), "-f", "body=%s" % body)
 
 
 def gh_comment_edit(comment_id, body):
     """Replace the body of the issue comment <comment_id>; NoAnswer whose detail is gh's stderr, not echoed."""
-    _quiet_write("-X", "PATCH", "%s/comments/%s" % (ISSUES, comment_id), "-f", "body=%s" % body)
+    quiet_write("-X", "PATCH", "%s/comments/%s" % (ISSUES, comment_id), "-f", "body=%s" % body)
 
 
 def _echoed_api(*args):
@@ -229,8 +229,18 @@ def _echoed_api(*args):
 
 
 def _calls():
-    return GhCalls(run_gh=run_gh, gh_api_tagged=gh_api_tagged, api_said=_gh_api_said, pages=_pages,
-                   echoed_api=_echoed_api, retry_refused=_retry_refused, comments=_comments)
+    return GhCalls(run_gh=run_gh, gh_api_tagged=gh_api_tagged, api_said=_gh_api_said, pages=pages,
+                   echoed_api=_echoed_api, retry_refused=retry_refused, comments=_comments)
+
+
+def rest_only(operation):
+    """Whether <operation> takes the REST-only route under the VERI_GH_DRIVER and VERI_GH_JSON set."""
+    return type(select(operation, _calls())) is RestOnlyAdapter
+
+
+def graphql_only(operation):
+    """Whether <operation> takes the GraphQL-only route under the VERI_GH_DRIVER and VERI_GH_JSON set."""
+    return type(select(operation, _calls())) is GraphQLOnlyAdapter
 
 
 def gh_rest_list(path, empty=EMPTY_PAGE, reader=None):
@@ -241,71 +251,6 @@ def gh_list(path, *args):
     return select("list", _calls()).list(path, *args)
 
 
-def _search_row(issue, wanted):
-    row = {"state": (issue.get("state") or "").upper(),
-           "labels": [{"name": label["name"]} for label in issue.get("labels") or []],
-           "closedAt": issue.get("closed_at"), "updatedAt": issue.get("updated_at"),
-           "createdAt": issue.get("created_at"), "body": issue.get("body")}
-    if "comments" in wanted:
-        row["comments"] = [{"body": c["body"]} for c in rest_items("%s/comments" % issue_path(issue["number"]))]
-    return {"number": issue["number"], "title": issue["title"], "url": issue["html_url"],
-            **{k: row[k] for k in wanted if k in row}}
-
-
-def _search_issues(args):
-    issues = []
-    state = args[args.index("--state") + 1]
-    limit = int(args[args.index("--limit") + 1]) if "--limit" in args else None
-    wanted = args[args.index("--json") + 1].split(",") if "--json" in args else []
-    words, order = [], ""
-    for word in args[args.index("--search") + 1].split():
-        if word.startswith("sort:"):
-            field, _, direction = word[5:].partition("-")
-            order = "&sort=%s&order=%s" % (field, direction)
-        else:
-            words.append(word)
-    # gh api substitutes only a literal {owner}/{repo}: encoded, it reaches GitHub as is and the search is HTTP 422.
-    # GitHub search has no state:all and answers it with no rows: all states is no state qualifier.
-    q = "is:issue %s%s" % ("" if state == "all" else "state:%s " % state, " ".join(words))
-    path = "search/issues?q=repo:{owner}/{repo}+%s%s" % (urllib.parse.quote_plus(q.strip()), order)
-    for run in _pages(path):
-        if run.returncode != 0:
-            raise NoAnswer("", run.stderr or "")
-        found = json.loads(run.stdout)
-        items = found["items"]
-        issues += [_search_row(i, wanted) for i in items]
-        if limit is not None and len(issues) >= limit:
-            issues = issues[:limit]
-            break
-        if ends_list(path, items) or len(issues) >= found[TOTAL_COUNT]:
-            break
-    return json.dumps(issues)
-
-
-def gh_issue_list(*args, reader=None):
-    if type(select("list", _calls())) is not GraphQLOnlyAdapter:
-        if "--search" in args:
-            return _search_issues(args)
-        issues = []
-        query = "state=%s" % (args[args.index("--state") + 1] if "--state" in args else "all")
-        if "--label" in args:
-            query += "&labels=%s" % args[args.index("--label") + 1]
-        path = "%s?%s" % (ISSUES, query)
-        for run in _pages(path, reader):
-            if run.returncode != 0:
-                raise NoAnswer("", run.stderr or "")
-            page = json.loads(run.stdout)
-            issues += [{"number": i["number"], "state": i["state"].upper()}
-                       for i in page if "pull_request" not in i]
-            if ends_list(path, page):
-                break
-        return json.dumps(issues)
-    run = _retry_refused(lambda: run_gh("issue", "list", *args, stderr=subprocess.PIPE), "stderr")
-    if run.returncode != 0:
-        raise NoAnswer(" ".join(run.stderr.split()))
-    return run.stdout
-
-
 def gh_json(fixture, path, *args):
     return select("json", _calls()).json(fixture, path, *args)
 
@@ -314,255 +259,7 @@ def gh_json_page(fixture, path, *args):
     return select("json", _calls()).page(fixture, path, *args)
 
 
-FIRST_PULL_URL = ".[0].html_url // empty"
-
-
-def head_pulls_path(branch, query=""):
-    return "repos/{owner}/{repo}/pulls?%shead={owner}:%s" % (query, branch)
-
-
-def open_pulls_text(query, reader=None):
-    """The pull request listing as text, REST pages concatenated, for a caller that decides over a
-    partial answer (NoAnswer.answer) or a list that is not JSON; open_pulls reads it. <query> is a PullQuery.
-    With VERI_GH_JSON set it is prs.json, filtered to the query's head by the REST shape's head.ref. <reader>,
-    when given, reads the rest driver's pages."""
-    fields, state, head, limit, repo = query
-    path = "repos/%s/pulls?state=%s&%s" % (repo or "{owner}/{repo}", state, PER_PAGE)
-    if head:
-        path += "&head={owner}:" + head
-    args = ["pr", "list", *(["--head", head] if head else []), "--state", state,
-            *(["--limit", str(limit)] if limit else []), "--json", fields]
-    if reader and type(select("json", _calls())) is RestOnlyAdapter:
-        answer = gh_rest_list(path, reader=reader)
-    else:
-        answer = gh_json("prs.json", path, *args)
-    if head and tunables.read("VERI_GH_JSON"):
-        answer = json.dumps([raw for raw in json_documents.items(answer) if (raw.get("head") or {}).get("ref") == head])
-    return answer
-
-
-def open_pulls(query, reader=None):
-    """The open pull requests (<state> "all" adds the closed) as Pull records; arguments as open_pulls_text."""
-    return pulls_in(open_pulls_text(query, reader=reader))
-
-
-def pull(url_or_number, repo=None):
-    """One pull request (its URL or number; <repo> owner/name, default this repository) as a Pull, read
-    over REST under every driver. NoAnswer whose detail is gh's stderr, which it does not echo, when the
-    read fails; ValueError when the answer is not JSON."""
-    path = "repos/%s/pulls/%s" % (repo or "{owner}/{repo}", str(url_or_number).rsplit("/pull/", 1)[-1])
-    run = gh_api_tagged(path, stderr=subprocess.PIPE)
-    if run.returncode != 0:
-        raise NoAnswer("", run.stderr or "")
-    return Pull.from_record(json.loads(run.stdout))
-
-
-def joined_issues(base, repo=None):
-    """The issue numbers (ints) a `Closes #n` line names in the body of a pull request merged into <base>: closed pull
-    requests against <base>, kept only when the answer itself names <base> as the base and says merged (GraphQL state
-    MERGED, REST merged_at set), and its head is in this repository (Pull.cross_repository, PRD 022.14): the query's own
-    filter is not trusted, and a fork's PR a collaborator merged is a stranger's text. The read is not bounded by the
-    open issues it can matter to: it grows with every pull request merged into <base>. NoAnswer when GitHub gave none;
-    ValueError when the answer is not JSON."""
-    return {int(n) for pr in merged_pulls(base, repo) if not pr.cross_repository for n in closed_issues(pr.body)}
-
-
-def merged_pulls(base, repo=None):
-    """The pull requests merged into <base> as Pull records (number, body, url, cross_repository among them): closed
-    pull requests against <base>, kept only when the answer itself names <base> as the base and says merged (GraphQL
-    state MERGED, REST merged_at set); a fork's is kept too, its cross_repository True, for the caller to decide.
-    NoAnswer when GitHub gave none; ValueError when the answer is not JSON."""
-    path = "repos/%s/pulls?state=closed&base=%s&%s" % (repo or "{owner}/{repo}", base, PER_PAGE)
-    answer = gh_json("stack-prs.json", path, "pr", "list", "--base", base, "--state", "merged", "--limit", "10000",
-                     "--json", "number,body,state,baseRefName,isCrossRepository,url",
-                     *(["--repo", repo] if repo else []))
-    return [Pull.from_record(raw) for raw in json_documents.items(answer)
-            if (raw.get("baseRefName") or (raw.get("base") or {}).get("ref")) == base
-            and (str(raw.get("state", "")).upper() == "MERGED" or raw.get("merged_at") or raw.get("mergedAt"))]
-
-
-def pr_body_edit(number, body):
-    """Replace the body of pull request <number> over REST; NoAnswer whose detail is gh's stderr, not echoed."""
-    _quiet_write("-X", "PATCH", "repos/{owner}/{repo}/pulls/%s" % number, "-f", "body=%s" % body)
-
-
-PULL_PAGES = 10
-_PULL_URL = re.compile(r"https://github\.com/[^/\s]+/[^/\s]+/pull/\d+")
-
-
-def _json_answer(run, what):
-    """The JSON <run> printed; NoAnswer naming <what> when the call failed or printed something that is not JSON."""
-    if run.returncode != 0:
-        raise NoAnswer("", "%s: %s" % (what, " ".join((run.stderr or "").split())[:200] or "exit %d" % run.returncode))
-    try:
-        return json.loads(run.stdout or "")
-    except ValueError:
-        raise NoAnswer("", "%s: the answer is not JSON (%r)" % (what, (run.stdout or "")[:80])) from None
-
-
-def _same_repository(raw, head):
-    """Whether pull request record <raw>'s head branch lives in its base repository: head.repo.full_name is the base
-    repository's and head.label is `<its owner>:<head>`. A fork's, or a deleted fork's (head.repo null), is not."""
-    def full_name(side):
-        repo = raw[side].get("repo")
-        name = repo.get("full_name") if isinstance(repo, dict) else None
-        return name if isinstance(name, str) and "/" in name else None
-    base_repo = full_name("base")
-    return (base_repo is not None and full_name("head") == base_repo
-            and raw["head"].get("label") == "%s:%s" % (base_repo.split("/", 1)[0], head))
-
-
-def stack_pulls(head, base):
-    """The open pull requests from <head> to <base> as Pull records, read over REST 100 to a page, a page short of 100
-    being the last, at most PULL_PAGES pages; kept only when the answer itself names <head> as the head ref and <base>
-    as the base ref, since the query's own filter is not trusted. NoAnswer, its detail naming why, when a read fails,
-    a page is not a JSON list of objects, or the pages run past the bound."""
-    found = []
-    for page in range(1, PULL_PAGES + 1):
-        path = "%s?state=open&head={owner}:%s&base=%s&%s&page=%d" % (_PULLS, head, base, PER_PAGE, page)
-        items = _json_answer(gh_api(path, stderr=subprocess.PIPE), "reading the open pull requests from %s" % head)
-        if not isinstance(items, list) or not all(isinstance(raw, dict) for raw in items):
-            raise NoAnswer("", "the open pull requests from %s: the answer is not a list of objects" % head)
-        for raw in items:
-            if not all(isinstance(raw.get(side), dict) for side in ("head", "base")):
-                raise NoAnswer("", "the open pull requests from %s: a record without head and base objects" % head)
-        kept = [Pull.from_record(raw) for raw in items
-                if raw["head"].get("ref") == head and raw["base"].get("ref") == base and _same_repository(raw, head)]
-        for pr in kept:
-            if not isinstance(pr.html_url, str) or not _PULL_URL.fullmatch(pr.html_url):
-                raise NoAnswer("", "the open pull requests from %s: a record names no pull request url (%r)" % (
-                    head, repr(pr.html_url)[:80]))
-        found += kept
-        if len(items) < 100:
-            return found
-    raise NoAnswer("", "the open pull requests from %s ran past %d pages of 100" % (head, PULL_PAGES))
-
-
-def pr_open(head, base, title, body):
-    """Open a pull request from <head> to <base>, ready (not a draft), over REST; its html url. NoAnswer, its detail
-    naming why, when the call fails or the answer names no pull request url."""
-    run = run_gh("api", "-X", "POST", _PULLS, "-f", "head=" + head, "-f", "base=" + base, "-f", "title=" + title,
-                 "-f", "body=" + body, "-F", "draft=false", stderr=subprocess.PIPE)
-    answer = _json_answer(run, "opening a pull request from %s to %s" % (head, base))
-    url = answer.get("html_url") if isinstance(answer, dict) else None
-    if not isinstance(url, str) or not _PULL_URL.fullmatch(url):
-        raise NoAnswer("", "opening a pull request from %s: the answer names no pull request url (%r)" % (
-            head, repr(url)[:80]))
-    return url
-
-
-CHECK_RUN_PAGES = 10
-
-
-def _check_run(raw, sha):
-    status = raw.get("status") if isinstance(raw, dict) else None
-    conclusion = raw.get("conclusion") if isinstance(raw, dict) else None
-    if not isinstance(status, str) or not (conclusion is None or isinstance(conclusion, str)):
-        raise NoAnswer("", "the check runs of %s: a check run without a status or with a garbled conclusion" % sha)
-    return status, conclusion
-
-
-def check_runs(sha):
-    """The check runs of commit <sha>, read by sha, as [(status, conclusion)] (conclusion None until completed):
-    GitHub's `filter=latest`, so a check re-run counts by its latest attempt only, an older one never listed. Read 100
-    to a page until the answer's total_count is read, at most CHECK_RUN_PAGES pages. ValueError for a <sha> that is not
-    7 to 40 hex digits, before any read; NoAnswer, its detail naming why, for a failed read, an answer not of that
-    shape, a page that ends short of the total, or a total past the bound."""
-    if not re.fullmatch(r"[0-9a-f]{7,40}", sha or ""):
-        raise ValueError("not a commit sha: %r" % (sha,))
-    found, total = [], None
-    for page in range(1, CHECK_RUN_PAGES + 1):
-        path = "repos/{owner}/{repo}/commits/%s/check-runs?filter=latest&%s&page=%d" % (sha, PER_PAGE, page)
-        answer = _json_answer(gh_api(path, stderr=subprocess.PIPE), "reading the check runs of %s" % sha)
-        runs = answer.get("check_runs") if isinstance(answer, dict) else None
-        count = answer.get(TOTAL_COUNT) if isinstance(answer, dict) else None
-        if not isinstance(runs, list) or not isinstance(count, int) or isinstance(count, bool) or count < 0:
-            raise NoAnswer("", "the check runs of %s: the answer is not {total_count, check_runs}" % sha)
-        if count > CHECK_RUN_PAGES * 100:
-            raise NoAnswer("", "the check runs of %s: %d of them, past the %d this reads"
-                           % (sha, count, CHECK_RUN_PAGES * 100))
-        total = count if total is None else total
-        found.extend(_check_run(raw, sha) for raw in runs)
-        if len(found) >= total:
-            return found
-        if not runs:
-            break
-    raise NoAnswer("", "the check runs of %s: the answer ended at %d of the %d it counts" % (sha, len(found), total))
-
-
-_RUN_URL = re.compile(r"https://github\.com/[^/\s]+/[^/\s]+/actions/runs/\d+")
-_CREATED = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ")
-
-
-def workflow_runs(branch):
-    """The newest 100 workflow runs GitHub lists for <branch>, one read, as [(head_sha, html_url, status, conclusion,
-    created_at, run_attempt, workflow_id)] (conclusion None until completed; run_attempt 1, or more once re-run), kept
-    only when the run's head repository is the repository it ran in: a fork's branch of the same name lists under it
-    too. NoAnswer, its detail naming why, for a failed read or an answer not of the workflow-runs shape."""
-    what = "the workflow runs of %s" % branch
-    answer = _json_answer(gh_api("repos/{owner}/{repo}/actions/runs?branch=%s&%s" % (branch, PER_PAGE),
-                                 stderr=subprocess.PIPE), "reading " + what)
-    runs = answer.get("workflow_runs") if isinstance(answer, dict) else None
-    if not isinstance(runs, list) or not all(isinstance(raw, dict) for raw in runs):
-        raise NoAnswer("", "%s: the answer is not {workflow_runs: [...]}" % what)
-    found = []
-    for raw in runs:
-        head, url, status, conclusion, created, attempt, workflow = (raw.get(key) for key in (
-            "head_sha", "html_url", "status", "conclusion", "created_at", "run_attempt", "workflow_id"))
-        if not (isinstance(head, str) and re.fullmatch(r"[0-9a-f]{40}", head) and isinstance(url, str)
-                and _RUN_URL.fullmatch(url) and isinstance(status, str)
-                and (conclusion is None or isinstance(conclusion, str))
-                and isinstance(created, str) and _CREATED.fullmatch(created) and _attempt(attempt)
-                and isinstance(workflow, int) and not isinstance(workflow, bool)):
-            raise NoAnswer("", "%s: a run without a head sha, url, status, creation time, attempt or workflow, or with "
-                           "a garbled one" % what)
-        repos = [(raw.get(side) or {}).get("full_name") if isinstance(raw.get(side) or {}, dict) else None
-                 for side in ("repository", "head_repository")]
-        if repos[0] and repos[0] == repos[1]:
-            found.append((head, url, status, conclusion, created, attempt, workflow))
-    return found
-
-
-def _attempt(value):
-    """Whether <value> is a run attempt as GitHub states one: a whole number of at least 1, not a bool."""
-    return isinstance(value, int) and not isinstance(value, bool) and value >= 1
-
-
-def run_attempt(run_id, attempt):
-    """(status, conclusion) of attempt <attempt> of workflow run <run_id>
-    (`repos/{owner}/{repo}/actions/runs/<run_id>/attempts/<attempt>`), conclusion None until completed. NoAnswer, its
-    detail naming why, for a <run_id> not a whole number or an <attempt> below 1 (before any call), a failed read, or an
-    answer that is not that attempt's record."""
-    if not re.fullmatch(r"[0-9]+", str(run_id)) or not _attempt(attempt):
-        raise NoAnswer("", "not a workflow run id and attempt: %r, %r" % (run_id, attempt))
-    what = "attempt %d of run %s" % (attempt, run_id)
-    answer = _json_answer(gh_api("repos/{owner}/{repo}/actions/runs/%s/attempts/%d" % (run_id, attempt),
-                                 stderr=subprocess.PIPE), "reading " + what)
-    status = answer.get("status") if isinstance(answer, dict) else None
-    conclusion = answer.get("conclusion") if isinstance(answer, dict) else None
-    if not (isinstance(status, str) and (conclusion is None or isinstance(conclusion, str))
-            and answer.get("run_attempt") == attempt):
-        raise NoAnswer("", "%s: the answer is not that attempt's record with a status" % what)
-    return status, conclusion
-
-
-def run_failed_log(run_id, attempt=None):
-    """The failed-job log of workflow run <run_id> (`gh run view <run_id> --log-failed`, of attempt <attempt> when
-    given: `--attempt <n>`), as gh prints it. NoAnswer, its detail naming why, for a <run_id> that is not a whole number
-    or an <attempt> below 1 (before any call) or a call that fails."""
-    if not re.fullmatch(r"[0-9]+", str(run_id)) or not (attempt is None or _attempt(attempt)):
-        raise NoAnswer("", "not a workflow run id and attempt: %r, %r" % (run_id, attempt))
-    run = run_gh("run", "view", str(run_id), "--log-failed", *(["--attempt", str(attempt)] if attempt else []),
-                 stderr=subprocess.PIPE)
-    if run.returncode != 0:
-        raise NoAnswer("", "the failed log of run %s: %s" % (run_id, " ".join((run.stderr or "").split())[:200]
-                                                              or "exit %d" % run.returncode))
-    return run.stdout or ""
-
-
-def gh_pr_diff_names(number):
-    """The paths open PR <number> changes, from `gh api repos/{owner}/{repo}/pulls/<number>/files`, every page."""
-    return [f["filename"] for f in rest_items("repos/{owner}/{repo}/pulls/%s/files" % number)]
+PULLS = "repos/{owner}/{repo}/pulls"
 
 
 def gh_issue_view(number, field):
@@ -608,45 +305,7 @@ def gh_label_ensure(label):
         raise NoAnswer(" ".join(run.stderr.split()))
 
 
-_PULLS = "repos/{owner}/{repo}/pulls"
-_READY_MUTATION = ("mutation($id: ID!) { markPullRequestReadyForReview(input: {pullRequestId: $id})"
-                   " { pullRequest { isDraft } } }")
-_DRAFT_MUTATION = ("mutation($id: ID!) { convertPullRequestToDraft(input: {pullRequestId: $id})"
-                   " { pullRequest { isDraft } } }")
-
-
-def gh_pr_create(head, base, title, body):
-    """Open a pull request from branch <head> against <base> (REST); its URL. NoAnswer whose detail is gh's stderr."""
-    run = run_gh("api", "-X", "POST", _PULLS, "-f", "head=%s" % head, "-f", "base=%s" % base,
-                 "-f", "title=%s" % title, "-f", "body=%s" % body, "-q", ".html_url", stderr=subprocess.PIPE)
-    if run.returncode != 0:
-        raise NoAnswer("", run.stderr or "")
-    return run.stdout.strip()
-
-
-def _route_open(driver, route):
-    if route == "graphql":
-        return driver in ("auto", "graphql")
-    return driver != "graphql"
-
-
-def _poll_sleep():
-    raw = tunables.read("VERI_POLL", "10", unless_empty="10")
-    try:
-        time.sleep(float(raw))
-    except ValueError:
-        print("sleep: invalid time interval '%s'" % raw, file=sys.stderr)
-
-
-def _api_graphql_ready(number):
-    node = run_gh("api", "%s/%s" % (_PULLS, number), "-q", ".node_id")
-    if node.returncode != 0:
-        return False
-    return run_gh("api", "graphql", "-f", "query=" + _READY_MUTATION,
-               "-f", "id=" + node.stdout.rstrip("\n")).returncode == 0
-
-
-def _retry_refused(call, stream):
+def retry_refused(call, stream):
     refusals = 0
     while True:
         done = call()
@@ -667,73 +326,9 @@ def push_dry_run(refspec, env):
                          stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env)
 
 
-def _refuse_unpushed(number, head_sha):
-    ref = run_gh("api", "%s/%s" % (_PULLS, number), "--jq", ".head.ref")
-    branch = ref.stdout.rstrip("\n")
-    listed = bounded_group(["git", "ls-remote", "origin", "refs/heads/" + branch],
-                           stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
-    fields = listed.stdout.split()
-    if not fields or fields[0] == head_sha:
-        return
-    print("gh_pr_ready: remote branch %s holds %s, not %s" % (branch, fields[0], head_sha), file=sys.stderr)
-    raise NoAnswer("")
+def ls_remote_branch(branch):
+    """`git ls-remote origin refs/heads/<branch>`, its stderr dropped, bounded as push_dry_run is."""
+    return bounded_group(["git", "ls-remote", "origin", "refs/heads/" + branch],
+                         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
 
 
-def gh_pr_reready(number):
-    """Turn PR <number> back to draft over the GraphQL API, then gh_pr_ready it, so GitHub sends a fresh
-    ready_for_review event (#4992). A PR the draft call fails on is left ready, untouched; a ready that gets
-    no answer is named on stderr and left to the caller's next poll, which reads the draft."""
-    node = run_gh("api", "%s/%s" % (_PULLS, number), "-q", ".node_id")
-    if node.returncode != 0 or run_gh("api", "graphql", "-f", "query=" + _DRAFT_MUTATION,
-                                      "-f", "id=" + node.stdout.rstrip("\n")).returncode != 0:
-        print("gh_pr_reready: PR %s could not be turned back to draft" % number, file=sys.stderr)
-        return
-    try:
-        gh_pr_ready(number)
-    except NoAnswer:
-        print("gh_pr_reready: PR %s is a draft again and got no answer marking it ready" % number, file=sys.stderr)
-
-
-def gh_pr_ready(number, head_sha=""):
-    """Mark draft PR <number> ready for review; given <head_sha>, only once pulls/<number> reports it
-    as the head, reading it again every VERI_POLL seconds (default 10), at most 30 times. NoAnswer
-    when GitHub gave no answer on any open route, or the head never matched."""
-    driver = tunables.get("VERI_GH_DRIVER")
-    if driver not in ("auto", "rest", "graphql"):
-        print("VERI_GH_DRIVER is '%s': expected auto, rest or graphql" % driver, file=sys.stderr)
-        raise NoAnswer("")
-    tries = 0
-    while head_sha:
-        read = run_gh("api", "%s/%s" % (_PULLS, number), "--jq", ".head.sha")
-        if read.returncode != 0:
-            raise NoAnswer("")
-        head = read.stdout.rstrip("\n")
-        if head == head_sha:
-            break
-        if tries == 0:
-            _refuse_unpushed(number, head_sha)
-        tries += 1
-        if tries >= 30:
-            print("gh_pr_ready: PR %s head is %s after %d reads, expected %s" % (number, head, tries, head_sha),
-                  file=sys.stderr)
-            raise NoAnswer("")
-        _poll_sleep()
-    gql_err = ccr_err = ""
-    if _route_open(driver, "graphql"):
-        ready = _retry_refused(lambda: run_gh("pr", "ready", number, stderr=subprocess.PIPE), "stderr")
-        sys.stdout.write(ready.stdout)
-        if ready.returncode == 0:
-            return
-        gql_err = ready.stderr.rstrip("\n")
-    if _route_open(driver, "rest"):
-        ccr = _retry_refused(lambda: run_gh("api", "-X", "POST", "%s/%s/ccr/ready_for_review" % (_PULLS, number),
-                                         stderr=subprocess.STDOUT), "stdout")
-        if ccr.returncode == 0:
-            return
-        ccr_err = ccr.stdout.rstrip("\n")
-        if _api_graphql_ready(number):
-            return
-    for err in sorted((gql_err, ccr_err), key=lambda err: refusal_kind(err) == RATE_LIMIT):
-        if err:
-            print(err, file=sys.stderr)
-    raise NoAnswer("")

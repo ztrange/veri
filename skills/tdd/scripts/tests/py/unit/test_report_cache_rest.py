@@ -3,6 +3,7 @@ import importlib
 
 import pytest
 from report_cache_support import _graphql_driver  # noqa: F401
+from veri import github_issues
 
 
 @pytest.mark.parametrize("driver", [None, "rest", "auto"])
@@ -56,7 +57,6 @@ def test_refresh_snapshots_every_issue_the_rest_search_answers_issue_4663(
 def test_rest_search_listing_returns_at_most_limit_rows_and_maps_created_at_issue_4663(fake_processes, monkeypatch):
     import json
 
-    github = importlib.import_module("veri.github")
     monkeypatch.delenv("VERI_GH_JSON", raising=False)
     monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
     items = [{"number": n, "title": "t%d" % n, "state": "open", "labels": [], "closed_at": None,
@@ -70,7 +70,7 @@ def test_rest_search_listing_returns_at_most_limit_rows_and_maps_created_at_issu
 
     fake_processes.answers({"gh": gh})
 
-    rows = json.loads(github.gh_issue_list(
+    rows = json.loads(github_issues.gh_issue_list(
         "--state", "all", "--limit", "3", "--json", "number,createdAt", "--search", "sort:updated-desc"))
 
     assert [(r["number"], r["createdAt"]) for r in rows] == [
@@ -113,7 +113,6 @@ def test_rest_search_listing_maps_labels_to_names_only_and_null_labels_to_empty_
     import json
     import re
 
-    github = importlib.import_module("veri.github")
     monkeypatch.delenv("VERI_GH_JSON", raising=False)
     monkeypatch.delenv("VERI_GH_DRIVER", raising=False)
     base = {"title": "t", "state": "open", "closed_at": None, "updated_at": "2026-10-20T10:00:00Z",
@@ -130,7 +129,7 @@ def test_rest_search_listing_maps_labels_to_names_only_and_null_labels_to_empty_
 
     fake_processes.answers({"gh": gh})
 
-    rows = json.loads(github.gh_issue_list(
+    rows = json.loads(github_issues.gh_issue_list(
         "--state", "all", "--limit", "10", "--json", "number,labels","--search", "sort:updated-desc"))
 
     assert [(r["number"], r["labels"]) for r in rows] == [(1, [{"name": "bug"}]), (2, []), (3, [])]

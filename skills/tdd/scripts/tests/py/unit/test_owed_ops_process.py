@@ -3,6 +3,7 @@ import importlib
 import json
 
 import pytest
+from veri import github_issues
 
 from gh_login import answer_user
 from repo_builder import commit_all, git, new_repo
@@ -37,7 +38,7 @@ def test_5494_the_drain_moves_origins_records_branch_to_the_run_ref_and_deletes_
     module = importlib.import_module("veri.owed_ops")
     github, writes = module.github, []
     operation = "move refs/heads/veri-runs/77 refs/veri/runs/77"
-    monkeypatch.setattr(github, "gh_issue_list", lambda *args: json.dumps([{"number": 77, "state": "OPEN"}]))
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *args: json.dumps([{"number": 77, "state": "OPEN"}]))
     answer_user(monkeypatch)
     monkeypatch.setattr(github, "issue_comments", lambda number: [
         {"body": "veri-owed: %s\n" % operation, "user": {"login": "owner"}, "author_association": "OWNER"}
@@ -79,7 +80,7 @@ def test_5567_the_drain_deletes_the_branch_of_a_closed_issue_whose_run_ref_is_go
     module = importlib.import_module("veri.owed_ops")
     github, writes = module.github, []
     operation = "move refs/heads/veri-runs/77 refs/veri/runs/77"
-    monkeypatch.setattr(github, "gh_issue_list", lambda *args: json.dumps([{"number": 77, "state": "CLOSED"}]))
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *args: json.dumps([{"number": 77, "state": "CLOSED"}]))
     answer_user(monkeypatch)
     monkeypatch.setattr(github, "issue_comments", lambda number: [
         {"body": "veri-owed: %s\n" % operation, "user": {"login": "owner"}, "author_association": "OWNER"}
@@ -106,7 +107,7 @@ def test_5567_the_drain_of_a_closed_issue_whose_origin_holds_the_run_ref_pushes_
     module = importlib.import_module("veri.owed_ops")
     github, writes = module.github, []
     operation = "move refs/heads/veri-runs/77 refs/veri/runs/77"
-    monkeypatch.setattr(github, "gh_issue_list", lambda *args: json.dumps([{"number": 77, "state": "CLOSED"}]))
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *args: json.dumps([{"number": 77, "state": "CLOSED"}]))
     answer_user(monkeypatch)
     monkeypatch.setattr(github, "issue_comments", lambda number: [
         {"body": "veri-owed: %s\n" % operation, "user": {"login": "owner"}, "author_association": "OWNER"}

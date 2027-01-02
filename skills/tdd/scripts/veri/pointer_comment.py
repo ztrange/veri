@@ -11,6 +11,7 @@ import entry
 import event_log
 import git
 import github
+import github_pulls
 import ledger
 import run_dir
 import tunables
@@ -32,7 +33,7 @@ def branch():
 def pr_url(name):
     if name == NONE:
         return NONE
-    pulls = github.rest_items(github.head_pulls_path(name, "state=all&per_page=100&"))
+    pulls = github.rest_items(github_pulls.head_pulls_path(name, "state=all&per_page=100&"))
     return next((p.get("html_url") or p.get("url") for p in pulls if (p.get("head") or {}).get("ref") == name), NONE)
 
 

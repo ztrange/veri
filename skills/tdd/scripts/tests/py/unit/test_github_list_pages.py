@@ -6,6 +6,7 @@ import re
 
 import pytest
 from github_support import fake_gh, full_page, inheriting, unsized, unsized_argvs
+from veri import github_issues
 
 
 @pytest.fixture
@@ -111,7 +112,7 @@ def test_gh_rest_list_hands_the_pages_fetched_before_a_failing_page_along_with_t
     pytest.param(lambda github: github.gh_rest_list("repos/{owner}/{repo}/pulls"), id="gh_rest_list"),
     pytest.param(lambda github: github.rest_items("repos/{owner}/{repo}/pulls/3/files"), id="rest_items"),
     pytest.param(lambda github: github.gh_issue_view(7, "comments"), id="issue_view_comments"),
-    pytest.param(lambda github: github.gh_issue_list("--state", "open", "--search", "x", "--json", "number,comments"),
+    pytest.param(lambda github: github_issues.gh_issue_list("--state", "open", "--search", "x", "--json", "number,comments"),
                  id="issue_search_with_comments"),
     pytest.param(lambda github: importlib.import_module("veri.ci_checks").sha_state("o/r", "a" * 40),
                  id="sha_state_check_runs"),
@@ -151,8 +152,8 @@ def test_every_list_read_asks_for_100_a_page_6310(fake_processes, monkeypatch, t
     pytest.param(lambda github: [int(body) for body in github.gh_issue_view(7, "comments").split()],
                  id="issue_view_comments"),
     pytest.param(lambda github: [item["number"] for item in json.loads(
-        github.gh_issue_list("--state", "open", "--search", "x", "--json", "number"))], id="issue_search"),
-    pytest.param(lambda github: [item["number"] for item in json.loads(github.gh_issue_list("--state", "open"))],
+        github_issues.gh_issue_list("--state", "open", "--search", "x", "--json", "number"))], id="issue_search"),
+    pytest.param(lambda github: [item["number"] for item in json.loads(github_issues.gh_issue_list("--state", "open"))],
                  id="issue_list"),
 ])
 def test_a_list_ends_at_a_page_shorter_than_asked_for_6310(fake_processes, monkeypatch, github, read, length, calls):
@@ -185,7 +186,7 @@ def test_a_list_ends_at_a_page_shorter_than_asked_for_6310(fake_processes, monke
     pytest.param(lambda github: [item["number"] for item in github.issue_comments(7)], id="issue_comments"),
     pytest.param(lambda github: [int(body) for body in github.gh_issue_view(7, "comments").split()],
                  id="issue_view_comments"),
-    pytest.param(lambda github: [item["number"] for item in json.loads(github.gh_issue_list("--state", "open"))],
+    pytest.param(lambda github: [item["number"] for item in json.loads(github_issues.gh_issue_list("--state", "open"))],
                  id="issue_list"),
 ])
 def test_a_list_whose_last_page_is_exactly_full_is_read_whole_6310(fake_processes, monkeypatch, github, read, length):
@@ -208,9 +209,9 @@ def test_a_list_whose_last_page_is_exactly_full_is_read_whole_6310(fake_processe
 @pytest.mark.parametrize("read", [
     pytest.param(lambda github: github.issue_comments(7), id="issue_comments"),
     pytest.param(lambda github: github.gh_issue_view(7, "comments"), id="issue_view_comments"),
-    pytest.param(lambda github: github.gh_issue_list("--state", "open", "--search", "x", "--json", "number"),
+    pytest.param(lambda github: github_issues.gh_issue_list("--state", "open", "--search", "x", "--json", "number"),
                  id="issue_search"),
-    pytest.param(lambda github: github.gh_issue_list("--state", "open"), id="issue_list"),
+    pytest.param(lambda github: github_issues.gh_issue_list("--state", "open"), id="issue_list"),
 ])
 def test_a_list_whose_second_page_fails_is_no_answer_not_a_shorter_list_6310(fake_processes, monkeypatch, github, read):
     monkeypatch.delenv("VERI_GH_JSON", raising=False)
@@ -248,7 +249,7 @@ def test_gh_list_answers_the_gh_call_stdout_and_makes_no_gh_api_call_when_it_suc
         "repos/o/r/commits/abc1234/check-runs", r'"check_runs": *\[ *\]')) for run in page["check_runs"]],
         id="check_runs_gh_rest_list"),
     pytest.param("items", lambda github: [item["number"] for item in json.loads(
-        github.gh_issue_list("--state", "open", "--search", "x", "--json", "number"))], id="issue_search"),
+        github_issues.gh_issue_list("--state", "open", "--search", "x", "--json", "number"))], id="issue_search"),
 ])
 def test_no_call_follows_once_total_count_items_are_read_6310(fake_processes, monkeypatch, github, key, read):
     monkeypatch.delenv("VERI_GH_JSON", raising=False)
@@ -275,7 +276,7 @@ def test_no_call_follows_once_total_count_items_are_read_6310(fake_processes, mo
         "repos/o/r/commits/abc1234/check-runs", r'"check_runs": *\[ *\]')) for run in page["check_runs"]],
         id="check_runs_gh_rest_list"),
     pytest.param("items", lambda github: [item["number"] for item in json.loads(
-        github.gh_issue_list("--state", "open", "--search", "x", "--json", "number"))], id="issue_search"),
+        github_issues.gh_issue_list("--state", "open", "--search", "x", "--json", "number"))], id="issue_search"),
 ])
 def test_total_count_read_across_two_full_pages_costs_two_calls_6310(fake_processes, monkeypatch, github, key, read):
     monkeypatch.delenv("VERI_GH_JSON", raising=False)

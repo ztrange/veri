@@ -5,6 +5,7 @@ import re
 import subprocess
 
 import pytest
+from veri import github_issues
 from verify_branch_support import BASE
 
 
@@ -31,7 +32,7 @@ def test_6569_when_a_secondary_rate_limit_refuses_the_moved_gaps_issue_it_is_que
         raise github.NoAnswer("", "gh: You have exceeded a secondary rate limit (HTTP 403)")
 
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: "[]")
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: "[]")
     monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create", create)
@@ -71,7 +72,7 @@ def test_6569_when_a_secondary_rate_limit_refuses_the_label_post_the_moved_gaps_
         return subprocess.CompletedProcess(args, 1, "", "gh: You have exceeded a secondary rate limit (HTTP 403)\n")
 
     monkeypatch.setattr(github, "run_gh", gh)
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: "[]")
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: "[]")
     monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create", lambda *a: "/issues/99")
     monkeypatch.setattr(github_queue, "open_titled", lambda *a: [])
@@ -112,7 +113,7 @@ def test_6569_when_a_secondary_rate_limit_refuses_the_body_replacement_of_the_ru
         return subprocess.CompletedProcess(args, 1, "", "gh: You have exceeded a secondary rate limit (HTTP 403)\n")
 
     monkeypatch.setattr(github, "run_gh", gh)
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: own)
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: own)
     monkeypatch.setattr(github_queue, "queue_issue",
                         lambda top, title, body, labels: queued.append((title, body, sorted(labels))))
     monkeypatch.setattr(fused, "launch", lambda *a, **kw: None)
@@ -150,7 +151,7 @@ def test_6569_a_rate_limited_moved_gaps_issue_is_queued_in_the_main_tree_of_the_
         raise github.NoAnswer("", "gh: You have exceeded a secondary rate limit (HTTP 403)")
 
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: "[]")
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: "[]")
     monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create", refused)
     monkeypatch.setattr(github_queue, "open_titled", lambda *a: [])
@@ -185,7 +186,7 @@ def test_6594_a_direct_moved_gaps_write_drops_the_queued_entry_from_the_main_tre
     (wt / ".tdd" / "issue-12.md").write_text("- [x] a gear turns ⟦criterion 1⟧\n")
     monkeypatch.setenv("VERI_LABEL", "ready-for-agent")
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: "[]")
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: "[]")
     monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create", lambda *a: "/issues/40")
     monkeypatch.setattr(github_queue, "open_titled", lambda *a: [])
@@ -223,7 +224,7 @@ def test_6569_when_the_moved_gaps_issue_is_queued_the_file_names_a_queued_issue_
         raise github.NoAnswer("", "gh: You have exceeded a secondary rate limit (HTTP 403)")
 
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: others)
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: others)
     monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create", refused)
@@ -274,7 +275,7 @@ def test_6594_a_later_passs_direct_write_of_the_moved_gaps_issue_drops_the_rate_
             issues[0]["body"] = handle.read()
 
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: json.dumps(issues))
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: json.dumps(issues))
     monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create", create)
@@ -320,7 +321,7 @@ def test_6594_a_later_pass_with_no_moved_gap_left_drops_the_rate_limit_queued_en
         return "/issues/40"
 
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: json.dumps(issues))
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: json.dumps(issues))
     monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_add_label", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create", create)
@@ -364,7 +365,7 @@ def test_6594_a_direct_moved_gaps_write_refused_for_another_reason_than_a_second
         raise github.NoAnswer("", "gh: Validation Failed (HTTP 422)")
 
     monkeypatch.setattr(github, "run_gh", lambda *a, **kw: pytest.fail("gh %s" % (a,)))
-    monkeypatch.setattr(github, "gh_issue_list", lambda *a, **kw: json.dumps(found))
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *a, **kw: json.dumps(found))
     monkeypatch.setattr(github, "gh_label_ensure", lambda *a: None)
     monkeypatch.setattr(github, "gh_issue_create", refused)
     monkeypatch.setattr(github, "gh_issue_edit", refused)

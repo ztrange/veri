@@ -9,6 +9,7 @@ import sys
 import time
 
 import pytest
+from veri import github_stack
 
 from conftest import live_conductor
 
@@ -679,7 +680,7 @@ def test_report_prints_landed_as_unknown_when_the_slices_run_past_the_pages_it_r
         tmp_path, monkeypatch, fake_processes, run_cli, status):
     report_tree(tmp_path, monkeypatch, status, {})
     stack_reads(monkeypatch, status)
-    monkeypatch.setattr(status.github, "PULL_PAGES", 1)
+    monkeypatch.setattr(github_stack, "PULL_PAGES", 1)
     monkeypatch.setattr(status.time, "time", lambda: 1793600000)
     page = [pull_record(n, "stacky-slice-%d" % n, "2026-11-02T09:00:00Z", "2026-11-02T09:00:00Z") for n in range(100)]
     log = logs_answer({})

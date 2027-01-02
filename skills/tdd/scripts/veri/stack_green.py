@@ -6,6 +6,7 @@ import sys
 
 import entry
 import github
+import github_stack
 import stack_branch
 
 USAGE = "usage: stack-green.sh"
@@ -63,7 +64,7 @@ def main(argv):
     candidates = [sha for (sha, _), end in reversed(list(zip(commits, ends, strict=True))) if end]
     for sha in candidates[:ENDS_READ]:
         try:
-            runs = github.check_runs(sha)
+            runs = github_stack.check_runs(sha)
         except (github.NoAnswer, ValueError) as no:
             detail = no.detail or no.answer if isinstance(no, github.NoAnswer) else str(no)
             return entry.refuse(" ".join(str(detail).split()), prefix="stack-green: ")

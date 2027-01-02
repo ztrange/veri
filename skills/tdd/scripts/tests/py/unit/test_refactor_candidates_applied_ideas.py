@@ -2,6 +2,7 @@
 import importlib
 
 import pytest
+from veri import github_issues
 
 
 @pytest.fixture
@@ -17,7 +18,7 @@ def test_6235_a_leftover_row_of_an_idea_recorded_applied_in_other_words_is_not_f
         kind, filed_as, tmp_path, monkeypatch, github, fake_processes, run_cli):
     bodies = []
     fake_processes.answers({"git": lambda line, **kwargs: (0, "src/a.py\0src/b.py\0src/c.py\0src/e.py\0", "")})
-    monkeypatch.setattr(github, "gh_issue_list", lambda *args: "[]")
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *args: "[]")
     monkeypatch.setattr(github, "gh_issue_create", lambda title, body: bodies.append(body) or "https://x/issues/77\n")
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
     other = "Duplicated Code: `src/c.py` and `src/e.py` — `read_fields` is written twice"
@@ -39,7 +40,7 @@ def test_6235_a_leftover_row_of_an_idea_recorded_step_failed_is_not_filed_and_th
         tmp_path, monkeypatch, github, fake_processes, run_cli):
     bodies = []
     fake_processes.answers({"git": lambda line, **kwargs: (0, "src/a.py\0src/b.py\0src/c.py\0src/e.py\0", "")})
-    monkeypatch.setattr(github, "gh_issue_list", lambda *args: "[]")
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *args: "[]")
     monkeypatch.setattr(github, "gh_issue_create", lambda title, body: bodies.append(body) or "https://x/issues/77\n")
     monkeypatch.setattr(github, "gh_issue_add_label", lambda number, label: None)
     failed = "Duplicated Code: `src/a.py` and `src/b.py` — `parse_header` is written twice"
@@ -65,7 +66,7 @@ def test_6235_when_every_row_is_an_applied_idea_the_runs_own_issue_body_becomes_
                "body": "## src\n- no-progress | Duplicated Code: `a.py` and `b.py` — both hold `parse_header`\n"}]
     edited = []
     fake_processes.answers({"git": lambda line, **kwargs: (0, "src/a.py\0src/b.py\0", "")})
-    monkeypatch.setattr(github, "gh_issue_list", lambda *args: json.dumps(listed))
+    monkeypatch.setattr(github_issues, "gh_issue_list", lambda *args: json.dumps(listed))
 
     def edit(number, body_file):
         with open(body_file) as handle:

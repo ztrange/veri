@@ -4,6 +4,7 @@ import importlib
 import json
 
 import pytest
+from veri import github_stack
 
 
 @pytest.fixture
@@ -26,7 +27,7 @@ def test_check_runs_reads_the_latest_attempt_of_each_check_by_sha_every_page_unt
         PAGE % 2: (0, json.dumps({"total_count": 101, "check_runs": [run(None, "in_progress")]}), ""),
     })
 
-    got = github.check_runs(SHA)
+    got = github_stack.check_runs(SHA)
 
     assert (len(got), got[-1], fake.calls) == (101, ("in_progress", None), [PAGE % 1, PAGE % 2])
 
@@ -44,12 +45,12 @@ def test_check_runs_is_no_answer_for_a_failed_read_a_garbled_or_short_answer_or_
     fake_processes.answers({"gh api": [answer, (0, json.dumps({"total_count": 2, "check_runs": []}), "")]})
 
     with pytest.raises(github.NoAnswer):
-        github.check_runs(SHA)
+        github_stack.check_runs(SHA)
 
 
 def test_check_runs_refuses_a_sha_that_is_not_hex_before_any_read(github, fake_processes):
     fake = fake_processes.answers({})
 
     with pytest.raises(ValueError):
-        github.check_runs("main; rm")
+        github_stack.check_runs("main; rm")
     assert fake.calls == []

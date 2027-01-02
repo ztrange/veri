@@ -4,6 +4,7 @@ import importlib
 import json
 
 import pytest
+from veri import github_stack
 
 
 @pytest.fixture
@@ -29,7 +30,7 @@ def test_workflow_runs_reads_one_page_of_100_for_the_branch_keeping_only_this_re
     fake = fake_processes.answers({LIST: (0, answer(run(1), run(2, "in_progress", None, attempt=2), run(3, head_repo="evil/r"),
                                                      run(4, head_repo=None)), "")})
 
-    got = github.workflow_runs("stack")
+    got = github_stack.workflow_runs("stack")
 
     assert (got, fake.calls) == ([("%040x" % 1, "https://github.com/o/r/actions/runs/1", "completed", "failure",
                                    "2026-11-16T10:00:01Z", 1, 901),
@@ -52,7 +53,7 @@ def test_workflow_runs_is_no_answer_for_a_failed_read_or_an_answer_not_of_the_wo
     fake_processes.answers({LIST: given})
 
     with pytest.raises(github.NoAnswer):
-        github.workflow_runs("stack")
+        github_stack.workflow_runs("stack")
 
 
 LOG = "gh run view 42 --log-failed"
@@ -61,7 +62,7 @@ LOG = "gh run view 42 --log-failed"
 def test_run_failed_log_reads_the_failed_job_log_of_one_workflow_run(github, fake_processes):
     fake = fake_processes.answers({LOG: (0, "job\tstep\t2026-11-16T10:00:00Z FAILED a.py::t - x\n", "")})
 
-    got = github.run_failed_log("42")
+    got = github_stack.run_failed_log("42")
 
     assert (got, fake.calls) == ("job\tstep\t2026-11-16T10:00:00Z FAILED a.py::t - x\n", [LOG])
 
@@ -69,7 +70,7 @@ def test_run_failed_log_reads_the_failed_job_log_of_one_workflow_run(github, fak
 def test_run_failed_log_of_a_named_attempt_asks_gh_for_that_attempt(github, fake_processes):
     fake = fake_processes.answers({LOG + " --attempt 2": (0, "second\n", "")})
 
-    assert (github.run_failed_log("42", 2), fake.calls) == ("second\n", [LOG + " --attempt 2"])
+    assert (github_stack.run_failed_log("42", 2), fake.calls) == ("second\n", [LOG + " --attempt 2"])
 
 
 @pytest.mark.parametrize("run_id", ["42", "4x"])
@@ -77,7 +78,7 @@ def test_run_failed_log_is_no_answer_when_gh_gives_none_or_the_run_id_is_not_a_n
     fake = fake_processes.answers({LOG: (1, "", "HTTP 502\n")})
 
     with pytest.raises(github.NoAnswer):
-        github.run_failed_log(run_id)
+        github_stack.run_failed_log(run_id)
     assert len(fake.calls) == (run_id == "42")
 
 
@@ -87,7 +88,7 @@ ATTEMPT = "gh api repos/{owner}/{repo}/actions/runs/42/attempts/1"
 def test_run_attempt_reads_one_attempt_of_a_workflow_run_as_status_and_conclusion(github, fake_processes):
     fake = fake_processes.answers({ATTEMPT: (0, json.dumps(dict(run(42), run_attempt=1)), "")})
 
-    got = github.run_attempt("42", 1)
+    got = github_stack.run_attempt("42", 1)
 
     assert (got, fake.calls) == (("completed", "failure"), [ATTEMPT])
 
@@ -102,4 +103,4 @@ def test_run_attempt_is_no_answer_for_a_failed_read_a_garbled_answer_or_a_bad_ru
     fake_processes.answers({ATTEMPT: given})
 
     with pytest.raises(github.NoAnswer):
-        github.run_attempt(run_id, attempt)
+        github_stack.run_attempt(run_id, attempt)

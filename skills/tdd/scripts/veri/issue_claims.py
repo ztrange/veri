@@ -5,6 +5,7 @@ import sys
 
 import entry
 import github
+import github_pulls
 import tunables
 from git import git
 from github import NoAnswer
@@ -33,7 +34,7 @@ def claiming_pr(issue, url):
     if not github_origin(url):
         return ""
     try:
-        prs = github.open_pulls(github.PullQuery("body,state,url,isCrossRepository"))
+        prs = github_pulls.open_pulls(github.PullQuery("body,state,url,isCrossRepository"))
     except (NoAnswer, OSError):
         return None
     for pr in prs:
@@ -48,7 +49,7 @@ def joined_claim(issue, url, stack):
     if not github_origin(url):
         return False
     try:
-        return int(issue) in github.joined_issues(stack)
+        return int(issue) in github_pulls.joined_issues(stack)
     except (NoAnswer, OSError, ValueError):
         return None
 

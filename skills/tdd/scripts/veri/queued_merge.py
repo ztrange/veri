@@ -24,7 +24,8 @@ import run_dir
 import stack_branch
 import tunables
 import version_tag
-from github import FIRST_PULL_URL, NoAnswer, TimedOut, gh_json_page, head_pulls_path, run_gh
+from github import NoAnswer, TimedOut, gh_json_page, run_gh
+from github_pulls import FIRST_PULL_URL, head_pulls_path
 
 USAGE = green.USAGE
 SCRIPTS = paths.resolved_scripts_of(__file__)

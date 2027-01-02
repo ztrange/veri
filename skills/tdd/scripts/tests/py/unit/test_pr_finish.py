@@ -4,6 +4,7 @@ import importlib
 import os
 
 import pytest
+from veri import github_pulls
 
 URL = "https://github.com/o/r/pull/42"
 HEAD = "b" * 40
@@ -407,7 +408,7 @@ def test_4879_with_pull_requests_down_it_reads_no_pr_list_and_writes_its_done_ev
 
 def test_5145_pr_url_asks_for_the_worktrees_branch_pulls_and_reads_the_first_listed_pull(monkeypatch, tmp_path):
     from process_fakes import gh_query
-    fused, github = importlib.import_module("veri.fused"), importlib.import_module("veri.github")
+    fused = importlib.import_module("veri.fused")
     pulls = '[{"html_url": "%s"}, {"html_url": "https://github.com/o/r/pull/7"}]' % URL
     asked = []
 
@@ -415,7 +416,7 @@ def test_5145_pr_url_asks_for_the_worktrees_branch_pulls_and_reads_the_first_lis
         if (name, args) == ("git", ("branch", "--show-current")):
             return 0, "tdd/12-thing\n", ""
         asked.append(args)
-        if name == "gh" and args[:2] == ("api", github.head_pulls_path("tdd/12-thing")) and args[2:3] == ("-q",):
+        if name == "gh" and args[:2] == ("api", github_pulls.head_pulls_path("tdd/12-thing")) and args[2:3] == ("-q",):
             return gh_query(args[3], pulls)
         return 1, "", "unexpected call\n"
 
@@ -428,12 +429,12 @@ def test_5145_pr_url_asks_for_the_worktrees_branch_pulls_and_reads_the_first_lis
 def test_5145_pr_url_with_no_pull_listed_stops_with_exit_2_naming_the_branch_never_returning_null(monkeypatch,
                                                                                                   tmp_path):
     from process_fakes import gh_query
-    fused, github = importlib.import_module("veri.fused"), importlib.import_module("veri.github")
+    fused = importlib.import_module("veri.fused")
 
     def fake(name, *args, cwd=None, env=None, **kw):
         if (name, args) == ("git", ("branch", "--show-current")):
             return 0, "tdd/12-thing\n", ""
-        if name == "gh" and args[:2] == ("api", github.head_pulls_path("tdd/12-thing")) and args[2:3] == ("-q",):
+        if name == "gh" and args[:2] == ("api", github_pulls.head_pulls_path("tdd/12-thing")) and args[2:3] == ("-q",):
             return gh_query(args[3], "[]")
         return 1, "", "unexpected call\n"
 

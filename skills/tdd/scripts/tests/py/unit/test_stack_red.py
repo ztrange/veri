@@ -18,7 +18,7 @@ def run(n, status="completed", conclusion="failure"):
 
 
 class World:
-    """The stack's span as stack_branch.ahead answers it, the runs github.workflow_runs lists, and every branch read."""
+    """The stack's span as stack_branch.ahead answers it, the runs github_stack.workflow_runs lists, and every branch read."""
 
     def __init__(self, monkeypatch, stack_red, runs, span=("stack", "trunk", [])):
         self.read = []
@@ -35,7 +35,7 @@ class World:
             return list(runs)
 
         monkeypatch.setattr(stack_red.stack_branch, "ahead", ahead)
-        monkeypatch.setattr(stack_red.github, "workflow_runs", workflow_runs)
+        monkeypatch.setattr(stack_red.github_stack, "workflow_runs", workflow_runs)
 
 
 @pytest.mark.parametrize("conclusion", ["failure", "timed_out"])
@@ -126,7 +126,7 @@ def test_a_newest_run_not_completed_is_answered_by_the_newest_completed_run_on_i
 
 
 def attempts(monkeypatch, stack_red, answers):
-    """github.run_attempt swapped for an in-process fake answering (status, conclusion) per (run id, attempt), or
+    """github_stack.run_attempt swapped for an in-process fake answering (status, conclusion) per (run id, attempt), or
     raising what it is given; every read recorded."""
     read = []
 
@@ -137,7 +137,7 @@ def attempts(monkeypatch, stack_red, answers):
             raise answer
         return answer
 
-    monkeypatch.setattr(stack_red.github, "run_attempt", run_attempt, raising=False)
+    monkeypatch.setattr(stack_red.github_stack, "run_attempt", run_attempt, raising=False)
     return read
 
 
@@ -236,7 +236,7 @@ class Outage:
 
         monkeypatch.setattr(stack_red.stack_branch, "named", name)
         monkeypatch.setattr(stack_red.stack_branch, "ahead", online)
-        monkeypatch.setattr(stack_red.github, "workflow_runs", online)
+        monkeypatch.setattr(stack_red.github_stack, "workflow_runs", online)
 
 
 def test_during_an_outage_a_stack_local_red_file_prints_its_sha_path_and_local_and_exits_0_with_no_github_call(

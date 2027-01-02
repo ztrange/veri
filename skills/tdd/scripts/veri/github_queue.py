@@ -39,6 +39,8 @@ import author_trust
 import close_landed
 import entry
 import github
+import github_issues
+import github_pulls
 import github_status
 import issue_body
 import ledger
@@ -228,7 +230,7 @@ def blocked(top):
 
 def open_titled(title):
     """The open issues titled exactly <title>; NoAnswer when GitHub gives none."""
-    found = json.loads(github.gh_issue_list("--state", "open", "--search", title + " in:title",
+    found = json.loads(github_issues.gh_issue_list("--state", "open", "--search", title + " in:title",
                                             "--json", "number,title,url,body"))
     return [row for row in found if row["title"] == title]
 
@@ -246,7 +248,7 @@ def _comment_write(e, read):
     """A `comment` entry's write; None when no pull request has its head or a trusted comment carries its key."""
     marker = MARKER % e["key"]
     if e.get("head"):
-        pulls = github.rest_items(github.head_pulls_path(e["head"]))
+        pulls = github.rest_items(github_pulls.head_pulls_path(e["head"]))
         if not pulls:
             print("github-queue.sh: dropped comment %s: no pull request has head %s" % (e["key"], e["head"]),
                   file=sys.stderr)

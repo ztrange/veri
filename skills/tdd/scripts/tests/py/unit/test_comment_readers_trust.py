@@ -19,6 +19,7 @@ import pytest
 EXEMPT = {
     "github": "the home of the readers",
     "github_adapters": "the port behind github's readers; decides nothing",
+    "github_issues": "fills the comments field of the issue search its callers ask for; decides nothing",
     "plan_publish": "posts step 2b's start comment through the comments path; reads no comment",
     "pointer_comment": "matches only its own pointer comment, by the gh login alone (stricter than trust): it edits it",
     "report_cache": "reports links and metrics fields only; nothing it reads changes a run (PRD 022, not in the set)",

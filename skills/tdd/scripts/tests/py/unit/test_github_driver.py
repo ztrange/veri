@@ -6,6 +6,7 @@ import sys
 
 import pytest
 from github_support import fake_gh, inheriting, unsized_argvs
+from veri import github_ready
 
 
 @pytest.fixture
@@ -242,7 +243,7 @@ def test_gh_pr_ready_reads_an_empty_veri_gh_driver_as_empty_and_refuses_it_not_a
     monkeypatch.setenv("VERI_GH_DRIVER", "")
 
     with pytest.raises(github.NoAnswer):
-        github.gh_pr_ready("12")
+        github_ready.gh_pr_ready("12")
 
     assert capsys.readouterr().err == "VERI_GH_DRIVER is '': expected auto, rest or graphql\n"
 
