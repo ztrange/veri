@@ -7,6 +7,8 @@ import subprocess
 
 import pytest
 
+from repo_builder import new_bare_repo, new_repo
+
 
 @pytest.fixture
 def rebase_onto_default():
@@ -31,8 +33,8 @@ def test_main_stops_with_exit_2_naming_the_file_and_the_kept_appends_when_they_c
         git(repo, "commit", "-q", "-m", message)
 
     origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    new_bare_repo(origin)
+    new_repo(seed)
     commit(seed, ".tdd/notes.md", "a\nb\nc\n", "initial")
     git(seed, "push", "-q", str(origin), "main")
     subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
@@ -64,7 +66,7 @@ def test_main_stops_the_resume_discard_with_exit_2_naming_the_file_and_the_kept_
                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.strip()
 
     clone = tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "-b", "tdd/1-a-run", str(clone)], check=True)
+    new_repo(clone, "tdd/1-a-run")
     (clone / ".tdd").mkdir()
     ledger = clone / ".tdd" / "issue-1.md"
     ledger.write_text("- [ ] step one\n")
@@ -106,8 +108,8 @@ def test_main_exits_2_naming_the_file_and_the_kept_appends_when_they_cannot_be_r
         git(repo, "commit", "-q", "-m", message)
 
     origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    new_bare_repo(origin)
+    new_repo(seed)
     commit(seed, {"file.txt": "base\n", ".tdd/issue-1.md": "- [ ] step one\n"}, "initial")
     git(seed, "push", "-q", str(origin), "main")
     subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
@@ -151,8 +153,8 @@ def test_main_exits_2_naming_the_file_and_the_kept_appends_when_they_cannot_be_r
         git(repo, "commit", "-q", "-m", message)
 
     origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    new_bare_repo(origin)
+    new_repo(seed)
     commit(seed, {"file.txt": "base\n", ".tdd/issue-1.md": "- [ ] step one\n"}, "initial")
     git(seed, "push", "-q", str(origin), "main")
     subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)

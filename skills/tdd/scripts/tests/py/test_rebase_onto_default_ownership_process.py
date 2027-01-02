@@ -7,6 +7,7 @@ import subprocess
 import pytest
 
 from rebase_onto_default_process_support import _4922_table
+from repo_builder import new_bare_repo, new_repo
 
 
 @pytest.fixture
@@ -42,8 +43,8 @@ def test_main_changes_no_owner_or_mode_beyond_what_git_rewrites_outside_a_cloud_
     umask = os.umask(0o022)
     try:
         origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
-        subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
-        subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+        new_bare_repo(origin)
+        new_repo(seed)
         commit(seed, "file.txt", "base\n", "initial")
         git(seed, "push", "-q", str(origin), "main")
         subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
@@ -104,8 +105,8 @@ def test_main_hands_every_tracked_file_it_rewrote_in_a_cloud_root_run_worktree_t
         git(repo, "commit", "-q", "-m", message)
 
     origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    new_bare_repo(origin)
+    new_repo(seed)
     commit(seed, {"file.txt": "base\n", ".tdd/issue-1.md": "- [ ] step one\n- [ ] step two\n"}, "initial")
     git(seed, "push", "-q", str(origin), "main")
     subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
@@ -173,8 +174,8 @@ def test_main_hands_every_tracked_file_it_rewrote_in_a_cloud_root_run_worktree_t
 
     a_rows, b_rows = [("PL1", "a one"), ("PL2", "a two")], [("PL3", "b one"), ("PL4", "b two")]
     origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    new_bare_repo(origin)
+    new_repo(seed)
     commit(seed, {"file.txt": "base\n", "REQUIREMENTS.md": requirements(a_rows, b_rows),
                   ".tdd/issue-1.md": "- [ ] step one\n"}, "initial")
     git(seed, "push", "-q", str(origin), "main")
@@ -234,7 +235,7 @@ def test_main_hands_each_tdd_file_whose_set_aside_appends_it_reapplied_to_uid_an
                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.strip()
 
     origin, clone = tmp_path / "origin.git", tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
+    new_bare_repo(origin)
     subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
     git(clone, "checkout", "-q", "-b", "main")
     (clone / ".tdd").mkdir()

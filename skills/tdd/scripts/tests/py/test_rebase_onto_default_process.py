@@ -8,6 +8,7 @@ import sys
 import pytest
 
 from conftest import SCRIPTS
+from repo_builder import new_bare_repo, new_repo
 
 
 @pytest.fixture
@@ -32,8 +33,8 @@ def test_main_rebases_a_real_branch_behind_origin_main_exits_0_prints_the_pre_re
         git(repo, "commit", "-q", "-m", message)
 
     origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    new_bare_repo(origin)
+    new_repo(seed)
     commit(seed, "file.txt", "base\n", "initial")
     git(seed, "push", "-q", str(origin), "main")
     subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
@@ -76,8 +77,8 @@ def test_main_refuses_with_2_naming_each_tracked_change_outside_tdd_and_starts_n
         git(repo, "commit", "-q", "-m", message)
 
     origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    new_bare_repo(origin)
+    new_repo(seed)
     commit(seed, "file.txt", "base\n", "initial")
     git(seed, "push", "-q", str(origin), "main")
     subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
@@ -120,8 +121,8 @@ def test_main_leaves_head_the_tree_and_the_rebase_state_untouched_when_up_to_dat
         root = tmp_path / name
         origin, seed, clone = root / "origin.git", root / "seed", root / "clone"
         root.mkdir()
-        subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
-        subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+        new_bare_repo(origin)
+        new_repo(seed)
         commit(seed, {"file.txt": "base\n"}, "initial")
         git(seed, "push", "-q", str(origin), "main")
         subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True,
@@ -176,8 +177,8 @@ def test_main_resolved_re_records_the_branch_base_as_the_onto_sha_a_hand_resolve
         git(repo, "commit", "-q", "-m", message)
 
     origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    new_bare_repo(origin)
+    new_repo(seed)
     commit(seed, "file.txt", "base\n", "initial")
     git(seed, "push", "-q", str(origin), "main")
     subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
@@ -226,8 +227,8 @@ def test_main_run_through_a_symlink_from_another_directory_rebases_the_callers_c
         git(repo, "commit", "-q", "-m", message)
 
     origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    new_bare_repo(origin)
+    new_repo(seed)
     commit(seed, "file.txt", "base\n", "initial")
     git(seed, "push", "-q", str(origin), "main")
     subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
@@ -279,8 +280,8 @@ def test_a_stacked_rebase_under_a_git_operations_outage_asks_origin_nothing_and_
         git(repo, "commit", "-q", "-m", message)
 
     origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    new_bare_repo(origin)
+    new_repo(seed)
     commit(seed, "CLAUDE.md", "veri: stack branch: stack\n", "initial")
     git(seed, "push", "-q", str(origin), "main")
     git(seed, "checkout", "-q", "-b", "stack")
@@ -342,8 +343,8 @@ def test_5049_after_a_conflicted_rebase_resolved_by_hand_the_push_rebased_from_t
         git(repo, "commit", "-q", "-m", message)
 
     origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    new_bare_repo(origin)
+    new_repo(seed)
     commit(seed, "file.txt", "base\n", "initial")
     git(seed, "push", "-q", str(origin), "main")
     subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
