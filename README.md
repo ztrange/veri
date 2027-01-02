@@ -69,14 +69,16 @@ veri grows in three rungs, each wrapping the previous — never a rewrite:
 
 ## Install
 
-veri is a Claude Code skill, not an application. Two skills are installed once, user-level, each
+veri is a Claude Code skill, not an application. Three skills are installed once, user-level, each
 as a symlink to this clone: `vinstall`, after which `/vinstall` links the skills you type into each
-project, as ignored symlinks, and `vish`, which develops a change test-first by hand, without a
-veri run:
+project, as ignored symlinks, `vish`, which develops a change test-first by hand, without a
+veri run, and `vreview`, which reviews the tests and the structure of a branch, a range or a path in
+any repository and only reports:
 
 ```sh
 ln -s "$(pwd)/skills/vinstall" ~/.claude/skills/vinstall
 ln -s "$(pwd)/skills/vish" ~/.claude/skills/vish
+ln -s "$(pwd)/skills/vreview" ~/.claude/skills/vreview
 ```
 
 `/vinstall` links six skills, the ones `LINKED` holds in
