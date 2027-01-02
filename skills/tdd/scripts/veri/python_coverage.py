@@ -45,7 +45,8 @@ def coverage_init(registry, options):
 DEFAULTS_RECORDER = """
 import json, os, sys
 
-ENTRIES = os.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "entries"),
+HERE = os.path.dirname(os.path.abspath(__file__))
+ENTRIES = os.open(os.path.join(HERE, "entries"),
                   os.O_WRONLY | os.O_APPEND | os.O_CREAT)
 TOOL = 3
 
@@ -55,9 +56,12 @@ def record(code, offset):
     return sys.monitoring.DISABLE
 
 
-sys.monitoring.use_tool_id(TOOL, "veri_codebase_health")
-sys.monitoring.register_callback(TOOL, sys.monitoring.events.PY_START, record)
-sys.monitoring.set_events(TOOL, sys.monitoring.events.PY_START)
+if hasattr(sys, "monitoring"):
+    sys.monitoring.use_tool_id(TOOL, "veri_codebase_health")
+    sys.monitoring.register_callback(TOOL, sys.monitoring.events.PY_START, record)
+    sys.monitoring.set_events(TOOL, sys.monitoring.events.PY_START)
+else:
+    open(os.path.join(HERE, "unmonitored"), "w").close()
 
 
 def coverage_init(registry, options):
@@ -109,6 +113,12 @@ def recorded_line_1_calls(scratch):
 
 def recorded_entries(scratch):
     return recorded_by_path(scratch, "entries")
+
+
+def unmonitored_reason(scratch):
+    if os.path.exists(os.path.join(scratch, "unmonitored")):
+        return "a default value that runs code on its function's body line needs Python 3.12 or later"
+    return None
 
 
 def measured_arcs(scratch):
