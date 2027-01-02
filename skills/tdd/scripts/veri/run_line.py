@@ -26,6 +26,8 @@ Interface:
                           the full test command a verifier runs, as bytes: the repo's all-tier command, read as
                           run_lines reads its lines (at <branch_base>, declared lines only, BaseUnresolved likewise),
                           or `the test command` when it declares none. veri's own tree declares `make test`.
+                          With <branch_base> the `all` command of that commit's veri.toml comes ahead of the line, as in
+                          run_lines.
   run_lines(root=".", branch_base="")
                           (changed, one) as bytes: the command running the test files affected-suites.sh printed,
                           and the
@@ -122,7 +124,8 @@ def base_claude_md(root=".", branch_base=""):
 
 
 def full_line(root=".", branch_base=""):
-    return detect_test_command.resolved("all", None, root, base_claude_md(root, branch_base)) or UNDECLARED
+    claude_md, _, veri_toml = _at_base(branch_base, root)
+    return detect_test_command.resolved("all", None, root, claude_md, veri_toml) or UNDECLARED
 
 
 def run_lines(root=".", branch_base=""):

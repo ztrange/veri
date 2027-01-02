@@ -192,14 +192,14 @@ def declared_command(tier, root, claude_md=None, veri_toml=None):
     return declared_in_text(claude_md, b"veri: " + os.fsencode(tier) + suffix)
 
 
-def decide(tier, issue, root, claude_md=None):
+def decide(tier, issue, root, claude_md=None, veri_toml=None):
     if tier not in NEVER_FROM_ISSUE and issue and os.path.isfile(issue):
         try:
             answer_from_file(issue, b"Test command:")
         except Answer as found:
             if found.command != resolved("fast", issue, root) and not selects_subset(found.command, root):
                 raise
-    declared = declared_command(tier, root, claude_md)
+    declared = declared_command(tier, root, claude_md, veri_toml)
     if declared is not None:
         raise Answer(declared)
     if tier in DECLARED_ONLY or claude_md is not None:
@@ -213,9 +213,9 @@ def decide(tier, issue, root, claude_md=None):
     infer(root)
 
 
-def resolved(tier, issue, root, claude_md=None):
+def resolved(tier, issue, root, claude_md=None, veri_toml=None):
     try:
-        decide(tier, issue, root, claude_md)
+        decide(tier, issue, root, claude_md, veri_toml)
     except Answer as found:
         return found.command
     return None

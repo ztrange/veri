@@ -151,6 +151,25 @@ def test_run_lines_with_a_branch_base_runs_the_quiet_command_of_the_veri_toml_th
     assert seen == {"both": ["base-toml"], "line_only": ["base-claude"]}
 
 
+@pytest.mark.process("git init and commit run for real in a scratch repository, then full_line at commits of it")
+def test_full_line_with_a_branch_base_is_the_all_command_of_the_veri_toml_that_commit_holds_6840(tmp_path):
+    def files(prefix):
+        return {"veri.toml": "[commands]\nall = '%s-toml'\n" % prefix,
+                "CLAUDE.md": "veri: all tests: %s-claude\n" % prefix}
+
+    repo = new_repo(tmp_path)
+    line_only = commit_all(repo, "an all-tests line", **{"CLAUDE.md": files("base")["CLAUDE.md"]})
+    both = commit_all(repo, "both all-tests commands", **files("base"))
+    commit_all(repo, "the branch's own commands", **files("branch"))
+    for name, text in files("uncommitted").items():
+        (repo / name).write_text(text)
+    run_line = importlib.import_module("veri.run_line")
+
+    seen = {held: run_line.full_line(str(repo), base) for held, base in (("both", both), ("line_only", line_only))}
+
+    assert seen == {"both": b"base-toml", "line_only": b"base-claude"}
+
+
 @pytest.mark.process("the changed command run by a real sh over a stub quiet test files command")
 def test_6123_changed_run_keeps_exit_2_of_a_quiet_command_that_refuses_no_path_as_unowned(tmp_path):
     (tmp_path / "CLAUDE.md").write_text('veri: one test file: ./one.sh "$1"\nveri: quiet test files: ./quiet.sh\n')
