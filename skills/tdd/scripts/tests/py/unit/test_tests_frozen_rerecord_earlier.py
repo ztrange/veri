@@ -1083,3 +1083,49 @@ def test_check_earlier_counts_a_const_let_or_var_line_as_a_helper_definition_onl
         beside.append(run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=tmp_path)[0])
 
     assert (rerecorded, required, beside) == (0, (0, "", ""), [0, 1, 1, 1, 1])
+
+
+def test_check_earlier_refuses_a_case_as_unheld_only_when_every_candidate_caller_body_finds_the_helper_unheld_6813(
+        tmp_path, run_cli, tests_frozen, fed_commits):
+    earlier, edit, later = STEPS
+    reader, identity = (importlib.import_module(name) for name in ("case_reader", "case_identity"))
+    record_format = importlib.import_module("frozen_record")
+    go_tail = "func tail(t *testing.T, x int) {\n\t_ = x + 2\n}\n"
+    go_case = "func TestH(t *testing.T) {\n\tcheck(t, 1)\n\t_ = `\n}\n`\n\ttail(t, 2)\n}\n"
+    py_tail = "def tail(x):\n    return x + 2\n"
+    py_case = PY_CASE + "\n\nRESULT = tail(2)\n"
+    shapes = {
+        "only the whole body calls the moved helper": (
+            GO_SUITE, "TestH", GO_HEAD, GO_CHECK, go_tail, go_case, "checks.go", GO_HEAD, GO_HEAD,
+            lambda text: reader.brace_cut_go(text[text.index(go_case):])),
+        "only the earlier cut calls the moved helper": (
+            "tests/test_calc.py", "test_h", "", PY_CHECK, py_tail, py_case, "tests/helpers.py", "",
+            "from helpers import tail\n\n\n", lambda text: dict(reader.old_cut_cases_all(text))["test_h"]),
+    }
+    checked = {}
+    for shape, (source, name, head, kept, moved, case, home, home_head, new_head, cut) in shapes.items():
+        root = tmp_path / name
+        root.mkdir()
+        repo = _based(root, fed_commits)
+        text = head + kept + "\n\n" + moved + "\n\n" + case
+        (root / source).write_text(text)
+        run_cli(tests_frozen, ["record", "--step", earlier, source], cwd=root)
+        recorded = cut(text)
+        (record,) = (root / ".tdd").glob("tests-frozen-*.record")
+        lines = [record_format.body_line(source, name, recorded) if line.startswith("body: %s\t%s\t" % (source, name))
+                 else line for line in record.read_text().splitlines() if line != "format: 2"]
+        lines.append("helpers: %s\t%s\t%s" % (source, name, identity.helper_digest(kept, kept)))
+        record.write_text("\n".join(lines) + "\n")
+        repo.add(source)
+        repo.commit("red")
+        ledger = root / LEDGER
+        ledger.write_text("- [x] %s\n- [x] %s\n- [ ] %s\n" % STEPS)
+        repo.add(LEDGER)
+        repo.commit("ledger")
+        (root / home).write_text(home_head + moved.replace("+ 2", "+ 3"))
+        (root / source).write_text(new_head + kept + "\n\n" + case)
+        repo.add(source, home)
+        repo.commit("move one helper, changing it")
+        checked[shape] = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=root)[:2]
+
+    assert checked == dict.fromkeys(shapes, (0, ""))

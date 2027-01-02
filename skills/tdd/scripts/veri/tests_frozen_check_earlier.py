@@ -203,7 +203,7 @@ def _tick_finder(ledger):
 
 
 def _helper_left_changed(frozen, case_texts):
-    return bool(frozen.frozen_at) and any(moved_helper.helper_unheld(frozen, case_text) for case_text in case_texts)
+    return bool(frozen.frozen_at) and all(moved_helper.helper_unheld(frozen, case_text) for case_text in case_texts)
 
 
 def _judge_earlier(step, records, spared, ticked_at):
