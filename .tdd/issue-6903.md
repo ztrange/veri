@@ -26,7 +26,7 @@
 - [x] delete the code written ahead of its test: The `go test` run of each case of a `covered` Go row gets an empty standard input, as every other suite `mutation-parity.sh` runs does ⟦early-code⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧
 - [x] The `go test` run of each case of a `covered` Go row gets an empty standard input, as every other suite `mutation-parity.sh` runs does ⟦added⟧ ⟦criterion 1⟧
 - [x] delete the extra code of what verify-branch rejected: UNPINNED: only a `covered` row of a `_test.go` suite takes the Go path in `suite_results`; a row of any other fate goes where it did before; UNPINNED: when both the old and the kept case's package fail to build under the patch, the does-not-build line names the old case ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
-- [ ] delete the code written ahead of its test: fix what verify-branch rejected: UNPINNED: only a `covered` row of a `_test.go` suite takes the Go path in `suite_results`; a row of any other fate goes where it did before ⟦early-code⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧
+- [x] delete the code written ahead of its test: fix what verify-branch rejected: UNPINNED: only a `covered` row of a `_test.go` suite takes the Go path in `suite_results`; a row of any other fate goes where it did before ⟦early-code⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧
 - [ ] fix what verify-branch rejected: UNPINNED: only a `covered` row of a `_test.go` suite takes the Go path in `suite_results`; a row of any other fate goes where it did before ⟦branch-repair⟧ ⟦criterion 1⟧
 
 ## Extra code this run removed
