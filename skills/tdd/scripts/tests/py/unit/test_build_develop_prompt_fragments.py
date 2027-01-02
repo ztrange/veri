@@ -79,10 +79,10 @@ def test_revise_slot_fillers_are_read_from_their_prompt_fragments(tmp_path, caps
 
     red, green, contract_a = render("red"), render("green"), render("contract-a")
 
-    assert [(code, [slot for slot, text in slots.items() if text in out]) for code, out, _ in (red, green, contract_a)] == [
-        (0, ["test-rewrite-grant"]),
-        (0, ["test-rewrite-none", "wrong-test-report", "wrong-test-format"]),
-        (0, ["test-move-contract-a"]),
+    assert [(code, out) for code, out, _ in (red, green, contract_a)] == [
+        (0, b"[PLANTED-GRANT][][]\n"),
+        (0, b"[PLANTED-NONE][PLANTED-REPORT][PLANTED-FORMAT]\n"),
+        (0, b"[PLANTED-MOVE][][]\n"),
     ]
 
 
