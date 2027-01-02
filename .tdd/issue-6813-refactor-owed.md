@@ -29,3 +29,4 @@ applied | 73137ca566 | Data Clumps: Introduce Parameter Object — `name, text, 
 - Leaky Scope: Move Statements into Function — the module-level `_PYTHON_IMPORT` and `_JS_IMPORT` in `skills/tdd/scripts/veri/moved_helper.py` are each used by one function only
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_tests_frozen_rerecord_earlier.py`, the new copy-holding-files `_6813` case repeats the setup of the other `_6813` cases (record, `helpers:` line, "red" commit, ticked ledger commit, helper move)
 - test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_tests_frozen_rerecord_earlier.py` is 850 lines, over the 400-line threshold
+taken | Data Clumps: Introduce Parameter Object — `name, recorded, frozen_at` travel together in `_helper_left_changed` (`skills/tdd/scripts/veri/tests_frozen_check_earlier.py`) and `helper_unheld` (`skills/tdd/scripts/veri/moved_helper.py`)
