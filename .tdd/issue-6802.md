@@ -17,7 +17,7 @@
 - [x] fix what verify-branch rejected: UNPINNED: `name_session` redacts the edited comment body through `github.published` ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] apply the refactoring the structural pass left: Leaky Scope: Move Statements into Function — `USAGE` is used only by `main()`; behaviour stays unchanged, a test file changes only to follow a name this refactoring moved or changed, no assertion line changes, not even to follow such a name, and a refactoring that needs one changed is not started and nothing is committed ⟦owed-refactor⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 4⟧
 - [x] delete the extra code of what verify-branch rejected: UNPINNED: `name_session` rewrites only the first held Run state comment (removing `[:1]` in `pointer_comment.py` leaves every test green); UNPINNED: a launch with no `CLAUDE_CODE_REMOTE_SESSION_ID` passes an inherited `VERI_DEV_SESSION` on to the conductor (`prepare_environment` in `conductor_launch.py`; popping it leaves every test green); UNPINNED: a launch refused because no prompt could be built leaves the pointer comment untouched (moving `name_session` above that refusal in `launch` leaves every test green) ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
-- [x] fix what verify-branch rejected: UNPINNED: `name_session` rewrites only the first held Run state comment (removing `[:1]` in `pointer_comment.py` leaves every test green) ⟦branch-repair⟧ ⟦criterion 4⟧ ⟂ refactor pending
+- [x] fix what verify-branch rejected: UNPINNED: `name_session` rewrites only the first held Run state comment (removing `[:1]` in `pointer_comment.py` leaves every test green) ⟦branch-repair⟧ ⟦criterion 4⟧
 
 ## Extra code this run removed
 
