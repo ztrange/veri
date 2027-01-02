@@ -18,7 +18,7 @@ FILES_WITH_AN_INLINE_STUB = {
     "test_issue_worktree_process.py": "inline stubs, not yet on write_stub",
     "test_mutation_parity_process.py": "inline stubs, not yet on write_stub",
     "test_no_product_caller_process.py": "inline stubs, not yet on write_stub",
-    "test_parallel_conductors.py": "inline stubs, not yet on write_stub",
+    "test_parallel_conductors_real_launch.py": "inline stubs, not yet on write_stub",
     "test_pinned_scripts_process.py": "inline stubs, not yet on write_stub",
     "test_queued_merge_process.py": "inline stubs, not yet on write_stub",
     "test_run_conductor_process.py": "inline stubs, not yet on write_stub",

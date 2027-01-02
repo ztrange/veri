@@ -20,7 +20,7 @@ FILES_RUNNING_GIT_INIT = (
     "test_install_links_process.py",
     "test_issue_worktree_process.py",
     "test_mutation_parity_process.py",
-    "test_parallel_conductors.py",
+    "test_parallel_conductors_real_launch.py",
     "test_preflight_process.py",
     "test_queued_merge_process.py",
     "test_run_conductor_process.py",

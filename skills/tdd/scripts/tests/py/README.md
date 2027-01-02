@@ -52,6 +52,7 @@ Directly under `tests/py/`, beside `conftest.py`; import them flat (`from repo_b
 - `gh_login.py`: `answer_user(monkeypatch, login="veri-bot", returncode=0, stderr="")` says who is logged in: `github.gh_api` answers the path `user` with `login`, or, with a non-zero `returncode`, fails with it and `stderr`; every other path goes to the `gh_api` that was in place; returns the list that grows by one each time `user` is asked.
 - `grade_prose_process_support.py`: What the grade-prose.sh process cases share: the stub claude, a requirements list and a unit's prose.
 - `leaf_waits.py`: `leaf_started(read_pid, sleep, clock)` and `leaf_left(pid, alive, sleep, clock)`, waits on a real leaf bounded far above load delay; `sleep` and `clock` are injected so a small case drives them.
+- `parallel_conductors_support.py`: The fake supervise.sh, the faked git, clock and kill, and the fixture builders that the `test_parallel_conductors*.py` files share.
 - `pass_marker.py`: `write_pass_marker(root, step, head, tree="tree")` writes a check-earlier pass marker.
 - `preflight_main_tree.py`: the autouse fixture `main_tree_from_the_listing`, which makes `run_dir.main_tree` answer the first worktree of a preflight case's `run_script` fake; a case file gets it by importing the name.
 - `process_fake_detection.py`: `installs_a_subprocess_fake(source)` (text or parsed nodes), which test source installs its own fake on `subprocess`; behind `unit/test_local_process_fakes.py`.
