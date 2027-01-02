@@ -85,7 +85,7 @@ def idle(days, head, code_limit, test_limit):
         if name in changed or not name.endswith(codebase_health.SOURCE_SUFFIXES):
             continue
         blob = git.git("cat-file", "blob", f"{head}:{name}", capture_output=True, check=True).stdout
-        length = blob.count(b"\n")
+        length = len(io.BytesIO(blob).readlines())
         limit = test_limit if codebase_health.is_test_file(name) else code_limit
         if length > limit and not generated(name):
             over.append((length, name, limit))
