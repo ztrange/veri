@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from queued_merge_process_support import FAKE_GH_WITH_BODY, SCRIPTS, plant
+from merge_queue_process_support import FAKE_GH_WITH_BODY, SCRIPTS, plant
 from repo_builder import commit_all, git
 from stub_script import write_stub
 from test_run_dir_process import separate_git_dir, submodule

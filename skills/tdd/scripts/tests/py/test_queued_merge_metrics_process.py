@@ -6,7 +6,7 @@ import subprocess
 
 import pytest
 
-from queued_merge_process_support import FAKE_GH_WITH_BODY, SCRIPTS, plant
+from merge_queue_process_support import FAKE_GH_WITH_BODY, SCRIPTS, plant
 from repo_builder import git
 
 

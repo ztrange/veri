@@ -8,7 +8,7 @@ import time
 
 import pytest
 
-from queued_merge_process_support import FAKE_GH, FAKE_GH_GREEN, FAKE_GIT, SCRIPTS, plant
+from merge_queue_process_support import FAKE_GH, FAKE_GH_GREEN, FAKE_GIT, SCRIPTS, plant
 
 
 @pytest.mark.process("queued-merge.sh and merge-lock.sh run as /bin/sh shims in a scratch repository, with gh and git planted on PATH")
