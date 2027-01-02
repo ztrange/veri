@@ -34,7 +34,7 @@ def read(path):
 
 
 def break_timeout(spec):
-    if seconds := tunables.read(tunables.MUTATION_PROBE_TIMEOUT_KNOB):
+    if (seconds := tunables.read(tunables.MUTATION_PROBE_TIMEOUT_KNOB, None)) is not None:
         return os.fsencode(seconds)
     try:
         record = read(spec.removesuffix(run_dir.SPEC_SUFFIX) + run_dir.PREFLIGHT_SUFFIX)
