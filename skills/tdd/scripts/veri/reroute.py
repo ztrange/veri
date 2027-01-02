@@ -13,12 +13,15 @@ from typing import NamedTuple
 import fused
 import fused_step
 import ledger
+import named_stage
 import red_half
 import report as leaf_report
 import run_dir
 from ledger import handed_out
 
 NAME = "reroute"
+VERIFY = "verify"
+STAGE = named_stage.Stage(VERIFY)
 USAGE = "usage: reroute.sh <n> <report>"
 SPEC = run_dir.spec("", "%s")
 LEDGER = run_dir.ledger("", "%s")
@@ -93,7 +96,7 @@ def run(n, report):
         if code == 1:
             revise_red(step_at, red, values)
         if code != 0:
-            raise fused.Stop("verify", "wait-leaf.sh %s exit %d" % (at, code), code)
+            raise STAGE.at(fused.Stop, "wait-leaf.sh %s exit %d" % (at, code), code)
         values["verify"] = values["verify"][1:]
         at = verify(step_at, settled, values) if values["verify"] else None
     return finish(step_at, values, red)
@@ -169,14 +172,14 @@ def verify(step_at, settled, values):
     run-verdict.sh arguments (RRT10). The leaf launched; None with `red` switched off, the skip marked as Red's
     *Switched off* marks it (RRT7, ADR-0033)."""
     wt, n, step = step_at
-    fused.checked("verify", fused.script("tests-frozen.sh"), "check-earlier", LEDGER % n, "--step", step,
-                  *[arg for case in values["cases"] for arg in ("--except", case)], cwd=wt)
+    STAGE.at(fused.checked, fused.script("tests-frozen.sh"), "check-earlier", LEDGER % n, "--step", step,
+             *[arg for case in values["cases"] for arg in ("--except", case)], cwd=wt)
     if fused_step.verify_switched_off(wt, n, "red"):
-        fused_step.skip_verdict("verify", fused_step.StepRun(n, wt, step, values), "red")
+        STAGE.at(fused_step.skip_verdict, fused_step.StepRun(n, wt, step, values), "red")
         return None
     path, target = values["verify"][0]
-    red_half.launch_verdict("verify", fused_step.StepRun(n, wt, step, {"test_path": path, "target_test": target}),
-                            settled)
+    STAGE.at(red_half.launch_verdict, fused_step.StepRun(n, wt, step, {"test_path": path, "target_test": target}),
+             settled)
     fused.save_wait(wt, n, NAME, red_half.VERDICT_RED, values)
     return red_half.VERDICT_RED
 
