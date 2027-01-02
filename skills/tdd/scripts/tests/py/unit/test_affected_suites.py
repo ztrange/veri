@@ -402,3 +402,22 @@ def test_a_changed_module_lists_the_files_split_from_its_test_file_6883(
     assert selected_for(fake_processes, run_cli, affected, tmp_path, "skills/tdd/scripts/veri/foo.py", files) == [
         PY + "test_foo.py", PY + "test_foo_groups.py", PY + "test_foo_own_cases.py", PY + "unit/test_foo.py",
         PY + "unit/test_foo_refusals.py"]
+
+
+def test_a_changed_module_lists_no_file_of_a_module_whose_name_it_prefixes_6883(
+        fake_processes, run_cli, affected, tmp_path):
+    def cases_of(module, *also_loads):
+        return '"""In-process cases for veri/%s.py."""\n' % module + "".join(
+            'importlib.import_module("veri.%s")\n' % m for m in (module, *also_loads))
+
+    veri = SCRIPTS_REL + "veri/"
+    own = {PY + "test_verify.py": cases_of("verify"), PY + "unit/test_verify.py": cases_of("verify"),
+           PY + "test_verify_home_gitconfig.py": cases_of("verify"),
+           PY + "unit/test_verify_gates.py": cases_of("verify", "verify_branch")}
+    other = {PY + "test_verify_branch.py": cases_of("verify_branch"),
+             PY + "unit/test_verify_branch.py": cases_of("verify_branch", "verify"),
+             PY + "test_verify_branch_repair_steps.py": cases_of("verify_branch"),
+             PY + "unit/test_verify_branch_held_gaps.py": cases_of("verify_branch", "verify")}
+    files = {veri + "verify_branch.py": "", **own, **other}
+
+    assert selected_for(fake_processes, run_cli, affected, tmp_path, veri + "verify.py", files) == sorted(own)
