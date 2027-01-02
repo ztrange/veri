@@ -45,6 +45,7 @@ def test_main_given_idle_prints_the_long_source_files_of_the_default_branch_unch
     code, out, err = run_cli(file_length, ["--idle", "7"], cwd=str(repo))
 
     assert (code, out) == (1, "idle.py 401 400\n"), err
+    assert run_cli(file_length, ["--idle", "2"], cwd=str(repo))[:2] == (1, "busy.py 402 400\nidle.py 401 400\n")
 
 
 @pytest.mark.process("file-length --idle's git calls in a repository built by repo_builder, its commit dated")
