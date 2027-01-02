@@ -842,6 +842,31 @@ def test_functions_tested_of_a_go_repository_counts_once_each_function_entered_i
     assert (code, printed.get("functions"), printed.get("functions_tested")) == (0, 3, 3), err
 
 
+@pytest.mark.process("git ls-files and a real go test run of a failing case by the fast command")
+def test_a_failing_go_test_case_leaves_the_go_run_figures_out_as_a_failed_fast_run_6694(
+        tmp_path, run_cli, monkeypatch):
+    codebase_health = importlib.import_module("veri.codebase_health")
+    monkeypatch.delenv("GOFLAGS", raising=False)
+    repo = new_repo(tmp_path / "repo")
+    files = {
+        "CLAUDE.md": "veri: fast tests: `go test ./...`\n",
+        "go.mod": "module example.test/m\n\ngo 1.21\n",
+        "lib/lib.go": "package lib\n\nfunc Own() int {\n\treturn 1\n}\n",
+        "lib/lib_test.go": ('package lib\n\nimport "testing"\n\n'
+                            'func TestFails(t *testing.T) {\n\tOwn()\n\tt.Fatal("broken")\n}\n'),
+    }
+    for name, text in files.items():
+        (repo / name).parent.mkdir(parents=True, exist_ok=True)
+        (repo / name).write_text(text)
+    commit_all(repo, "module")
+
+    code, out, err = run_cli(codebase_health, [], cwd=repo)
+
+    printed = json.loads(out or "{}")
+    figures = [key for key in ("unit_tests", "unit_seconds", "functions_tested") if key in printed]
+    assert (code, figures, "the fast command exited 1" in err) == (0, [], True), err
+
+
 @pytest.mark.process("git ls-files and two real go test runs by the fast command, over one Go test cache")
 def test_the_go_fast_run_is_never_answered_from_gos_test_cache(tmp_path, run_cli, monkeypatch):
     codebase_health = importlib.import_module("veri.codebase_health")
