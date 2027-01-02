@@ -459,3 +459,14 @@ def test_a_changed_module_lists_a_split_file_fitting_a_longer_module_that_loads_
     files = {**{veri + m + ".py": "" for m in longer}, **own, **other}
 
     assert selected_for(fake_processes, run_cli, affected, tmp_path, veri + "tests_frozen.py", files) == sorted(own)
+
+
+def test_a_changed_module_lists_a_split_file_fitting_a_longer_module_that_does_not_parse_6883(
+        fake_processes, run_cli, affected, tmp_path):
+    veri = SCRIPTS_REL + "veri/"
+    own = {PY + "unit/test_verify.py": "",
+           PY + "unit/test_verify_gates_broken.py": 'importlib.import_module("veri.verify_gates")\ndef (:\n'}
+    other = {PY + "unit/test_verify_gates.py": '"""In-process cases for veri/verify_gates.py."""\n'}
+    files = {veri + "verify_gates.py": "", **own, **other}
+
+    assert selected_for(fake_processes, run_cli, affected, tmp_path, veri + "verify.py", files) == sorted(own)

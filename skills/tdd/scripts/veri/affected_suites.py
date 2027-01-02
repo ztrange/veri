@@ -185,7 +185,10 @@ def loads(path, name):
 
 def split_of(path, name, longer):
     fitting = [m for m in longer if basename(path).startswith(("test_%s.py" % m, "test_%s_" % m))]
-    if not fitting or docstring_names(path, name):
+    try:
+        if not fitting or docstring_names(path, name):
+            return True
+    except SyntaxError:
         return True
     return loads(path, name) and not any(docstring_names(path, m) or loads(path, m) for m in fitting)
 
@@ -193,8 +196,8 @@ def split_of(path, name, longer):
 def pytest_files_of(name):
     """The test files of module <name>: test_<name>.py, unit/test_<name>.py, test_<name>_*.py in both directories but
     unit/test_<name>_process.py and the files of a veri/ module whose name <name> prefixes (unless the file's docstring
-    names veri/<name>.py, or names no such module and the text names veri.<name> and none of them), and every process
-    test file naming the module (#4425)."""
+    names veri/<name>.py or does not parse, or names no such module and the text names veri.<name> and none of them),
+    and every process test file naming the module (#4425)."""
     unsplit = "%s/test_%s_process.py" % (PYTEST_DIRS[1], name)
     longer = [m for m in (basename(p, ".py") for p in suites(VERI_MODULES)) if m.startswith(name + "_")]
     return [s for d in PYTEST_DIRS for s in existing("%s/test_%s.py" % (d, name))] + [
