@@ -84,7 +84,7 @@ def test_on_the_repository_holding_its_own_scripts_it_names_cloud_setup_through_
     assert json.loads(settings.read_text()) == {"hooks": {"SessionStart": [cloud_hook(SETUP)]}}
 
 
-def test_on_a_repository_other_than_veris_own_it_exits_2_with_one_stderr_line_and_writes_nothing(tmp_path, run_cli, cloud_install):
+def test_on_a_repository_other_than_veris_own_it_exits_3_with_one_line_and_writes_nothing(tmp_path, run_cli, cloud_install):
     code, out, err = run_cli(cloud_install, [str(tmp_path)])
 
     said = out + err
