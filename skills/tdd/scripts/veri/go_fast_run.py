@@ -12,11 +12,9 @@ from health_figures import FUNCTIONS_TESTED, GO_MOD, UNIT_SECONDS, UNIT_TESTS, f
 def keep_each_profile(scratch, profile):
     KEEP_PROFILE = """#!/bin/sh
 "$@"
-status=$?
 for arg; do
     case $arg in -test.coverprofile=*) cp "${{arg#*=}}" "$(mktemp {}.XXXXXX)" ;; esac
 done
-exit $status
 """
     wrapper = os.path.join(scratch, "exec")
     with open(wrapper, "w") as script:
