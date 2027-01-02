@@ -104,3 +104,32 @@ def test_6849_the_break_timeout_slot_from_a_preflight_record_is_never_over_600(t
     code, out, err = run_cli(module, ["legacy", str(spec), "make test", str(ledger)], cwd=tmp_path)
 
     assert (code, out.split()) == (0, ["600", "shared"]), err
+
+
+@pytest.mark.parametrize(("builder", "template", "shared", "argv", "closing"), [
+    ("veri.build_develop_prompt", "develop-legacy.md", "_develop-shared.md",
+     ["legacy", "{spec}", "make test", "{ledger}"], []),
+    ("veri.build_verify_prompt", "verify-diff.md", "_shared.md",
+     ["--step", "s", "--fast-cmd", "make unit", "--branch-base", "0123abc", "diff", "{spec}", "4567def"],
+     ["closing"]),
+], ids=["develop-legacy", "verify-diff"])
+def test_6849_the_break_timeout_slot_is_the_set_mutation_probe_timeout_in_place_of_what_the_preflight_record_gives(
+        tmp_path, monkeypatch, run_cli, builder, template, shared, argv, closing):
+    module = importlib.import_module(builder)
+    prompts = tmp_path / "prompts"
+    prompts.mkdir()
+    (prompts / template).write_text("{{BREAK_TIMEOUT}}\n{{SHARED}}\n")
+    (prompts / shared).write_text("shared\n")
+    (prompts / "_verify-output-contract.md").write_text("closing\n")
+    monkeypatch.setattr(module, "PROMPTS", str(prompts))
+    monkeypatch.setenv("VERI_MUTATION_PROBE_TIMEOUT", "45")
+    monkeypatch.delenv("VERI_ISSUE", raising=False)
+    spec = tmp_path / "issue-12-spec.md"
+    spec.write_text("the spec\n")
+    (tmp_path / "issue-12-preflight").write_text("baseline=67\nfull=6\n")
+    ledger = tmp_path / "issue-12.md"
+    ledger.write_text("# Plan for #12\n")
+
+    code, out, err = run_cli(module, [arg.format(spec=spec, ledger=ledger) for arg in argv], cwd=tmp_path)
+
+    assert (code, out.split()) == (0, ["45", "shared", *closing]), err
