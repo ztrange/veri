@@ -65,6 +65,7 @@ Directly under `tests/py/`, beside `conftest.py`; import them flat (`from repo_b
 - `skill_sections.py`: `section(skill, heading)`, `heading_window`, `plain`, `has` ... read a heading's slice of SKILL.md-like prose with markup stripped.
 - `step_script.py`: `run_script(script, cwd, env)` runs the text of a workflow step's `run` with `bash -e`, as Actions does, and returns the finished process; the case carries `process("...")`.
 - `stub_script.py`: `write_stub(path, body)` writes `#!/bin/sh\n` then `body`, sets mode 0755 and returns `path`: the one writer of a stub script a case puts in place of a real executable.
+- `supervise_process_support.py`: Helpers the supervise.sh process cases share: the clean environment, the fakes and the stub leaves.
 - `tree_index.py`: `TestFile`, `VeriModules(directory)` (every `*.py` of one directory by stem: `names`, `path`, `text`, `tree`), `tests_py_index_of(root)`.
 
 ## conftest fixtures
