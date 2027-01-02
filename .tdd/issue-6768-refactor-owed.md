@@ -1,0 +1,2 @@
+### `file-length.sh --idle <days>` exits 2, prints nothing on stdout and names the line on stderr when the root `CLAUDE.md` holds a `veri: file length:` line of another form, in a repository whose `refs/remotes/origin/HEAD` names a default branch; one medium case in `skills/tdd/scripts/tests/py/unit/test_file_length_idle_process.py` ⟦criterion 1⟧
+- test-only | Magic Literal: Replace Magic Literal — name the `["--idle", "7"]` arguments repeated across the cases of `skills/tdd/scripts/tests/py/unit/test_file_length_idle_process.py`
