@@ -40,3 +40,4 @@ not-done | step-failed | Leaky Scope: Move Statements into Function — move the
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_file_length_process.py`, move the repeated opening (import `veri.file_length`, `repo_builder.new_repo`, base commit), which this cycle's usage-error case also has, into one helper
 - test-only | Magic Literal: Replace Magic Literal — in `test_file_length_process.py`, name the `process` marker string "file-length's git calls in a repository built by repo_builder", written out on every case
 - test-only | Long Function: Extract Function — in `test_file_length_process.py`, shorten the changed-existing-files case and the main `--unrecorded` case, both over 30 lines, keeping expected values literal and assertion lines unchanged
+taken | Leaky Scope: Move Statements into Function — move the module-level `USAGE` in `skills/tdd/scripts/veri/file_length.py`, used only by `main`, into `main`
