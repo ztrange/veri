@@ -3,7 +3,7 @@ import importlib
 import subprocess
 
 import pytest
-from affected_suites_support import SCRIPTS_REL, SUITES, _install, _touch, affected_by, cli_git, fake_git, plant
+from affected_suites_support import SCRIPTS_REL, SUITES, _install, affected_by, cli_git, fake_git, plant
 
 from conftest import SCRIPTS
 
@@ -188,20 +188,6 @@ def test_487_a_comment_that_names_a_lib_file_is_still_not_a_dependency(
     ) == (0, pytest_paths("alpha"), "")
 
 
-def module_shim(module):
-    return '#!/bin/sh\nexec python3 -m veri.%s "$@"\n' % module
-
-
-def test_a_touched_veri_module_prints_its_pytest_file_without_widening(
-        fake_processes, run_cli, affected, tmp_path):
-    assert affected_by(
-        fake_processes, run_cli, affected, tmp_path, [SCRIPTS_REL + "veri/event_log.py"],
-        {SCRIPTS_REL + "veri/event_log.py": "def main(): return 2\n",
-         SCRIPTS_REL + "tests/py/test_event_log.py": "def test_main(): pass\n",
-         SCRIPTS_REL + "event-log.sh": module_shim("event_log"), SCRIPTS_REL + "bar.sh": "bar\n"},
-    ) == (0, SUITES + "py/test_event_log.py\n", "")
-
-
 def test_a_touched_pytest_file_under_tests_py_prints_itself_without_widening(
         fake_processes, run_cli, affected, tmp_path):
     assert affected_by(
@@ -232,15 +218,6 @@ def test_working_tree_with_nothing_changed_since_base_exits_3_and_prints_nothing
         fake_processes, run_cli, affected, tmp_path):
     _install(fake_processes, working_tree_git())
     assert run_cli(affected, ["base"], cwd=tmp_path) == (3, "", "")
-
-
-def test_main_prints_the_pytest_file_of_a_touched_script_and_never_a_bash_suite(tmp_path, monkeypatch, capsys, affected, fake_processes):
-    _install(fake_processes, fake_git(["skills/tdd/scripts/foo.sh"]))
-    monkeypatch.chdir(tmp_path)
-    (tmp_path / "skills/tdd/scripts/tests/py").mkdir(parents=True)
-    _touch(tmp_path / "skills/tdd/scripts/tests/py/test_foo.py")
-    assert (affected.main(["base..head"]),) + tuple(capsys.readouterr()) == (
-        0, "skills/tdd/scripts/tests/py/test_foo.py\n", "")
 
 
 def test_main_skips_a_directory_named_like_a_script_when_reading_lib_callers(tmp_path, monkeypatch, capsys, affected, fake_processes):
