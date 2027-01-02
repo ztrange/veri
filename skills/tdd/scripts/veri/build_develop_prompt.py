@@ -223,7 +223,7 @@ class _Prompt:
     """The prompt being built: the checked `Arguments`, their `Fragments` and the values its placeholders take."""
     __slots__ = ("parsed", "chosen", "values")
     PLACEHOLDERS = ("SHARED", "ISSUE_SPEC", "BUG_REPRODUCTION", "RED_CASES", "RED_LEAD", "REPLACES_CASE",
-                    "SUITE_REPAIR", "FIXTURE_REPAIR", "CI_REPAIR", DIFF_KIND_SLOT, "STEP",
+                    "SUITE_REPAIR", "FIXTURE_REPAIR", "CI_REPAIR", "STEP",
                     "TEST_CMD",
                     "TEST_PATH", "TARGET_TEST", "FAST_CMD", "TIMED_TEST_RUN", "TESTS_FROZEN", "TOUCHED_FILES",
                     "NODE_ID_RULE",
