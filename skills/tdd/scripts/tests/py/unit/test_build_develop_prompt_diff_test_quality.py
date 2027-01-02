@@ -343,3 +343,20 @@ def test_6704_a_plain_diff_steps_prompts_end_the_step_line_at_the_step_with_no_s
     )]
 
     assert [(PLAIN.encode() + b"\n" in text, b"{{" in text) for text in texts] == [(True, False), (True, False)]
+
+
+def test_6704_the_diff_prompts_print_a_quoted_diff_kind_slot_in_the_step_text_unchanged(bdp, tmp_path, monkeypatch):
+    fragment = (SCRIPTS / "prompts" / "_develop-diff-redundant.md").read_bytes().rstrip(b"\n")
+    reason = tmp_path / "reason.md"
+    reason.write_bytes(b"the helper is still there\n")
+    monkeypatch.setenv("VERI_ISSUE", "7")
+    plain = "drop the {{DIFF_KIND}} note ⟦diff-checked⟧ ⟦criterion 2⟧"
+    redundant = "delete the case quoting {{DIFF_KIND}} ⟦redundant-case⟧ ⟦diff-checked⟧ ⟦criterion 2⟧"
+
+    texts = [render(bdp, tmp_path, argv) for step in (plain, redundant)
+             for argv in (["diff", "<spec>", step, "make test", "make unit"],
+                          ["revise", "diff", "<spec>", step, "make test", str(reason), "make unit"])]
+
+    kept = [plain.encode(), redundant.encode() + b"\n\n" + fragment]
+    expected = [b"\n" + line + b"\n\n" for line in kept for _ in ("diff", "revise diff")]
+    assert [line in text for line, text in zip(expected, texts, strict=True)] == [True, True, True, True]
