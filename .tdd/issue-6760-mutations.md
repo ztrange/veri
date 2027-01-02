@@ -9,6 +9,14 @@ File: `skills/tdd/scripts/tests/py/unit/test_revise.py`. The issue counts 175 ca
 
 Each run was `python3 -m pytest -q -p no:cacheprovider unit/test_revise.py` from `skills/tdd/scripts/tests/py`, one at a time, base and head in turn, on a 4-core machine with a load average of about 1 to 2. The difference is within the spread of the runs (0.95 to 1.17 s wall): the deletions save no measurable time.
 
+## Breaks still caught after the deletions
+
+`python3 .tdd/issue-6760-recheck.py`, each recorded break applied alone in a scratch copy of HEAD, exit 0:
+
+    26 cases; 524 breaks tried, 524 still caught, 77 s
+
+380 of the 524 are breaks of `skills/tdd/scripts/veri/revise.py`, the other 144 of `revise_checks.py`, `revise_verdict.py`, `green_half.py` and `fused.py`; each was caught by a case before the deletions.
+
 ## Each case left, with a break only it catches
 
 Each break below was applied alone to the production code, and the whole file run: the named case failed and no other. The ids are the run's numbers for its recorded breaks. None of the cases needs another reason to stay.
