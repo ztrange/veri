@@ -6,6 +6,7 @@ import subprocess
 
 import pytest
 
+from repo_builder import new_repo
 from run_conductor_process_clone_support import (
     base_directories,
     caller_repository,
@@ -147,7 +148,7 @@ def test_loose_skill_copies_tracked_and_untracked_unignored_files_under_skills_t
     (skill / "SKILL.md").write_text("skill\n")
     (repo / ".gitignore").write_text("__pycache__/\n")
     git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t"]
-    subprocess.run(["git", "-C", str(repo), "init", "-q"], check=True)
+    new_repo(repo)
     subprocess.run([*git, "add", "-A"], check=True)
     subprocess.run([*git, "commit", "-qm", "skill"], check=True)
     (skill / "untracked.txt").write_text("stray\n")

@@ -6,6 +6,7 @@ import subprocess
 import pytest
 
 from conftest import SCRIPTS
+from stub_script import write_stub
 from supervise_process_support import (
     clean_env,
     spy_leaf_start,
@@ -347,8 +348,7 @@ def test_cli_records_exit_2_for_a_refused_develop_green_launched_detached_so_wai
     ]
     (tmp_path / ".tdd" / "events.jsonl").write_text("".join(json.dumps(line) + "\n" for line in log))
     stub = tmp_path / "claude"
-    stub.write_text("#!/bin/sh\ntouch ran\n")
-    stub.chmod(0o755)
+    write_stub(stub, "touch ran\n")
     env = {**os.environ, "VERI_ISSUE": "1754", "VERI_STEP": "3", "VERI_POLL": "0.05"}
 
     detached = subprocess.run([str(SCRIPTS / "detach-leaf.sh"), str(SCRIPTS / "supervise.sh"), "develop-green",

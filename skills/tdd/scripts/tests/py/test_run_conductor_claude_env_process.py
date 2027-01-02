@@ -8,6 +8,7 @@ import sys
 import pytest
 
 from conftest import SCRIPTS
+from repo_builder import new_repo
 from run_conductor_process_clone_support import git_as_veri, head_commit, load_run_conductor
 from run_conductor_process_support import (
     after_update_veri,
@@ -299,7 +300,7 @@ def test_cli_a_launch_from_a_skill_clone_whose_origin_is_a_checkout_under_test_w
         (checkout / "scripts" / "veri").mkdir(parents=True)
         (checkout / "SKILL.md").write_text("---\nname: tdd\n---\n# the procedure\n")
         (checkout / "scripts" / "veri" / "run_conductor.py").symlink_to(SCRIPTS / "veri" / "run_conductor.py")
-        subprocess.run(["git", "init", "-q", str(checkout)], check=True)
+        new_repo(checkout)
         subprocess.run(git_as_veri(checkout) + ["add", "-A"], check=True)
         subprocess.run(git_as_veri(checkout) + ["commit", "-q", "-m", "the checkout under test"], check=True)
         remote = variant / "remote.git"

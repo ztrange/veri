@@ -7,7 +7,7 @@ import subprocess
 import pytest
 
 from merge_queue_process_support import FAKE_GH_WITH_BODY, SCRIPTS, plant
-from repo_builder import git
+from repo_builder import git, new_bare_repo, new_repo
 
 
 @pytest.mark.tree_audit("copies the scripts directory, its tests left out, into a scratch skill clone")
@@ -16,8 +16,8 @@ def test_queued_merge_from_a_clone_whose_metrics_cannot_be_loaded_exits_0_cleane
         tmp_path):
     remote, seed, clone = tmp_path / "remote.git", tmp_path / "seed", tmp_path / "clone"
     worktree = clone / ".tdd" / "wt" / "7"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(remote)], check=True, cwd=tmp_path)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True, cwd=tmp_path)
+    new_bare_repo(remote)
+    new_repo(seed)
     shutil.copytree(SCRIPTS, seed / "skills" / "tdd" / "scripts",
                     ignore=shutil.ignore_patterns("__pycache__", "tests"))
     metrics = seed / "skills" / "tdd" / "scripts" / "veri" / "metrics.py"
@@ -63,8 +63,8 @@ def test_queued_merge_whose_fast_forward_replaces_metrics_writes_the_metrics_fil
         tmp_path):
     remote, seed, clone = tmp_path / "remote.git", tmp_path / "seed", tmp_path / "clone"
     worktree = clone / ".tdd" / "wt" / "7"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(remote)], check=True, cwd=tmp_path)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True, cwd=tmp_path)
+    new_bare_repo(remote)
+    new_repo(seed)
     shutil.copytree(SCRIPTS, seed / "skills" / "tdd" / "scripts",
                     ignore=shutil.ignore_patterns("__pycache__", "tests"))
     (seed / ".gitignore").write_text(".tdd/\n__pycache__/\n")

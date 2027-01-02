@@ -15,6 +15,7 @@ from run_conductor_process_support import (
     scratch_tmpdir,
     state_label_clearing_answers_removed,  # noqa: F401
 )
+from stub_script import write_stub
 
 
 @pytest.mark.process("a real stub process standing in for claude -p, started by conductor_launch.conduct")
@@ -22,9 +23,8 @@ def test_conduct_records_the_pid_of_the_claude_process_it_starts_in_the_worktree
         tmp_path, monkeypatch):
     (tmp_path / ".git").mkdir()
     stub = tmp_path / "stub-claude"
-    stub.write_text('#!/bin/sh\ncat "%s/.tdd/wt/2249/.tdd/conductor.pid" > "%s/seen" 2>/dev/null\necho $$ > "%s/mine"\n'
+    write_stub(stub, 'cat "%s/.tdd/wt/2249/.tdd/conductor.pid" > "%s/seen" 2>/dev/null\necho $$ > "%s/mine"\n'
                     % (tmp_path, tmp_path, tmp_path))
-    stub.chmod(0o755)
     (tmp_path / ".tdd" / "wt" / "2249").mkdir(parents=True)
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("CLAUDE_BIN", str(stub))
@@ -44,8 +44,7 @@ def test_conduct_emits_conductor_start_with_the_pid_and_started_the_conductor_pi
 
     (tmp_path / ".git").mkdir()
     stub = tmp_path / "stub-claude"
-    stub.write_text('#!/bin/sh\ncat "%s/.tdd/wt/2749/.tdd/conductor.pid" > "%s/seen"\nsleep 1\n' % (tmp_path, tmp_path))
-    stub.chmod(0o755)
+    write_stub(stub, 'cat "%s/.tdd/wt/2749/.tdd/conductor.pid" > "%s/seen"\nsleep 1\n' % (tmp_path, tmp_path))
     (tmp_path / ".tdd" / "wt" / "2749").mkdir(parents=True)
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("CLAUDE_BIN", str(stub))
@@ -303,8 +302,7 @@ def test_6132_main_sent_sigterm_after_conduct_restores_the_earlier_handler_and_b
     home = tmp_path / "home"
     seen = tmp_path / "seen"
     stub = tmp_path / "stub-claude"
-    stub.write_text("#!/bin/sh\ncat > /dev/null\n")
-    stub.chmod(0o755)
+    write_stub(stub, "cat > /dev/null\n")
     child = tmp_path / "child.py"
     child.write_text("""\
 import os, pathlib, signal, sys
@@ -347,8 +345,7 @@ def test_6132_main_sent_sighup_while_labelling_the_issue_before_install_handlers
     home = tmp_path / "home"
     seen = tmp_path / "seen"
     stub = tmp_path / "stub-claude"
-    stub.write_text("#!/bin/sh\ncat > /dev/null\n")
-    stub.chmod(0o755)
+    write_stub(stub, "cat > /dev/null\n")
     child = tmp_path / "child.py"
     child.write_text("""\
 import os, pathlib, signal, sys

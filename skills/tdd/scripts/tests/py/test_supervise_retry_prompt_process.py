@@ -7,6 +7,8 @@ import sys
 import pytest
 
 from conftest import SCRIPTS
+from repo_builder import new_repo
+from stub_script import write_stub
 from supervise_process_support import (
     clean_env,
     spy_leaf_start,
@@ -43,7 +45,7 @@ def run_hanging_leaf(tmp_path, retries, hangs, before=lambda work: None, settle=
     call and hanging on its first `hangs` attempts: `(ran, work, inputs, argvs)`, one input and argv per attempt."""
     work = tmp_path / "work"
     work.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     before(work)
     inputs, argvs, hung = tmp_path / "inputs", tmp_path / "argvs", tmp_path / "hung"
     inputs.mkdir()
@@ -133,7 +135,7 @@ exit 0
 def test_5355_a_killed_stuck_retry_of_a_command_other_than_run_leaf_keeps_its_arguments(tmp_path):
     work = tmp_path / "work"
     work.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     argvs = tmp_path / "argvs"
     argvs.mkdir()
     hung = tmp_path / "hung"
@@ -189,7 +191,7 @@ printf '%%d\\n' "$(wc -c <%(ticks)s)"
 def test_5355_a_killed_stuck_retry_with_no_call_in_flight_gets_the_first_attempts_prompt_unchanged(tmp_path):
     work = tmp_path / "work"
     work.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     inputs = tmp_path / "inputs"
     inputs.mkdir()
     hung = tmp_path / "hung"
@@ -260,12 +262,11 @@ def test_6107_the_hung_only_awake_clock_does_not_advance_when_the_hung_pid_is_an
 def test_5355_a_run_leaf_first_attempt_gets_its_prompt_files_input_unchanged(tmp_path):
     work = tmp_path / "work"
     work.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     inputs = tmp_path / "inputs"
     inputs.mkdir()
     stub = tmp_path / "claude"
-    stub.write_text(f"#!/bin/sh\ncat >{inputs}/input-0\n")
-    stub.chmod(0o755)
+    write_stub(stub, f"cat >{inputs}/input-0\n")
     prompt = tmp_path / "prompt.txt"
     prompt.write_text("write the failing test")
 

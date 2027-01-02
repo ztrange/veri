@@ -5,6 +5,7 @@ import subprocess
 import pytest
 
 from repo_builder import new_repo
+from stub_script import write_stub
 from verify_process_support import (
     SPEC,
     no_ambient_leaf_args,  # noqa: F401
@@ -43,8 +44,7 @@ def test_4376_verify_sh_diff_takes_its_branch_base_from_the_branch_base_flag_not
     commit("this step")
     started = tmp_path / "started"
     claude = tmp_path / "claude-record"
-    claude.write_text('#!/bin/sh\necho started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
-    claude.chmod(0o755)
+    write_stub(claude, 'echo started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
     (tmp_path / "spec.md").write_text(SPEC)
     verify = importlib.import_module("veri.verify")
 
@@ -93,8 +93,7 @@ def test_3120_verify_sh_diff_with_supersede_base_exits_1_naming_a_case_the_uncom
     test_file.write_text("def test_keeps():\n    assert True\n")
     started = tmp_path / "started"
     claude = tmp_path / "claude-record"
-    claude.write_text('#!/bin/sh\necho started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
-    claude.chmod(0o755)
+    write_stub(claude, 'echo started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
     (tmp_path / "spec.md").write_text(SPEC)
     verify = importlib.import_module("veri.verify")
 
@@ -137,8 +136,7 @@ def test_3120_verify_sh_diff_without_supersede_base_still_compares_against_head_
     test_file.write_text("def test_keeps():\n    assert True\n")
     started = tmp_path / "started"
     claude = tmp_path / "claude-record"
-    claude.write_text('#!/bin/sh\necho started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
-    claude.chmod(0o755)
+    write_stub(claude, 'echo started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
     (tmp_path / "spec.md").write_text(SPEC)
     verify = importlib.import_module("veri.verify")
 
@@ -179,8 +177,7 @@ def test_3120_verify_sh_diff_with_supersede_base_does_not_report_a_case_the_unco
     test_file.write_text("def test_keeps():\n    assert True\n\n\ndef test_renamed_3120():\n    assert 3 == 3\n")
     started = tmp_path / "started"
     claude = tmp_path / "claude-record"
-    claude.write_text('#!/bin/sh\necho started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
-    claude.chmod(0o755)
+    write_stub(claude, 'echo started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
     (tmp_path / "spec.md").write_text(SPEC)
     verify = importlib.import_module("veri.verify")
 
@@ -222,8 +219,7 @@ def test_3120_verify_sh_diff_with_supersede_base_tells_the_step_to_split_when_th
     test_file.write_text("def test_keeps():\n    assert True\n\n\ndef test_renamed_3120():\n    assert 4 == 4\n")
     started = tmp_path / "started"
     claude = tmp_path / "claude-record"
-    claude.write_text('#!/bin/sh\necho started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
-    claude.chmod(0o755)
+    write_stub(claude, 'echo started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
     (tmp_path / "spec.md").write_text(SPEC)
     verify = importlib.import_module("veri.verify")
 
@@ -264,8 +260,7 @@ def test_4730_verify_sh_diff_with_frozen_edit_judges_the_snapshot_tip_so_a_case_
     subprocess.run(["git", "-C", str(repo), "reset", "-q", "--hard", step_base], check=True)
     started = tmp_path / "started"
     claude = tmp_path / "claude-record"
-    claude.write_text('#!/bin/sh\necho started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
-    claude.chmod(0o755)
+    write_stub(claude, 'echo started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
     (tmp_path / "spec.md").write_text(SPEC)
     verify = importlib.import_module("veri.verify")
 
@@ -308,8 +303,7 @@ def test_6399_verify_sh_diff_exits_2_without_launching_the_leaf_when_one_test_fi
     (repo / ".git" / "objects" / blob[:2] / blob[2:]).unlink()
     started = tmp_path / "started"
     claude = tmp_path / "claude-record"
-    claude.write_text('#!/bin/sh\necho started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
-    claude.chmod(0o755)
+    write_stub(claude, 'echo started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
     (tmp_path / "spec.md").write_text(SPEC)
     verify = importlib.import_module("veri.verify")
 
@@ -349,8 +343,7 @@ def test_6399_verify_sh_diff_exits_2_without_launching_the_leaf_when_the_step_ba
     step_base = "deadbeef" * 5
     started = tmp_path / "started"
     claude = tmp_path / "claude-record"
-    claude.write_text('#!/bin/sh\necho started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
-    claude.chmod(0o755)
+    write_stub(claude, 'echo started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
     (tmp_path / "spec.md").write_text(SPEC)
     verify = importlib.import_module("veri.verify")
 
@@ -390,8 +383,7 @@ def test_6399_verify_sh_diff_exits_1_naming_a_case_deleted_from_a_test_file_whos
     commit("this step deletes test_refuses_start")
     started = tmp_path / "started"
     claude = tmp_path / "claude-record"
-    claude.write_text('#!/bin/sh\necho started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
-    claude.chmod(0o755)
+    write_stub(claude, 'echo started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
     (tmp_path / "spec.md").write_text(SPEC)
     verify = importlib.import_module("veri.verify")
 

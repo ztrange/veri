@@ -8,6 +8,7 @@ import subprocess
 import pytest
 
 from conftest import SCRIPTS
+from repo_builder import new_repo
 from run_conductor_process_clone_support import (
     base_directories,
     caller_repository,
@@ -41,7 +42,7 @@ def test_cli_every_event_a_launched_run_writes_carries_origins_tip_as_skill_comm
                             directory="remote", commit=False)
     shutil.copytree(SCRIPTS, remote / "scripts", symlinks=True, dirs_exist_ok=True,
                     ignore=shutil.ignore_patterns("tests", "__pycache__", "run_conductor.py"))
-    subprocess.run(["git", "init", "-q", str(remote)], check=True)
+    new_repo(remote)
     subprocess.run(git_as_veri(remote) + ["add", "-A"], check=True)
     subprocess.run(git_as_veri(remote) + ["commit", "-q", "-m", "the skill commit"], check=True)
     clone = clone_behind_origin(tmp_path, remote, "scripts/supervise.sh")

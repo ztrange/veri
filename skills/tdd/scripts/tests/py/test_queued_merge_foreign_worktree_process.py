@@ -6,7 +6,7 @@ import subprocess
 import pytest
 
 from merge_queue_process_support import FAKE_GH_WITH_BODY, SCRIPTS, plant
-from repo_builder import git
+from repo_builder import git, new_bare_repo
 
 GIT_HOLDING_THE_WORKTREE_FOREIGN = """#!/bin/sh
 case "$PWD/ $* " in
@@ -22,7 +22,7 @@ def test_queued_merge_in_a_cloud_root_session_merges_from_a_run_worktree_another
     monkeypatch.chdir(tmp_path)
     remote, clone = tmp_path / "remote.git", tmp_path / "repo"
     worktree = clone / ".tdd" / "wt" / "7"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(remote)], check=True)
+    new_bare_repo(remote)
     subprocess.run(["git", "clone", "-q", str(remote), str(clone)], check=True, capture_output=True)
     git(clone, "checkout", "-q", "-b", "main")
     (clone / ".gitignore").write_text(".tdd/\n")
@@ -64,7 +64,7 @@ def test_queued_merge_in_a_cloud_root_session_writes_no_safe_directory_to_the_gl
     monkeypatch.chdir(tmp_path)
     remote, clone = tmp_path / "remote.git", tmp_path / "repo"
     worktree = clone / ".tdd" / "wt" / "7"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(remote)], check=True)
+    new_bare_repo(remote)
     subprocess.run(["git", "clone", "-q", str(remote), str(clone)], check=True, capture_output=True)
     git(clone, "checkout", "-q", "-b", "main")
     (clone / ".gitignore").write_text(".tdd/\n")
@@ -118,7 +118,7 @@ def test_queued_merge_in_a_cloud_root_session_given_a_relative_trailing_slash_wo
     monkeypatch.chdir(tmp_path)
     remote, clone = tmp_path / "remote.git", tmp_path / "repo"
     worktree = clone / ".tdd" / "wt" / "7"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(remote)], check=True)
+    new_bare_repo(remote)
     subprocess.run(["git", "clone", "-q", str(remote), str(clone)], check=True, capture_output=True)
     git(clone, "checkout", "-q", "-b", "main")
     (clone / ".gitignore").write_text(".tdd/\n")

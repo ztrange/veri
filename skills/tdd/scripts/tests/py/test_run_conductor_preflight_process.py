@@ -19,6 +19,7 @@ from run_conductor_process_support import (
     scratch_tmpdir,
     state_label_clearing_answers_removed,  # noqa: F401
 )
+from stub_script import write_stub
 
 
 @pytest.mark.tree_audit("copies the veri and lib directories into a scratch clone")
@@ -45,16 +46,14 @@ def test_a_first_run_with_only_the_launch_redirects_log_present_leaves_the_tree_
     (repo / ".tdd").mkdir()
     (repo / ".tdd" / "conductor-2798.log").write_text("launch line output\n")
     stub = tmp_path / "stub-claude"
-    stub.write_text('#!/bin/sh\ngit -C "%s" status --porcelain > "%s/dirt"\n' % (repo, tmp_path))
-    stub.chmod(0o755)
+    write_stub(stub, 'git -C "%s" status --porcelain > "%s/dirt"\n' % (repo, tmp_path))
     scratch = tmp_path / "scratch"
     scratch.mkdir()
     home = tmp_path / "home"
     home.mkdir()
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
-    (bin_dir / "gh").write_text("#!/bin/sh\nexit 0\n")
-    (bin_dir / "gh").chmod(0o755)
+    write_stub(bin_dir / "gh", "exit 0\n")
     veri = clone / "skills" / "tdd" / "scripts" / "veri"
 
     subprocess.run(

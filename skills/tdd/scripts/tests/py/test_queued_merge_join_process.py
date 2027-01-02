@@ -5,7 +5,7 @@ import subprocess
 import pytest
 
 from merge_queue_process_support import SCRIPTS
-from repo_builder import git
+from repo_builder import git, new_bare_repo, new_repo
 from stub_script import write_stub
 
 HAND_GH = """echo "$*" >> "$(dirname "$0")/calls"
@@ -25,8 +25,8 @@ esac
 @pytest.mark.process("queued-merge.sh run as its /bin/sh shim on a real linked worktree of a clone of a local bare origin holding a stack, with a stub gh on PATH, pushing to that origin")
 def test_queued_merge_joins_a_hand_pull_request_with_no_ledger_and_no_run_state_to_the_stack_and_exits_0(tmp_path):
     origin, seed, work = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "work"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "trunk", str(origin)], cwd=str(tmp_path), check=True)
-    subprocess.run(["git", "init", "-q", "-b", "trunk", str(seed)], cwd=str(tmp_path), check=True)
+    new_bare_repo(origin, "trunk")
+    new_repo(seed, "trunk")
     (seed / "CLAUDE.md").write_text("veri: stack branch: stack\nveri: fast tests: true\n")
     (seed / ".gitignore").write_text(".tdd/\n")
     git(seed, "add", "-A")
@@ -74,8 +74,8 @@ def test_queued_merge_joins_a_hand_pull_request_with_no_ledger_and_no_run_state_
 def test_an_offline_join_retried_after_its_cleanup_failed_is_exit_3_leaving_the_local_stack_and_its_one_trailer_as_joined(
         tmp_path):
     origin, clone = tmp_path / "origin.git", tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], cwd=str(tmp_path), check=True)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(clone)], cwd=str(tmp_path), check=True)
+    new_bare_repo(origin)
+    new_repo(clone)
     (clone / "CLAUDE.md").write_text("veri: stack branch: stack\nveri: fast tests: `true`\nveri: all tests: `true`\n")
     (clone / ".gitignore").write_text(".tdd/*\n!.tdd/issue-*.md\n.tdd/issue-*-*.md\n")
     (clone / "f.txt").write_text("base\n")

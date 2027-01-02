@@ -6,6 +6,7 @@ import sys
 import pytest
 
 from conftest import INTERPRETER_VENV
+from stub_script import write_stub
 from test_supervise_process import checked_step
 from verify_process_support import (
     SCRIPTS,
@@ -45,8 +46,7 @@ def test_verify_sh_red_whose_lint_gate_fails_on_its_tree_but_passes_without_it_e
                           text=True).stdout.strip()
     launched = tmp_path / ".tdd" / "leaf-launched"
     claude = tmp_path / "claude-pass"
-    claude.write_text(f"#!/bin/sh\ntouch {launched}\nprintf 'VERDICT: PASS\\nREASON: fine.'\n")
-    claude.chmod(0o755)
+    write_stub(claude, f"touch {launched}\nprintf 'VERDICT: PASS\\nREASON: fine.'\n")
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "CLAUDE_BIN": str(claude), "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01",
@@ -91,8 +91,7 @@ def test_red_gate_still_refuses_ts2307_with_another_error(tmp_path):
                           text=True).stdout.strip()
     launched = tmp_path / ".tdd" / "leaf-launched"
     claude = tmp_path / "claude-pass"
-    claude.write_text(f"#!/bin/sh\ntouch {launched}\nprintf 'VERDICT: PASS\\nREASON: fine.'\n")
-    claude.chmod(0o755)
+    write_stub(claude, f"touch {launched}\nprintf 'VERDICT: PASS\\nREASON: fine.'\n")
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "CLAUDE_BIN": str(claude), "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01",
@@ -136,8 +135,7 @@ def test_red_gate_lets_a_ts2307_only_typecheck_failure_through_to_the_verifier(t
                           text=True).stdout.strip()
     launched = tmp_path / ".tdd" / "leaf-launched"
     claude = tmp_path / "claude-pass"
-    claude.write_text(f"#!/bin/sh\ntouch {launched}\nprintf 'VERDICT: PASS\\nREASON: fine.'\n")
-    claude.chmod(0o755)
+    write_stub(claude, f"touch {launched}\nprintf 'VERDICT: PASS\\nREASON: fine.'\n")
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "CLAUDE_BIN": str(claude), "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01",
@@ -179,8 +177,7 @@ def test_red_gate_lets_a_ts2305_only_typecheck_failure_through_to_the_verifier(t
                           text=True).stdout.strip()
     launched = tmp_path / ".tdd" / "leaf-launched"
     claude = tmp_path / "claude-pass"
-    claude.write_text(f"#!/bin/sh\ntouch {launched}\nprintf 'VERDICT: PASS\\nREASON: fine.'\n")
-    claude.chmod(0o755)
+    write_stub(claude, f"touch {launched}\nprintf 'VERDICT: PASS\\nREASON: fine.'\n")
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "CLAUDE_BIN": str(claude), "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01",
@@ -205,8 +202,7 @@ def test_verify_sh_red_whose_lint_gate_passes_and_whose_only_failure_is_the_targ
     (tmp_path / "run-tests.sh").write_text("echo 'FAILED tests/test_slugify.py::test_lowercases - assert 1 == 2'\nexit 1\n")
     launched = tmp_path / ".tdd" / "leaf-launched"
     claude = tmp_path / "claude-pass"
-    claude.write_text(f"#!/bin/sh\ntouch {launched}\nprintf 'VERDICT: PASS\\nREASON: fine.'\n")
-    claude.chmod(0o755)
+    write_stub(claude, f"touch {launched}\nprintf 'VERDICT: PASS\\nREASON: fine.'\n")
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "CLAUDE_BIN": str(claude), "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01",
@@ -231,8 +227,7 @@ def test_verify_sh_red_whose_test_command_has_an_empty_gate_segment_runs_and_rep
     (tmp_path / "run-tests.sh").write_text("echo 'FAILED tests/test_slugify.py::test_lowercases - assert 1 == 2'\nexit 1\n")
     launched = tmp_path / ".tdd" / "leaf-launched"
     claude = tmp_path / "claude-pass"
-    claude.write_text(f"#!/bin/sh\ntouch {launched}\nprintf 'VERDICT: PASS\\nREASON: fine.'\n")
-    claude.chmod(0o755)
+    write_stub(claude, f"touch {launched}\nprintf 'VERDICT: PASS\\nREASON: fine.'\n")
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "CLAUDE_BIN": str(claude), "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01",
@@ -276,8 +271,7 @@ def test_verify_sh_red_whose_lint_gate_written_with_surrounding_whitespace_fails
                           text=True).stdout.strip()
     launched = tmp_path / ".tdd" / "leaf-launched"
     claude = tmp_path / "claude-pass"
-    claude.write_text(f"#!/bin/sh\ntouch {launched}\nprintf 'VERDICT: PASS\\nREASON: fine.'\n")
-    claude.chmod(0o755)
+    write_stub(claude, f"touch {launched}\nprintf 'VERDICT: PASS\\nREASON: fine.'\n")
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "CLAUDE_BIN": str(claude), "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01",
@@ -303,8 +297,7 @@ def test_verify_sh_red_whose_failing_lint_gate_prints_its_offending_line_padded_
         "echo \"   tests/test_slugify.py:3: F841 local variable 'unused' is never used   \"\nexit 1\n")
     (tmp_path / "run-tests.sh").write_text("echo 'FAILED tests/test_slugify.py::test_lowercases - assert 1 == 2'\nexit 1\n")
     claude = tmp_path / "claude-pass"
-    claude.write_text("#!/bin/sh\nprintf 'VERDICT: PASS\\nREASON: fine.'\n")
-    claude.chmod(0o755)
+    write_stub(claude, "printf 'VERDICT: PASS\\nREASON: fine.'\n")
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "CLAUDE_BIN": str(claude), "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01",
@@ -332,8 +325,7 @@ def test_verify_sh_green_with_the_same_test_command_whose_lint_gate_fails_is_not
     (tmp_path / "run-tests.sh").write_text("echo 'all passed'\n")
     launched = tmp_path / ".tdd" / "leaf-launched"
     claude = tmp_path / "claude-pass"
-    claude.write_text(f"#!/bin/sh\ntouch {launched}\nprintf 'VERDICT: PASS\\nREASON: fine.'\n")
-    claude.chmod(0o755)
+    write_stub(claude, f"touch {launched}\nprintf 'VERDICT: PASS\\nREASON: fine.'\n")
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "CLAUDE_BIN": str(claude), "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01",
@@ -374,8 +366,7 @@ def test_verify_sh_red_whose_lint_gate_fails_on_the_tree_without_the_red_too_exi
                           text=True).stdout.strip()
     launched = tmp_path / ".tdd" / "leaf-launched"
     claude = tmp_path / "claude-pass"
-    claude.write_text(f"#!/bin/sh\ntouch {launched}\nprintf 'VERDICT: PASS\\nREASON: fine.'\n")
-    claude.chmod(0o755)
+    write_stub(claude, f"touch {launched}\nprintf 'VERDICT: PASS\\nREASON: fine.'\n")
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "CLAUDE_BIN": str(claude), "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01",
@@ -405,8 +396,7 @@ def test_verify_sh_red_whose_test_command_is_a_single_runner_with_no_lint_gate_l
         "echo 'FAILED tests/test_slugify.py::test_lowercases - assert 1 == 2'\nexit 1\n")
     launched = tmp_path / ".tdd" / "leaf-launched"
     claude = tmp_path / "claude-pass"
-    claude.write_text(f"#!/bin/sh\ntouch {launched}\nprintf 'VERDICT: PASS\\nREASON: fine.'\n")
-    claude.chmod(0o755)
+    write_stub(claude, f"touch {launched}\nprintf 'VERDICT: PASS\\nREASON: fine.'\n")
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "CLAUDE_BIN": str(claude), "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01",

@@ -5,6 +5,9 @@ import subprocess
 
 import pytest
 
+from repo_builder import new_repo
+from stub_script import write_stub
+
 CALC_SH = 'add() { echo $(( $1 + $2 )); }\ngreet() { echo "hello $1"; }\n'
 
 
@@ -80,8 +83,7 @@ def calc_scratch(tmp_path, monkeypatch, suites=(), pytest_files=()):
     importlib.invalidate_caches()
     mutation_parity = importlib.import_module("veri.mutation_parity")
     interpreter = tmp_path / "interp"
-    interpreter.write_text('#!/bin/sh\nexec "%s" "$@"\n' % mutation_parity.venv_python())
-    interpreter.chmod(0o755)
+    write_stub(interpreter, 'exec "%s" "$@"\n' % mutation_parity.venv_python())
     monkeypatch.setattr(mutation_parity, "venv_python", lambda: str(interpreter))
     return mutation_parity
 
@@ -381,7 +383,7 @@ def git_in(tmp_path, *args):
 
 def committed_scratch(tmp_path, monkeypatch, suites=()):
     mp = scratch_with(tmp_path, monkeypatch, suites=suites)
-    git_in(tmp_path, "init", "-q", "-b", "main")
+    new_repo(tmp_path)
     git_in(tmp_path, "add", "-A")
     git_in(tmp_path, "commit", "-qm", "init")
     return mp

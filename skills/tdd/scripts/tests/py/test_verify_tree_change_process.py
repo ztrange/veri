@@ -5,6 +5,7 @@ import subprocess
 
 import pytest
 
+from stub_script import write_stub
 from test_supervise_process import checked_head
 from verify_process_support import (
     SCRIPTS,
@@ -138,8 +139,7 @@ def test_verify_sh_saves_the_same_refusal_diff_whatever_the_global_git_config_sa
         run_cli, tmp_path, monkeypatch):
     repo, claude = tamper_scratch(tmp_path, monkeypatch, b".tdd/\n", {".gitattributes": "*.txt diff=shout\n"})
     driver = tmp_path / "external-driver"
-    driver.write_text("#!/bin/sh\necho EXTERNAL-DRIVER-OUTPUT\n")
-    driver.chmod(0o755)
+    write_stub(driver, "echo EXTERNAL-DRIVER-OUTPUT\n")
     (tmp_path / ".gitconfig").write_text(
         "[diff]\n\texternal = %s\n[color]\n\tui = always\n[diff \"shout\"]\n\ttextconv = tr a-z A-Z <\n" % driver)
     env = {"HOME": str(tmp_path), "CLAUDE_BIN": str(claude),
@@ -199,8 +199,7 @@ def test_verify_sh_accepts_a_pass_with_no_relaunch_where_tdd_is_not_ignored_taki
     monkeypatch.setenv("VERI_NO_VERDICT_RETRIES", "1")
     launches = tmp_path / "launches"
     supervise = tmp_path / "supervise-pass"
-    supervise.write_text("#!/bin/sh\necho launch >> %s\nprintf 'VERDICT: PASS\\nREASON: fine.\\n'\n" % launches)
-    supervise.chmod(0o755)
+    write_stub(supervise, "echo launch >> %s\nprintf 'VERDICT: PASS\\nREASON: fine.\\n'\n" % launches)
     verify = importlib.import_module("veri.verify")
     sibling = verify.sibling
     monkeypatch.setattr(verify, "sibling", lambda name: str(supervise) if name == "supervise.sh" else sibling(name))

@@ -10,6 +10,8 @@ import pytest
 from veri import leaf_watch
 
 from conftest import SCRIPTS, supervised
+from repo_builder import new_repo
+from stub_script import write_stub
 from supervise_process_support import (
     a_develop_red_launch,
     work_tree_hashes_to_tree,  # noqa: F401
@@ -33,7 +35,7 @@ sys.exit(pytest_leg.main([]))
 def test_2377_a_verify_leaf_whose_mutation_breaks_the_full_suite_lock_wait_is_killed_stuck_within_its_bound(tmp_path):
     work = tmp_path / "work"
     work.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     script = work / "full_run.py"
     script.write_text(BROKEN_LOCK_WAIT % (str(SCRIPTS), str(SCRIPTS / "veri")))
 
@@ -88,7 +90,7 @@ sys.exit(child.wait())
 def run_queued_leaf_past_window(tmp_path, limits, own_session=False):
     work = tmp_path / "work"
     work.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     script = work / "full_run.py"
     script.write_text(SHORT_FULL_RUN % (str(SCRIPTS), str(SCRIPTS / "veri")))
     pidfile = tmp_path / "full_run.pid"
@@ -187,7 +189,7 @@ sys.exit(pytest_leg.main([]))
 def run_hang_after_lock(tmp_path, wait_ticks):
     work = tmp_path / "work"
     work.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     script = work / "full_run.py"
     acquired = tmp_path / "acquired"
     script.write_text(HANG_AFTER_LOCK % (str(SCRIPTS), str(SCRIPTS / "veri"), str(acquired)))
@@ -350,7 +352,7 @@ exit 0
 def test_5248_a_verdict_supervision_is_not_killed_while_its_inner_verifier_holds_the_lock_wait_marker_past_the_hard_timeout(tmp_path):
     work = tmp_path / "work"
     work.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     stub = tmp_path / "waiting-verifier"
     stub.write_text(TICKING_WAIT_STUB % {"dir": tmp_path})
     stub.chmod(0o755)
@@ -373,10 +375,9 @@ def test_5248_a_verdict_supervision_is_not_killed_while_its_inner_verifier_holds
 def test_5248_a_verdict_supervision_is_still_killed_at_its_hard_timeout_when_its_inner_verifier_holds_no_marker(tmp_path):
     work = tmp_path / "work"
     work.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     stub = tmp_path / "slow-verifier"
-    stub.write_text('#!/bin/sh\nsleep 6\nexit 0\n')
-    stub.chmod(0o755)
+    write_stub(stub, 'sleep 6\nexit 0\n')
     env = {"VERI_HOME": os.environ["VERI_HOME"], "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin",
            "VERI_STUCK_RETRIES": "0", "VERI_POLL": "0.05", "VERI_TIMEOUT": "2", "VERI_HEARTBEAT": "600",
            "VERI_TOOL_IDLE": "600", "VERI_ISSUE": "5248", "VERI_STEP": "1", "PYTHONDONTWRITEBYTECODE": "1"}
@@ -392,7 +393,7 @@ def test_5248_a_verdict_supervision_is_still_killed_at_its_hard_timeout_when_its
 def test_5248_a_verdict_supervision_is_not_killed_while_its_inner_verifier_waits_for_free_workers_past_the_hard_timeout(tmp_path):
     work = tmp_path / "work"
     work.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     stub = tmp_path / "core-waiting-verifier"
     stub.write_text("#!%s\nimport os, sys, time\nsys.path.insert(0, %r)\nimport pid_file\n"
                     "marker = os.environ['PYTEST_LEG_LOCK_WAIT_MARKER']\n"

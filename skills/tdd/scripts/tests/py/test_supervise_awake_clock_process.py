@@ -6,6 +6,7 @@ import subprocess
 import pytest
 from veri import leaf_watch
 
+from stub_script import write_stub
 from supervise_process_support import (
     AwakeLeaf,
     Runaway,
@@ -276,8 +277,7 @@ def test_main_still_kills_a_4s_quiet_leaf_by_a_1s_hard_timeout_and_by_a_1s_heart
 @pytest.mark.process("a real clock script run as the awake and the wall clock seam command, writing to its own stderr")
 def test_6584_the_stderr_of_an_awake_or_wall_clock_seam_command_is_discarded(tmp_path, monkeypatch, capfd):
     clock = tmp_path / "clock"
-    clock.write_text("#!/bin/sh\necho clock-noise >&2\necho 42\n")
-    clock.chmod(0o755)
+    write_stub(clock, "echo clock-noise >&2\necho 42\n")
     monkeypatch.setenv("VERI_AWAKE_CLOCK", str(clock))
     monkeypatch.setenv("VERI_WALL_CLOCK", str(clock))
     supervise = importlib.import_module("veri.supervise")

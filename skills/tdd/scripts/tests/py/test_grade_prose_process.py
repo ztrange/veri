@@ -7,6 +7,8 @@ import pytest
 
 from conftest import INTERPRETER_VENV
 from grade_prose_process_support import PROSE, REQUIREMENTS, SCRIPTS, STUB
+from repo_builder import new_repo
+from stub_script import write_stub
 
 
 @pytest.mark.process("grade-prose.sh launching a stub claude through supervise.sh")
@@ -15,15 +17,13 @@ def test_a_first_grade_fail_row_that_reads_pass_in_either_regrade_is_not_printed
     (tmp_path / "guide" / "unit.md").write_text(PROSE)
     (tmp_path / "REQUIREMENTS.md").write_text(REQUIREMENTS)
     claude = tmp_path / "claude"
-    claude.write_text("""#!/bin/sh
-cat > /dev/null
+    write_stub(claude, """cat > /dev/null
 echo call >> "$VERI_TEST_STUB_CALLS"
 n=$(wc -l < "$VERI_TEST_STUB_CALLS" | tr -d ' ')
 a1="A1: PASS - ok"; v=REJECT
 if [ "$n" != 2 ]; then a1="A1: FAIL - flaky-teal"; fi
 printf '%s\\n' '{"type":"result","subtype":"success","is_error":false,"result":"BEGIN GRADES\\n'"$a1"'\\nA2: FAIL - hums-quokka\\nVERDICT: REJECT\\nEND GRADES"}'
 """)
-    claude.chmod(0o755)
 
     done = subprocess.run([str(SCRIPTS / "grade-prose.sh"), "REQUIREMENTS.md", "guide/unit.md"], cwd=tmp_path,
                           capture_output=True, text=True,
@@ -41,8 +41,7 @@ def test_when_every_first_grade_fail_row_reads_pass_in_a_regrade_the_unit_passes
     (tmp_path / "guide" / "unit.md").write_text(PROSE)
     (tmp_path / "REQUIREMENTS.md").write_text(REQUIREMENTS)
     claude = tmp_path / "claude"
-    claude.write_text("""#!/bin/sh
-cat > /dev/null
+    write_stub(claude, """cat > /dev/null
 echo call >> "$VERI_TEST_STUB_CALLS"
 n=$(wc -l < "$VERI_TEST_STUB_CALLS" | tr -d ' ')
 case $n in
@@ -52,7 +51,6 @@ case $n in
 esac
 printf '%s\\n' '{"type":"result","subtype":"success","is_error":false,"result":"BEGIN GRADES\\n'"$body"'\\nEND GRADES"}'
 """)
-    claude.chmod(0o755)
 
     done = subprocess.run([str(SCRIPTS / "grade-prose.sh"), "REQUIREMENTS.md", "guide/unit.md"], cwd=tmp_path,
                           capture_output=True, text=True,
@@ -94,8 +92,7 @@ def test_a_grader_leaf_the_supervisor_kills_makes_grade_prose_exit_2_and_name_th
     (tmp_path / "guide" / "unit.md").write_text(PROSE)
     (tmp_path / "REQUIREMENTS.md").write_text(REQUIREMENTS)
     claude = tmp_path / "claude"
-    claude.write_text("#!/bin/sh\nexec sleep 30\n")
-    claude.chmod(0o755)
+    write_stub(claude, "exec sleep 30\n")
 
     done = subprocess.run([str(SCRIPTS / "grade-prose.sh"), "REQUIREMENTS.md", "guide/unit.md"], cwd=tmp_path,
                           capture_output=True, text=True, timeout=25,
@@ -113,10 +110,9 @@ def test_a_usage_limit_reply_from_the_grader_leaf_makes_grade_prose_exit_2_say_n
     (tmp_path / "guide" / "unit.md").write_text(PROSE)
     (tmp_path / "REQUIREMENTS.md").write_text(REQUIREMENTS)
     claude = tmp_path / "claude"
-    claude.write_text("#!/bin/sh\ncat > /dev/null\n"
+    write_stub(claude, "cat > /dev/null\n"
                       "printf '%s\\n' '{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":true,"
                       "\"result\":\"Claude usage limit reached. Your limit will reset at 5pm.\"}'\n")
-    claude.chmod(0o755)
 
     done = subprocess.run([str(SCRIPTS / "grade-prose.sh"), "REQUIREMENTS.md", "guide/unit.md"], cwd=tmp_path,
                           capture_output=True, text=True, timeout=25,
@@ -137,13 +133,12 @@ def test_a_graded_run_exits_0_and_prints_no_leaf_role_line_on_stderr_1887(tmp_pa
     (tmp_path / "guide" / "unit.md").write_text(PROSE)
     (tmp_path / "REQUIREMENTS.md").write_text(REQUIREMENTS)
     claude = tmp_path / "claude"
-    claude.write_text("#!/bin/sh\ncat > /dev/null\n"
+    write_stub(claude, "cat > /dev/null\n"
                       "printf '%s\\n' '{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,"
                       "\"result\":\"BEGIN GRADES\\nA1: PASS - ok\\nA2: PASS - ok\\nVERDICT: PASS\\nEND GRADES\","
                       "\"duration_ms\":10,\"duration_api_ms\":8,\"num_turns\":1,\"total_cost_usd\":0.01,"
                       "\"usage\":{\"input_tokens\":1,\"output_tokens\":2,"
                       "\"cache_read_input_tokens\":3,\"cache_creation_input_tokens\":4}}'\n")
-    claude.chmod(0o755)
 
     done = subprocess.run([str(SCRIPTS / "grade-prose.sh"), "REQUIREMENTS.md", "guide/unit.md"], cwd=tmp_path,
                           capture_output=True, text=True,
@@ -160,8 +155,7 @@ def spy_on_grade_prose(tmp_path):
     spy.mkdir()
     calls = tmp_path / "calls.txt"
     wrapper = spy / "grade-prose.sh"
-    wrapper.write_text('#!/bin/sh\nprintf \'%s\\n\' "$*" >> "$VERI_TEST_SPY_CALLS"\nexec "$VERI_TEST_REAL_SCRIPTS/grade-prose.sh" "$@"\n')
-    wrapper.chmod(0o755)
+    write_stub(wrapper, 'printf \'%s\\n\' "$*" >> "$VERI_TEST_SPY_CALLS"\nexec "$VERI_TEST_REAL_SCRIPTS/grade-prose.sh" "$@"\n')
     return spy, calls
 
 
@@ -181,7 +175,7 @@ def test_2037_the_draft_pr_regrade_block_run_as_written_on_a_branch_that_signed_
     def git(*argv):
         subprocess.run(["git", *argv], cwd=tmp_path, env=env, check=True, capture_output=True)
 
-    git("init", "-q", "-b", "main")
+    new_repo(tmp_path)
     git("commit", "-q", "--allow-empty", "-m", "base")
     git("update-ref", "refs/remotes/origin/main", "HEAD")
     git("checkout", "-q", "-b", "work")
@@ -233,7 +227,7 @@ def test_2037_the_draft_pr_regrade_block_run_as_written_on_two_signed_units_with
     def git(*argv):
         subprocess.run(["git", *argv], cwd=tmp_path, env=env, check=True, capture_output=True)
 
-    git("init", "-q", "-b", "main")
+    new_repo(tmp_path)
     git("commit", "-q", "--allow-empty", "-m", "base")
     git("update-ref", "refs/remotes/origin/main", "HEAD")
     git("checkout", "-q", "-b", "work")
@@ -292,7 +286,7 @@ def test_2089_the_draft_pr_regrade_block_run_as_written_exits_with_the_highest_c
     def git(*argv):
         subprocess.run(["git", *argv], cwd=tmp_path, env=env, check=True, capture_output=True)
 
-    git("init", "-q", "-b", "main")
+    new_repo(tmp_path)
     git("commit", "-q", "--allow-empty", "-m", "base")
     git("update-ref", "refs/remotes/origin/main", "HEAD")
     git("checkout", "-q", "-b", "work")
@@ -331,8 +325,7 @@ def test_2338_a_regrade_that_returns_no_verdict_makes_grade_prose_exit_2_with_no
     (tmp_path / "guide" / "unit.md").write_text(PROSE)
     (tmp_path / "REQUIREMENTS.md").write_text(REQUIREMENTS)
     claude = tmp_path / "claude"
-    claude.write_text("""#!/bin/sh
-cat > /dev/null
+    write_stub(claude, """cat > /dev/null
 echo call >> "$VERI_TEST_STUB_CALLS"
 n=$(wc -l < "$VERI_TEST_STUB_CALLS" | tr -d ' ')
 if [ "$n" != 1 ]; then
@@ -341,7 +334,6 @@ if [ "$n" != 1 ]; then
 fi
 printf '%s\\n' '{"type":"result","subtype":"success","is_error":false,"result":"BEGIN GRADES\\nA1: PASS - ok\\nA2: FAIL - hums-quokka\\nVERDICT: REJECT\\nEND GRADES"}'
 """)
-    claude.chmod(0o755)
 
     done = subprocess.run([str(SCRIPTS / "grade-prose.sh"), "REQUIREMENTS.md", "guide/unit.md"], cwd=tmp_path,
                           capture_output=True, text=True, timeout=25,
@@ -362,8 +354,7 @@ def test_2338_a_regrade_block_that_leaves_out_an_asked_fail_row_makes_grade_pros
     (tmp_path / "guide" / "unit.md").write_text(PROSE)
     (tmp_path / "REQUIREMENTS.md").write_text(REQUIREMENTS)
     claude = tmp_path / "claude"
-    claude.write_text("""#!/bin/sh
-cat > /dev/null
+    write_stub(claude, """cat > /dev/null
 echo call >> "$VERI_TEST_STUB_CALLS"
 n=$(wc -l < "$VERI_TEST_STUB_CALLS" | tr -d ' ')
 if [ "$n" != 1 ]; then
@@ -372,7 +363,6 @@ if [ "$n" != 1 ]; then
 fi
 printf '%s\\n' '{"type":"result","subtype":"success","is_error":false,"result":"BEGIN GRADES\\nA1: PASS - ok\\nA2: FAIL - hums-quokka\\nVERDICT: REJECT\\nEND GRADES"}'
 """)
-    claude.chmod(0o755)
 
     done = subprocess.run([str(SCRIPTS / "grade-prose.sh"), "REQUIREMENTS.md", "guide/unit.md"], cwd=tmp_path,
                           capture_output=True, text=True, timeout=25,
@@ -400,7 +390,7 @@ def test_4429_signed_prints_each_unit_the_branch_signed_decoded_beside_its_requi
     kept = "skills/tdd/SKILL.md#Kept%20heading " + "e" * 64 + " 2026-11-19 id prefix\n"
     (tmp_path / "skills" / "tdd").mkdir(parents=True)
     (tmp_path / "skills" / "tdd" / "GRADED").write_text(kept)
-    git("init", "-q", "-b", "main")
+    new_repo(tmp_path)
     git("add", ".")
     git("commit", "-q", "-m", "base")
     base = git("rev-parse", "HEAD").strip()

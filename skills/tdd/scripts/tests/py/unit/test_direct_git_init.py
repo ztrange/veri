@@ -16,31 +16,7 @@ import ast
 # parallel migrations from conflicting. A bare repository comes from repo_builder.new_bare_repo.
 # A file made by splitting a listed file (PRD 072) may be listed when the cases moved into it already did this.
 FILES_RUNNING_GIT_INIT = (
-    "test_grade_prose_process.py",
     "test_install_links_process.py",
-    "test_issue_worktree_process.py",
-    "test_mutation_parity_process.py",
-    "test_parallel_conductors_real_launch.py",
-    "test_preflight_branch_base_process.py",
-    "test_queued_merge_foreign_worktree_process.py",
-    "test_queued_merge_join_process.py",
-    "test_queued_merge_metrics_process.py",
-    "test_run_conductor_claude_env_process.py",
-    "test_run_conductor_clone_untouched_process.py",
-    "test_run_conductor_needs_user_bail_process.py",
-    "test_run_conductor_pinned_scripts_process.py",
-    "test_run_conductor_resume_process.py",
-    "test_run_conductor_skill_record_process.py",
-    "test_skill_leaf_env.py",
-    "test_supervise_killed_retry_process.py",
-    "test_supervise_lock_wait_process.py",
-    "test_supervise_process.py",
-    "test_supervise_real_kill_process.py",
-    "test_supervise_records_dropped_process.py",
-    "test_supervise_restore_process.py",
-    "test_supervise_retry_prompt_process.py",
-    "test_supervise_tool_idle_process.py",
-    "test_supervise_verdict_retry_tree_process.py",
 )
 
 EXEMPT = ("repo_builder.py",)

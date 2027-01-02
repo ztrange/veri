@@ -6,6 +6,7 @@ import sys
 import pytest
 
 from conftest import SCRIPTS
+from repo_builder import new_repo
 from supervise_process_support import work_tree_hashes_to_tree  # noqa: F401
 
 
@@ -13,7 +14,7 @@ from supervise_process_support import work_tree_hashes_to_tree  # noqa: F401
 def test_2927_a_verify_pin_leaf_that_appends_to_a_mutations_record_keeps_the_append_and_gets_no_restore_event(tmp_path):
     work = tmp_path / "work"
     (work / ".tdd").mkdir(parents=True)
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     record = work / ".tdd" / "issue-2927-mutations.md"
     record.write_bytes(b"mutation: flip the sign\nwatched: FAILED\n")
 
@@ -33,7 +34,7 @@ def test_2927_a_verify_pin_leaf_that_appends_to_a_mutations_record_keeps_the_app
 def test_4741_a_develop_or_revise_leafs_edit_to_a_mutations_record_stays_and_no_restore_event_is_emitted(tmp_path):
     work = tmp_path / "work"
     (work / ".tdd").mkdir(parents=True)
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     record = work / ".tdd" / "issue-4741-mutations.md"
     record.write_bytes(b"mutation: flip the sign\n")
     env = {"VERI_HOME": os.environ["VERI_HOME"],
@@ -55,7 +56,7 @@ def test_3277_a_red_leaf_that_overwrites_an_uncommitted_production_file_with_its
     work = tmp_path / "work"
     (work / "src").mkdir(parents=True)
     git = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     prod = work / "src" / "app.py"
     prod.write_bytes(b"VALUE = 1\n")
     subprocess.run(git + ["add", "."], cwd=work, check=True)
@@ -78,7 +79,7 @@ def test_3277_a_red_leafs_production_overwrite_alone_is_restored_not_its_test_ed
     (work / "tests").mkdir()
     (work / ".tdd").mkdir()
     git = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     prod = work / "src" / "app.py"
     untouched = work / "src" / "util.py"
     case = work / "tests" / "test_app.py"
@@ -113,7 +114,7 @@ def test_3298_a_red_leaf_that_deletes_an_uncommitted_production_file_has_it_rest
     (work / "src").mkdir(parents=True)
     (work / ".tdd").mkdir()
     git = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     prod = work / "src" / "app.py"
     prod.write_bytes(b"VALUE = 1\n")
     subprocess.run(git + ["add", "."], cwd=work, check=True)
@@ -138,7 +139,7 @@ def test_3298_a_clean_tracked_production_file_a_red_leaf_does_not_touch_stays_by
     (work / "src").mkdir(parents=True)
     (work / ".tdd").mkdir()
     git = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     prod = work / "src" / "app.py"
     clean = work / "src" / "clean.py"
     prod.write_bytes(b"VALUE = 1\n")

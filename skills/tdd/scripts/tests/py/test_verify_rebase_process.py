@@ -5,6 +5,7 @@ import subprocess
 import pytest
 
 from repo_builder import new_repo, origin_head_at
+from stub_script import write_stub
 from verify_process_support import (
     SPEC,
     based,
@@ -41,8 +42,7 @@ def test_verify_sh_rebase_exits_1_without_launching_the_leaf_naming_the_commit_a
     pre_rebase = onto
     started = tmp_path / "started"
     claude = tmp_path / "claude-record"
-    claude.write_text('#!/bin/sh\necho started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
-    claude.chmod(0o755)
+    write_stub(claude, 'echo started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
     (tmp_path / "spec.md").write_text(SPEC)
     verify = importlib.import_module("veri.verify")
 
@@ -79,8 +79,7 @@ def test_verify_sh_rebase_exits_1_without_launching_the_leaf_when_a_commit_added
     commit("a later commit removes the marker")
     started = tmp_path / "started"
     claude = tmp_path / "claude-record"
-    claude.write_text('#!/bin/sh\necho started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
-    claude.chmod(0o755)
+    write_stub(claude, 'echo started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
     (tmp_path / "spec.md").write_text(SPEC)
     verify = importlib.import_module("veri.verify")
 
@@ -117,8 +116,7 @@ def test_verify_sh_rebase_launches_the_leaf_and_returns_its_verdict_when_no_comm
     commit("an unrelated commit")
     started = tmp_path / "started"
     claude = tmp_path / "claude-record"
-    claude.write_text('#!/bin/sh\necho started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
-    claude.chmod(0o755)
+    write_stub(claude, 'echo started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
     (tmp_path / "spec.md").write_text(SPEC)
     verify = importlib.import_module("veri.verify")
 
@@ -152,8 +150,7 @@ def rebased_repo_and_recorder(tmp_path):
     commit("a clean rebased commit")
     started = tmp_path / "started"
     claude = tmp_path / "claude-record"
-    claude.write_text('#!/bin/sh\necho started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
-    claude.chmod(0o755)
+    write_stub(claude, 'echo started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
     (tmp_path / "spec.md").write_text(SPEC)
     return repo, onto, claude, started
 

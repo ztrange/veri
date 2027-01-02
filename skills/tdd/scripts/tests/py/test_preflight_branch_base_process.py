@@ -6,7 +6,7 @@ import subprocess
 import pytest
 
 from conftest import SCRIPTS
-from repo_builder import commit_all, git, new_repo, origin_head_at
+from repo_builder import commit_all, git, new_bare_repo, new_repo, origin_head_at
 from stub_script import write_stub
 
 
@@ -315,7 +315,7 @@ def carry_on_origin(repo, issue, text):
     """Give <repo> a bare origin whose refs/veri/runs/<issue> holds `.tdd/issue-<issue>-branch-base` as <text>, or
     no such ref when <text> is None."""
     origin = repo.parent / "origin.git"
-    subprocess.run(["git", "init", "-q", "--bare", str(origin)], cwd=repo.parent, check=True, capture_output=True)
+    new_bare_repo(origin)
     git(repo, "remote", "add", "origin", str(origin))
     if text is None:
         return

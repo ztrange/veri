@@ -10,6 +10,8 @@ import time
 import pytest
 
 from conftest import SCRIPTS, supervised
+from repo_builder import new_repo
+from stub_script import write_stub
 from supervise_process_support import (
     REAL_LEAF_ENV,
     Runaway,
@@ -29,7 +31,7 @@ from supervise_process_support import (
 def test_2427_a_leaf_sigkilled_by_another_process_exits_2_with_cause_killed_external_and_is_not_retried(tmp_path):
     work = tmp_path / "work"
     work.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     pidfile = tmp_path / "leaf.pid"
     leaf = None
     with supervised([str(SCRIPTS / "supervise.sh"), "develop-red", "sh", "-c",
@@ -58,7 +60,7 @@ def test_2427_a_leaf_sigkilled_by_another_process_exits_2_with_cause_killed_exte
 def test_2427_a_leaf_killed_by_the_supervisors_own_hard_timeout_stays_killed_stuck_and_is_retried_within_its_budget(tmp_path):
     work = tmp_path / "work"
     work.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "develop-red", "sleep", "60"],
                          cwd=work, capture_output=True, text=True, timeout=30,
                          env={"VERI_HOME": os.environ["VERI_HOME"],
@@ -79,10 +81,9 @@ def test_2427_a_leaf_killed_by_the_supervisors_own_hard_timeout_stays_killed_stu
 def test_5149_an_outer_verdict_supervision_killed_stuck_after_its_retries_records_verify_timeout_a_process_cause(tmp_path):
     work = tmp_path / "work"
     work.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     verifier = tmp_path / "hung-verifier"
-    verifier.write_text("#!/bin/sh\nexec sleep 60\n")
-    verifier.chmod(0o755)
+    write_stub(verifier, "exec sleep 60\n")
     env = {"VERI_HOME": os.environ["VERI_HOME"], "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin",
            "VERI_STUCK_RETRIES": "1", "VERI_POLL": "0.05", "VERI_TIMEOUT": "1", "VERI_HEARTBEAT": "1",
            "VERI_ISSUE": "5149", "VERI_STEP": "1", "PYTHONDONTWRITEBYTECODE": "1"}
@@ -322,7 +323,7 @@ def test_cli_records_its_own_pid_before_the_leaf_launches_and_preserves_the_rela
     work = tmp_path / "preserve"
     work.mkdir()
     git = ["git", "-C", str(work), "-c", "user.name=veri", "-c", "user.email=veri@example.test"]
-    real_run([*git, "init", "-q", "-b", "main"], check=True)
+    new_repo(work)
     real_run([*git, "config", "user.name", "veri"], check=True)
     real_run([*git, "config", "user.email", "veri@example.test"], check=True)
     (work / ".gitignore").write_text(".tdd/\n")

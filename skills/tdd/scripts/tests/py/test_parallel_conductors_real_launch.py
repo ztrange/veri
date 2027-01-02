@@ -11,6 +11,7 @@ import pytest
 
 from conftest import SCRIPTS
 from parallel_conductors_support import FakeSupervisor, _gh_and_work
+from repo_builder import new_repo
 
 
 @pytest.fixture
@@ -26,7 +27,7 @@ def test_a_launch_in_a_real_repository_leaves_its_git_status_empty_keeps_its_exc
 
     def repo(name):
         path = tmp_path / name
-        git("init", "-q", str(path))
+        new_repo(path)
         return path
 
     fresh, no_info, own, decoy = repo("fresh"), repo("no-info"), repo("own"), repo("decoy")
@@ -96,7 +97,7 @@ printf '%s\\n' '{"type":"result","subtype":"success","is_error":false,"result":"
     for shape, launcher in (("in-place", copy / "tdd" / "scripts" / "parallel-conductors.sh"),
                             ("symlink", tmp_path / "skills" / "tdd" / "scripts" / "parallel-conductors.sh")):
         repo = tmp_path / shape
-        subprocess.run(["git", "init", "-q", "-b", "main", str(repo)], check=True)
+        new_repo(repo)
         subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q",
                         "--allow-empty", "-m", "init"], check=True)
         (gh / "prs.lines").write_text("")
@@ -139,7 +140,7 @@ printf '%s\\n' '{"type":"result","subtype":"success","is_error":false,"result":"
     claude.chmod(0o755)
     (gh / "prs.lines").write_text("")
     repo = tmp_path / "in-place"
-    subprocess.run(["git", "init", "-q", "-b", "main", str(repo)], check=True)
+    new_repo(repo)
     subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q",
                     "--allow-empty", "-m", "init"], check=True)
     env = {name: value for name, value in os.environ.items() if not name.startswith(("VERI_", "CLAUDE_"))}
@@ -177,7 +178,7 @@ printf '%s\\n' '{"type":"result","subtype":"success","is_error":false,"result":"
         "import collections, shutil\n"
         "shutil.disk_usage = lambda path: collections.namedtuple('usage', 'total used free')(2 ** 40, 2 ** 40 - 2 ** 30, 2 ** 30)\n")
     repo = tmp_path / "in-place"
-    subprocess.run(["git", "init", "-q", "-b", "main", str(repo)], check=True)
+    new_repo(repo)
     subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q",
                     "--allow-empty", "-m", "init"], check=True)
     env = {name: value for name, value in os.environ.items() if not name.startswith(("VERI_", "CLAUDE_"))}

@@ -7,6 +7,7 @@ import sys
 
 import pytest
 
+import stub_script
 from conftest import SCRIPTS
 from run_conductor_process_support import (
     fake_claude_exiting,
@@ -15,6 +16,7 @@ from run_conductor_process_support import (
     scratch_tmpdir,
     state_label_clearing_answers_removed,  # noqa: F401
 )
+from stub_script import write_stub
 
 
 def test_cli_a_run_that_ends_leaves_no_conductor_pid_file_for_its_worktree_issue_2537(
@@ -240,9 +242,8 @@ def test_6132_main_has_removed_the_token_file_when_it_releases_conductor_pid_and
     stub = tmp_path / "stub-claude"
 
     def write_stub(last_line):
-        stub.write_text('#!/bin/sh\ncat > /dev/null\necho "$(cat "$VERI_OAUTH_TOKEN_FILE")" >> "%s"\n%s\n'
-                        % (seen, last_line))
-        stub.chmod(0o755)
+        stub_script.write_stub(stub, 'cat > /dev/null\necho "$(cat "$VERI_OAUTH_TOKEN_FILE")" >> "%s"\n%s\n'
+                               % (seen, last_line))
 
     write_stub(first_exit if first_exit.startswith(("exit", "kill")) else "exit 0")
     monkeypatch.chdir(tmp_path)
@@ -298,8 +299,7 @@ def test_6132_main_sent_sigterm_while_labelling_the_issue_before_claude_starts_l
     home = tmp_path / "home"
     seen = tmp_path / "seen"
     stub = tmp_path / "stub-claude"
-    stub.write_text("#!/bin/sh\ncat > /dev/null\n")
-    stub.chmod(0o755)
+    write_stub(stub, "cat > /dev/null\n")
     child = tmp_path / "child.py"
     child.write_text("""\
 import os, pathlib, signal, sys

@@ -5,6 +5,7 @@ import subprocess
 import pytest
 
 from repo_builder import new_repo
+from stub_script import write_stub
 from verify_process_support import (
     SPEC,
     no_ambient_leaf_args,  # noqa: F401
@@ -39,8 +40,7 @@ def test_verify_sh_diff_still_launches_the_leaf_for_a_pytest_case_an_earlier_ste
     commit("this step moves test_refuses_start to test_moved.py")
     started = tmp_path / "started"
     claude = tmp_path / "claude-record"
-    claude.write_text('#!/bin/sh\necho started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
-    claude.chmod(0o755)
+    write_stub(claude, 'echo started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
     (tmp_path / "spec.md").write_text(SPEC)
     verify = importlib.import_module("veri.verify")
 
@@ -78,8 +78,7 @@ def test_verify_sh_diff_still_launches_the_leaf_and_returns_its_verdict_when_the
     commit("this step deletes test_fakes_x, which predates the branch")
     started = tmp_path / "started"
     claude = tmp_path / "claude-record"
-    claude.write_text('#!/bin/sh\necho started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
-    claude.chmod(0o755)
+    write_stub(claude, 'echo started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
     (tmp_path / "spec.md").write_text(SPEC)
     verify = importlib.import_module("veri.verify")
 
@@ -117,8 +116,7 @@ def test_2897_verify_sh_diff_exits_1_with_the_deleted_cases_line_for_a_go_test_f
     commit("this step removes TestDropped2897")
     started = tmp_path / "started"
     claude = tmp_path / "claude-record"
-    claude.write_text('#!/bin/sh\necho started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
-    claude.chmod(0o755)
+    write_stub(claude, 'echo started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
     (tmp_path / "spec.md").write_text(SPEC)
     verify = importlib.import_module("veri.verify")
 
@@ -157,8 +155,7 @@ def test_2897_verify_sh_diff_exits_1_with_the_deleted_cases_line_for_an_it_case_
     commit("this step removes dropped2897")
     started = tmp_path / "started"
     claude = tmp_path / "claude-record"
-    claude.write_text('#!/bin/sh\necho started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
-    claude.chmod(0o755)
+    write_stub(claude, 'echo started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
     (tmp_path / "spec.md").write_text(SPEC)
     verify = importlib.import_module("veri.verify")
 
@@ -192,8 +189,7 @@ def run_2897_diff(run_cli, tmp_path, path, base_text, added_text, final_text):
     commit("this step edits them", final_text)
     started = tmp_path / "started"
     claude = tmp_path / "claude-record"
-    claude.write_text('#!/bin/sh\necho started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
-    claude.chmod(0o755)
+    write_stub(claude, 'echo started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
     (tmp_path / "spec.md").write_text(SPEC)
     verify = importlib.import_module("veri.verify")
     code, out, _ = run_cli(
