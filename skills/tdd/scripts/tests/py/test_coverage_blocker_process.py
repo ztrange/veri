@@ -6,6 +6,8 @@ import subprocess
 
 import pytest
 
+from stub_script import write_stub
+
 
 @pytest.fixture(autouse=True)
 def default_driver(monkeypatch):
@@ -18,8 +20,7 @@ def test_the_shim_run_through_a_symlink_to_the_skill_directory_from_another_cwd_
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     gh = bin_dir / "gh"
-    gh.write_text(
-        '#!/bin/sh\n'
+    write_stub(gh, ''
         'case "$*" in\n'
         '  *PATCH*)\n'
         '    for a in "$@"; do case "$a" in *=@*) cp "${a#*=@}" "$FAKE_OUT" ;; esac; done\n'
@@ -28,7 +29,6 @@ def test_the_shim_run_through_a_symlink_to_the_skill_directory_from_another_cwd_
         "  \"api \"*\"repos/\"*\"/issues?\"*) echo '[]' ;;\n"
         '  "api "*"repos/"*"/issues"*) echo "https://github.com/owner/name/issues/77" ;;\n'
         'esac\n')
-    gh.chmod(0o755)
     view = tmp_path / "view.json"
     view.write_text(json.dumps({"body": "## What to build\n\nExtract the parser.\n\n## Blocked by\n\nNone (can start immediately).\n"}))
     (tmp_path / "linked-skill").symlink_to(scripts.parent, target_is_directory=True)

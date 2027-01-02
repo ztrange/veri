@@ -9,6 +9,7 @@ import subprocess
 import pytest
 
 from conftest import SCRIPTS
+from stub_script import write_stub
 
 
 @pytest.fixture
@@ -277,8 +278,7 @@ def test_main_stamps_lines_under_a_traced_bash_that_takes_no_ps4_from_its_enviro
     shim = tmp_path / "shim"
     shim.mkdir()
     ps4_line = "unset PS4" if mode == "unset" else 'PS4="+ "; export PS4'
-    (shim / "bash").write_text('#!/bin/sh\n%s\nexec "%s" "$@"\n' % (ps4_line, shutil.which("bash")))
-    (shim / "bash").chmod(0o755)
+    write_stub(shim / "bash", '%s\nexec "%s" "$@"\n' % (ps4_line, shutil.which("bash")))
 
     code, out, _ = run_cli(profile, [str(fixture)], env={
         "PATH": "%s:%s" % (shim, os.environ["PATH"]), "VERI_PROFILE_THRESHOLD": "1"}, cwd=tmp_path)

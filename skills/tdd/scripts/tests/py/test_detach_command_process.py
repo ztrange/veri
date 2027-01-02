@@ -10,6 +10,8 @@ from pathlib import Path
 
 import pytest
 
+from stub_script import write_stub
+
 SKILL_DIR = Path(__file__).resolve().parents[3]
 DEAF = ("import os, signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); print('ready', os.getpid(), flush=True); "
         "time.sleep(60)")
@@ -99,8 +101,7 @@ def test_a_command_started_by_start_sees_sigint_sigquit_and_sigxfsz_ignored_and_
 def test_wait_alone_on_a_red_command_whose_named_file_is_still_red_alone_exits_1_with_the_code_and_writes_no_suite_flake_event_2912(
         tmp_path, run):
     alone = tmp_path / "alone-cmd.sh"
-    alone.write_text('#!/bin/sh\ncase "$1" in *b.test.mjs) exit 1;; esac\nexit 0\n')
-    alone.chmod(0o755)
+    write_stub(alone, 'case "$1" in *b.test.mjs) exit 1;; esac\nexit 0\n')
 
     run("start", "red", "sh", "-c", "echo 'FAIL scripts/b.test.mjs'; exit 3")
     result = run("wait", "red", "--alone", f'{alone} "$1"')
@@ -113,8 +114,7 @@ def test_wait_alone_on_a_red_command_whose_named_file_is_still_red_alone_exits_1
 def test_wait_alone_on_a_red_command_whose_named_files_each_pass_alone_exits_0_silently_and_writes_one_suite_flake_event_naming_each_2912(
         tmp_path, run):
     alone = tmp_path / "alone-cmd.sh"
-    alone.write_text("#!/bin/sh\nexit 0\n")
-    alone.chmod(0o755)
+    write_stub(alone, "exit 0\n")
 
     run("start", "red", "sh", "-c", "echo 'FAIL scripts/a.test.mjs'; echo 'FAIL scripts/b.test.mjs'; exit 3")
     result = run("wait", "red", "--alone", f'{alone} "$1"')
@@ -129,8 +129,7 @@ def test_wait_alone_on_a_red_command_whose_named_files_each_pass_alone_exits_0_s
 def test_wait_alone_prints_what_the_alone_command_wrote_to_stdout_ahead_of_the_recorded_code_and_exits_1_6118(
         tmp_path, run):
     alone = tmp_path / "alone-cmd.sh"
-    alone.write_text('#!/bin/sh\necho "alone ran $1"\nexit 1\n')
-    alone.chmod(0o755)
+    write_stub(alone, 'echo "alone ran $1"\nexit 1\n')
 
     run("start", "red", "sh", "-c", "echo 'FAIL scripts/b.test.mjs'; exit 3")
     result = run("wait", "red", "--alone", f'{alone} "$1"')
@@ -181,9 +180,8 @@ def test_wait_alone_exits_3_at_its_max_seconds_while_a_rerun_is_still_going_and_
         tmp_path, run):
     release, finished = tmp_path / "release", tmp_path / "finished"
     alone = tmp_path / "alone-cmd.sh"
-    alone.write_text(f'#!/bin/sh\ni=0\nwhile [ ! -e "{release}" ] && [ "$i" -lt 100 ]; do sleep 0.05; i=$((i+1)); done\n'
+    write_stub(alone, f'i=0\nwhile [ ! -e "{release}" ] && [ "$i" -lt 100 ]; do sleep 0.05; i=$((i+1)); done\n'
                      f'echo "$1" > "{finished}"\n')
-    alone.chmod(0o755)
 
     run("start", "red", "sh", "-c", "echo 'FAIL scripts/a.test.mjs'; exit 3")
     try:
@@ -203,9 +201,8 @@ def test_a_later_wait_alone_carries_on_the_rerun_running_each_target_once_and_ex
         tmp_path, run):
     release, ran = tmp_path / "release", tmp_path / "ran"
     alone = tmp_path / "alone-cmd.sh"
-    alone.write_text(f'#!/bin/sh\necho "$1" >> "{ran}"\ncase "$1" in *a.test.mjs) exit 1;; esac\n'
+    write_stub(alone, f'echo "$1" >> "{ran}"\ncase "$1" in *a.test.mjs) exit 1;; esac\n'
                      f'i=0\nwhile [ ! -e "{release}" ] && [ "$i" -lt 100 ]; do sleep 0.05; i=$((i+1)); done\n')
-    alone.chmod(0o755)
 
     run("start", "red", "sh", "-c", "echo 'FAIL scripts/a.test.mjs'; echo 'FAIL scripts/b.test.mjs'; exit 7")
     deadline = time.monotonic() + 10
@@ -232,8 +229,7 @@ def test_a_later_wait_alone_whose_targets_all_passed_exits_0_with_one_suite_flak
         tmp_path, run):
     release = tmp_path / "release"
     alone = tmp_path / "alone-cmd.sh"
-    alone.write_text(f'#!/bin/sh\ni=0\nwhile [ ! -e "{release}" ] && [ "$i" -lt 100 ]; do sleep 0.05; i=$((i+1)); done\n')
-    alone.chmod(0o755)
+    write_stub(alone, f'i=0\nwhile [ ! -e "{release}" ] && [ "$i" -lt 100 ]; do sleep 0.05; i=$((i+1)); done\n')
 
     run("start", "red", "sh", "-c", "echo 'FAIL scripts/a.test.mjs'; echo 'FAIL scripts/b.test.mjs'; exit 7")
     deadline = time.monotonic() + 10
@@ -262,9 +258,8 @@ def test_start_drops_the_answered_reruns_so_a_new_red_command_has_its_own_target
         tmp_path, run):
     release, ran = tmp_path / "release", tmp_path / "ran"
     alone = tmp_path / "alone-cmd.sh"
-    alone.write_text(f'#!/bin/sh\necho "$1" >> "{ran}"\ncase "$1" in *a.test.mjs) ;; *) exit 0;; esac\n'
+    write_stub(alone, f'echo "$1" >> "{ran}"\ncase "$1" in *a.test.mjs) ;; *) exit 0;; esac\n'
                      f'i=0\nwhile [ ! -e "{release}" ] && [ "$i" -lt 100 ]; do sleep 0.05; i=$((i+1)); done\nexit 1\n')
-    alone.chmod(0o755)
 
     run("start", "red", "sh", "-c", "echo 'FAIL scripts/a.test.mjs'; exit 7")
     deadline = time.monotonic() + 10
@@ -293,9 +288,8 @@ def test_start_stops_a_rerun_still_going_so_it_runs_no_further_target_and_its_an
         tmp_path, run):
     release, ran = tmp_path / "release", tmp_path / "ran"
     alone = tmp_path / "alone-cmd.sh"
-    alone.write_text(f'#!/bin/sh\necho "$1" >> "{ran}"\ncase "$1" in *a.test.mjs) ;; *) exit 0;; esac\n'
+    write_stub(alone, f'echo "$1" >> "{ran}"\ncase "$1" in *a.test.mjs) ;; *) exit 0;; esac\n'
                      f'i=0\nwhile [ ! -e "{release}" ] && [ "$i" -lt 200 ]; do sleep 0.05; i=$((i+1)); done\nexit 1\n')
-    alone.chmod(0o755)
     tdd = tmp_path / ".tdd"
 
     run("start", "red", "sh", "-c", "echo 'FAIL scripts/a.test.mjs'; echo 'FAIL scripts/b.test.mjs'; exit 7")
@@ -337,8 +331,7 @@ def test_start_stops_a_rerun_still_going_so_it_runs_no_further_target_and_its_an
 @pytest.mark.process("a real detached red command and a real rerun whose process group is killed before it answers")
 def test_a_wait_alone_after_the_rerun_is_killed_with_no_answer_exits_2_not_3_6118(tmp_path, run):
     alone = tmp_path / "alone-cmd.sh"
-    alone.write_text('#!/bin/sh\ni=0\nwhile [ "$i" -lt 200 ]; do sleep 0.05; i=$((i+1)); done\n')
-    alone.chmod(0o755)
+    write_stub(alone, 'i=0\nwhile [ "$i" -lt 200 ]; do sleep 0.05; i=$((i+1)); done\n')
 
     run("start", "red", "sh", "-c", "echo 'FAIL scripts/a.test.mjs'; exit 7")
     first = run("wait", "red", "1", "--alone", f'{alone} "$1"')[0]
@@ -360,9 +353,8 @@ def test_a_wait_alone_after_the_rerun_is_killed_with_no_answer_exits_2_not_3_611
 def test_wait_alone_exits_2_when_stop_holds_now_while_a_rerun_is_still_going_6118(tmp_path, run):
     release, finished = tmp_path / "release", tmp_path / "finished"
     alone = tmp_path / "alone-cmd.sh"
-    alone.write_text(f'#!/bin/sh\ni=0\nwhile [ ! -e "{release}" ] && [ "$i" -lt 100 ]; do sleep 0.05; i=$((i+1)); done\n'
+    write_stub(alone, f'i=0\nwhile [ ! -e "{release}" ] && [ "$i" -lt 100 ]; do sleep 0.05; i=$((i+1)); done\n'
                      f'echo "$1" > "{finished}"\n')
-    alone.chmod(0o755)
     tdd = tmp_path / ".tdd"
 
     run("start", "red", "sh", "-c", "echo 'FAIL scripts/a.test.mjs'; exit 7")

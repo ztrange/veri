@@ -17,6 +17,7 @@ import subprocess
 import pytest
 
 from repo_builder import new_repo
+from stub_script import write_stub
 
 SKILL = pathlib.Path(__file__).resolve().parents[3] / "DRAFT-PR.md"
 
@@ -63,14 +64,13 @@ def test_the_block_run_after_the_metrics_push_bails_nothing_on_a_conflict_the_fi
     assert block.strip(), "no wait-ci.sh line between $S/push-branch.sh and $S/refactor-owed.sh render in the CI step — nothing could be run"
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
-    stubs = {"wait-ci.sh": '#!/bin/sh\necho "PR conflicts with its base branch" >&2\nexit 2\n',
-             "event.sh": '#!/bin/sh\necho "$*" >> events.log\n',
-             "classify-bail.sh": '#!/bin/sh\necho "$1"\n',
-             "ledger-steps.sh": "#!/bin/sh\nexit 0\n",
-             "gh": "#!/bin/sh\nexit 0\n"}
+    stubs = {"wait-ci.sh": 'echo "PR conflicts with its base branch" >&2\nexit 2\n',
+             "event.sh": 'echo "$*" >> events.log\n',
+             "classify-bail.sh": 'echo "$1"\n',
+             "ledger-steps.sh": "exit 0\n",
+             "gh": "exit 0\n"}
     for name, body in stubs.items():
-        (bin_dir / name).write_text(body)
-        (bin_dir / name).chmod(0o755)
+        write_stub(bin_dir / name, body)
     problems = []
     for marked in ("no", "yes"):
         work = tmp_path / f"work-{marked}"
@@ -114,16 +114,15 @@ def test_a_green_ci_wait_in_the_one_ci_block_bails_no_ci_red_and_appends_no_ci_r
     blocks = {"CI wait": _first_block(step)}
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
-    stubs = {"pr-ready.sh": "#!/bin/sh\nexit 0\n",
-             "wait-ci.sh": "#!/bin/sh\nexit 0\n",
-             "event.sh": '#!/bin/sh\necho "$*" >> events.log\n',
-             "classify-bail.sh": '#!/bin/sh\necho "$1"\n',
-             "add-ledger-step.sh": '#!/bin/sh\necho "$*" >> added.log\n',
-             "ledger-steps.sh": '#!/bin/sh\n[ "$1" != has-mark ] || [ -e has-repair ] || exit 1\n[ "$1" != last-done ] || echo "step 1"\nexit 0\n',
-             "gh": "#!/bin/sh\nexit 0\n"}
+    stubs = {"pr-ready.sh": "exit 0\n",
+             "wait-ci.sh": "exit 0\n",
+             "event.sh": 'echo "$*" >> events.log\n',
+             "classify-bail.sh": 'echo "$1"\n',
+             "add-ledger-step.sh": 'echo "$*" >> added.log\n',
+             "ledger-steps.sh": '[ "$1" != has-mark ] || [ -e has-repair ] || exit 1\n[ "$1" != last-done ] || echo "step 1"\nexit 0\n',
+             "gh": "exit 0\n"}
     for name, body in stubs.items():
-        (bin_dir / name).write_text(body)
-        (bin_dir / name).chmod(0o755)
+        write_stub(bin_dir / name, body)
     problems = []
     for label, block in blocks.items():
         assert block.strip(), f"no {label} block found in the CI step — nothing could be run"
@@ -158,13 +157,12 @@ def test_issue_2147_a_failing_pr_ready_script_leaves_wait_ci_unrun_and_writes_no
     block = "\n".join(lines).replace("<n>", "2147").replace("<pr-number>", "7").replace("<pr-url>", "https://example.test/pull/7")
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
-    stubs = {"pr-ready.sh": "#!/bin/sh\nexit 1\n",
-             "wait-ci.sh": '#!/bin/sh\necho called >> wait-ci.log\nmkdir -p .tdd\n: > ".tdd/ci-deadline-$4"\nexit 0\n',
-             "event.sh": "#!/bin/sh\nexit 0\n",
-             "classify-bail.sh": '#!/bin/sh\necho "$1"\n'}
+    stubs = {"pr-ready.sh": "exit 1\n",
+             "wait-ci.sh": 'echo called >> wait-ci.log\nmkdir -p .tdd\n: > ".tdd/ci-deadline-$4"\nexit 0\n',
+             "event.sh": "exit 0\n",
+             "classify-bail.sh": 'echo "$1"\n'}
     for name, body in stubs.items():
-        (bin_dir / name).write_text(body)
-        (bin_dir / name).chmod(0o755)
+        write_stub(bin_dir / name, body)
     work = tmp_path / "work"
     work.mkdir()
     new_repo(work)
@@ -205,17 +203,16 @@ def test_issue_2375_a_resumed_run_with_a_marker_an_earlier_run_left_records_no_c
     assert first.strip(), "no first CI-wait block in the CI step — nothing could be run"
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
-    stubs = {"issue-worktree.sh": '#!/bin/sh\necho "$PWD"\n',
-             "stop-requested.sh": "#!/bin/sh\nexit 0\n",
-             "pr-ready.sh": "#!/bin/sh\nexit 0\n",
-             "wait-ci.sh": '#!/bin/sh\necho called >> wait-ci.log\necho "PR conflicts with its base branch" >&2\nexit 2\n',
-             "event.sh": '#!/bin/sh\necho "$*" >> events.log\n',
-             "classify-bail.sh": '#!/bin/sh\necho "$1"\n',
-             "ledger-steps.sh": "#!/bin/sh\nexit 0\n",
-             "gh": "#!/bin/sh\nexit 0\n"}
+    stubs = {"issue-worktree.sh": 'echo "$PWD"\n',
+             "stop-requested.sh": "exit 0\n",
+             "pr-ready.sh": "exit 0\n",
+             "wait-ci.sh": 'echo called >> wait-ci.log\necho "PR conflicts with its base branch" >&2\nexit 2\n',
+             "event.sh": 'echo "$*" >> events.log\n',
+             "classify-bail.sh": 'echo "$1"\n',
+             "ledger-steps.sh": "exit 0\n",
+             "gh": "exit 0\n"}
     for name, body in stubs.items():
-        (bin_dir / name).write_text(body)
-        (bin_dir / name).chmod(0o755)
+        write_stub(bin_dir / name, body)
     work = tmp_path / "work"
     work.mkdir()
     new_repo(work)
@@ -242,17 +239,16 @@ def test_issue_2375_a_second_conflict_after_the_runs_own_rebase_records_a_ci_con
     assert first.strip(), "no first CI-wait block in the CI step — nothing could be run"
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
-    stubs = {"issue-worktree.sh": '#!/bin/sh\necho "$PWD"\n',
-             "stop-requested.sh": "#!/bin/sh\nexit 0\n",
-             "pr-ready.sh": "#!/bin/sh\nexit 0\n",
-             "wait-ci.sh": '#!/bin/sh\necho "PR conflicts with its base branch" >&2\nexit 2\n',
-             "event.sh": '#!/bin/sh\necho "$*" >> events.log\n',
-             "classify-bail.sh": '#!/bin/sh\necho "$1"\n',
-             "ledger-steps.sh": "#!/bin/sh\nexit 0\n",
-             "gh": "#!/bin/sh\nexit 0\n"}
+    stubs = {"issue-worktree.sh": 'echo "$PWD"\n',
+             "stop-requested.sh": "exit 0\n",
+             "pr-ready.sh": "exit 0\n",
+             "wait-ci.sh": 'echo "PR conflicts with its base branch" >&2\nexit 2\n',
+             "event.sh": 'echo "$*" >> events.log\n',
+             "classify-bail.sh": 'echo "$1"\n',
+             "ledger-steps.sh": "exit 0\n",
+             "gh": "exit 0\n"}
     for name, body in stubs.items():
-        (bin_dir / name).write_text(body)
-        (bin_dir / name).chmod(0o755)
+        write_stub(bin_dir / name, body)
     work = tmp_path / "work"
     work.mkdir()
     new_repo(work)

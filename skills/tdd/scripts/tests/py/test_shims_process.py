@@ -11,6 +11,7 @@ import pytest
 
 from conftest import INTERPRETER_VENV, SCRIPTS
 from shim_audit import VENV_PREFIX
+from stub_script import write_stub
 
 
 def shim(path, *lines):
@@ -76,8 +77,7 @@ def test_issue_2106_shim_with_veri_venv_unset_finds_the_venv_python3_under_home_
                      " with conftest's INTERPRETER_VENV as VERI_VENV")
 def test_issue_2106_interpreter_venv_gives_a_shim_on_a_fixed_path_and_scratch_home_a_python3_at_the_3_12_floor(tmp_path):
     shim = tmp_path / "probe.sh"
-    shim.write_text('#!/bin/sh\n%s\nexec "$py" "$(dirname "$0")/probe.py"\n' % "\n".join(VENV_PREFIX))
-    shim.chmod(0o755)
+    write_stub(shim, '%s\nexec "$py" "$(dirname "$0")/probe.py"\n' % "\n".join(VENV_PREFIX))
     (tmp_path / "probe.py").write_text("import sys\nprint('%d.%d' % sys.version_info[:2])\n")
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV}
@@ -91,15 +91,13 @@ def test_issue_2106_interpreter_venv_gives_a_shim_on_a_fixed_path_and_scratch_ho
 def test_issue_2106_shim_runs_its_module_on_the_path_python3_when_the_venv_python3_reports_3_9(tmp_path):
     (tmp_path / "lib").symlink_to(SCRIPTS / "lib", target_is_directory=True)
     shim = tmp_path / "probe.sh"
-    shim.write_text('#!/bin/sh\n. "$(dirname "$0")/lib/shim-python.sh"\nexec "$py" "$(dirname "$0")/veri/probe.py" "$@"\n')
-    shim.chmod(0o755)
+    write_stub(shim, '. "$(dirname "$0")/lib/shim-python.sh"\nexec "$py" "$(dirname "$0")/veri/probe.py" "$@"\n')
     (tmp_path / "veri").mkdir()
     (tmp_path / "veri" / "probe.py").write_text("print('probe ran')\n")
     python3_script(tmp_path / "path" / "python3", True)
     venv_python = tmp_path / "venv" / "bin" / "python3"
     venv_python.parent.mkdir(parents=True)
-    venv_python.write_text('#!/bin/sh\n[ "$1" = --version ] && { echo "Python 3.9.6"; exit 0; }\nexit 9\n')
-    venv_python.chmod(0o755)
+    write_stub(venv_python, '[ "$1" = --version ] && { echo "Python 3.9.6"; exit 0; }\nexit 9\n')
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": "%s:/usr/bin:/bin" % (tmp_path / "path"), "HOME": str(tmp_path / "home"), "VERI_VENV": str(tmp_path / "venv")}
 
@@ -110,8 +108,7 @@ def test_issue_2106_shim_runs_its_module_on_the_path_python3_when_the_venv_pytho
 
 def python3_reporting_3_9(path):
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text('#!/bin/sh\n[ "$1" = --version ] && { echo "Python 3.9.6"; exit 0; }\nexit 9\n')
-    path.chmod(0o755)
+    write_stub(path, '[ "$1" = --version ] && { echo "Python 3.9.6"; exit 0; }\nexit 9\n')
 
 
 @pytest.mark.process("leaf-role.sh started with a venv python3 and a PATH python3 that both report 3.9")
@@ -154,8 +151,7 @@ def test_issue_2106_shim_with_no_venv_python3_and_none_on_path_exits_2_naming_wh
 def test_issue_2106_shim_with_both_python3s_exiting_1_silently_exits_2_naming_each_interpreter_and_an_unknown_version(tmp_path):
     for python3 in (tmp_path / "path" / "python3", tmp_path / "venv" / "bin" / "python3"):
         python3.parent.mkdir(parents=True, exist_ok=True)
-        python3.write_text("#!/bin/sh\nexit 1\n")
-        python3.chmod(0o755)
+        write_stub(python3, "exit 1\n")
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": path_with_dirname(tmp_path / "path"), "HOME": str(tmp_path / "home"), "VERI_VENV": str(tmp_path / "venv")}
 
@@ -176,8 +172,7 @@ def floor_probe(tmp_path, floor_line):
         lib = (SCRIPTS / "lib" / "venv-python.sh").read_text()
         (tmp_path / "lib" / "venv-python.sh").write_text(re.sub("^VENV_FLOOR=.*$", floor_line, lib, count=1, flags=re.M))
     shim = tmp_path / "probe.sh"
-    shim.write_text('#!/bin/sh\n. "$(dirname "$0")/lib/shim-python.sh"\nexec "$py" "$(dirname "$0")/veri/probe.py" "$@"\n')
-    shim.chmod(0o755)
+    write_stub(shim, '. "$(dirname "$0")/lib/shim-python.sh"\nexec "$py" "$(dirname "$0")/veri/probe.py" "$@"\n')
     (tmp_path / "veri").mkdir()
     (tmp_path / "veri" / "probe.py").write_text("print('probe ran')\n")
     python3_script(tmp_path / "path" / "python3", True)

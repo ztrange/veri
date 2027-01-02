@@ -6,6 +6,7 @@ import subprocess
 import pytest
 
 from conftest import SCRIPTS
+from stub_script import write_stub
 
 CHECK = SCRIPTS / "suite-reported.sh"
 SUPERVISE = SCRIPTS / "supervise.sh"
@@ -21,9 +22,8 @@ def leaf_stub(tmp_path):
     stubdir = tmp_path / "stub"
     stubdir.mkdir()
     claude = stubdir / "claude"
-    claude.write_text('#!/bin/sh\nprintf \'{"type":"result","subtype":"success","is_error":false,'
+    write_stub(claude, 'printf \'{"type":"result","subtype":"success","is_error":false,'
                       '"result":"%s","usage":{"input_tokens":1,"output_tokens":1}}\\n\' "$VERI_TEST_FAKE_RESULT"\n')
-    claude.chmod(0o755)
     return claude
 
 

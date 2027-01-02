@@ -8,6 +8,7 @@ import subprocess
 import pytest
 
 from repo_builder import new_bare_repo, new_repo
+from stub_script import write_stub
 
 
 @pytest.fixture
@@ -76,8 +77,7 @@ def test_main_stops_the_resume_discard_with_exit_2_naming_the_file_and_the_kept_
 
     shim = tmp_path / "bin"
     shim.mkdir()
-    (shim / "git").write_text(f'#!/bin/sh\n[ "$1" = apply ] && exit 1\nexec {real_git} "$@"\n')
-    (shim / "git").chmod(0o755)
+    write_stub(shim / "git", f'[ "$1" = apply ] && exit 1\nexec {real_git} "$@"\n')
     env = {**os.environ, "PATH": f"{shim}:{os.environ['PATH']}"}
 
     done = subprocess.run([discard], cwd=clone, env=env, text=True,
@@ -122,8 +122,7 @@ def test_main_exits_2_naming_the_file_and_the_kept_appends_when_they_cannot_be_r
 
     shim = tmp_path / "bin"
     shim.mkdir()
-    (shim / "git").write_text(f'#!/bin/sh\n[ "$1" = apply ] && exit 1\nexec {real_git} "$@"\n')
-    (shim / "git").chmod(0o755)
+    write_stub(shim / "git", f'[ "$1" = apply ] && exit 1\nexec {real_git} "$@"\n')
     monkeypatch.setenv("PATH", f"{shim}:{os.environ['PATH']}")
 
     code, _, err = run_cli(rebase_onto_default, [], cwd=clone)
@@ -167,8 +166,7 @@ def test_main_exits_2_naming_the_file_and_the_kept_appends_when_they_cannot_be_r
 
     shim = tmp_path / "bin"
     shim.mkdir()
-    (shim / "git").write_text(f'#!/bin/sh\ncase "$1" in apply|rebase) exit 1;; esac\nexec {real_git} "$@"\n')
-    (shim / "git").chmod(0o755)
+    write_stub(shim / "git", f'case "$1" in apply|rebase) exit 1;; esac\nexec {real_git} "$@"\n')
     monkeypatch.setenv("PATH", f"{shim}:{os.environ['PATH']}")
 
     code, _, err = run_cli(rebase_onto_default, [], cwd=clone)

@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from repo_builder import new_repo
+from stub_script import write_stub
 
 SCRIPTS = Path(__file__).resolve().parents[2]
 WAIT = 8
@@ -22,13 +23,11 @@ def test_3521_report_with_a_stale_snapshot_launches_its_own_refresh_while_an_unr
     shutil.copytree(SCRIPTS / "veri", scripts / "veri", ignore=shutil.ignore_patterns("__pycache__"))
     started = tmp_path / "started"
     stub = scripts / "report-cache.sh"
-    stub.write_text('#!/bin/sh\necho started > "%s"\n' % started)
-    stub.chmod(0o755)
+    write_stub(stub, 'echo started > "%s"\n' % started)
     other = tmp_path / "elsewhere"
     other.mkdir()
     unrelated = other / "report-cache.sh"
-    unrelated.write_text("#!/bin/sh\nread line\n")
-    unrelated.chmod(0o755)
+    write_stub(unrelated, "read line\n")
     repo = tmp_path / "repo"
     (repo / ".tdd").mkdir(parents=True)
     (repo / ".tdd" / "report-cache.json").write_text('{"cache_format": 2, "fetched_at": "2000-01-01T00:00:00Z", "issues": []}')
@@ -58,13 +57,11 @@ def test_3521_report_launches_its_own_refresh_while_an_unrelated_refresh_in_anot
     shutil.copytree(SCRIPTS / "veri", scripts / "veri", ignore=shutil.ignore_patterns("__pycache__"))
     started = tmp_path / "started"
     stub = scripts / "report-cache.sh"
-    stub.write_text('#!/bin/sh\necho started > "%s"\n' % started)
-    stub.chmod(0o755)
+    write_stub(stub, 'echo started > "%s"\n' % started)
     other = tmp_path / "other" / "scripts"
     other.mkdir(parents=True)
     unrelated = other / "report-cache.sh"
-    unrelated.write_text("#!/bin/sh\nread line\n")
-    unrelated.chmod(0o755)
+    write_stub(unrelated, "read line\n")
     repo = tmp_path / "repo"
     (repo / ".tdd").mkdir(parents=True)
     (repo / ".tdd" / "report-cache.json").write_text('{"cache_format": 2, "fetched_at": "2000-01-01T00:00:00Z", "issues": []}')

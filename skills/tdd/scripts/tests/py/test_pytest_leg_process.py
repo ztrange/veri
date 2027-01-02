@@ -5,6 +5,8 @@ import sys
 
 import pytest
 
+from stub_script import write_stub
+
 
 @pytest.fixture
 def pytest_leg():
@@ -20,8 +22,7 @@ def leg_env(**extra):
 def test_3191_a_path_python3_below_the_floor_beside_a_healthy_interpreter_exits_2_naming_it_and_its_version_before_pytest_runs(pytest_leg, run_cli, monkeypatch, tmp_path):
     stub = tmp_path / "bin" / "python3"
     stub.parent.mkdir()
-    stub.write_text("#!/bin/sh\necho 'Python 3.9.6'\n")
-    stub.chmod(0o755)
+    write_stub(stub, "echo 'Python 3.9.6'\n")
     calls = []
     monkeypatch.setattr(pytest, "main", lambda args: calls.append(list(args)) or pytest.ExitCode.OK)
     code, out, err = run_cli(pytest_leg, ["-q"], env=leg_env(PATH=str(stub.parent), VERI_PYTEST_WORKERS="1"))
@@ -159,8 +160,7 @@ def test_a_case_that_connects_to_a_non_loopback_address_or_starts_gh_or_curl_fai
     bin_dir.mkdir()
     for name in ("gh", "curl"):
         stub = bin_dir / name
-        stub.write_text("#!/bin/sh\ntouch %s\n" % (tmp_path / ("ran-" + name)))
-        stub.chmod(0o755)
+        write_stub(stub, "touch %s\n" % (tmp_path / ("ran-" + name)))
     planted = tmp_path / "planted"
     planted.mkdir()
     (planted / "test_reaches_out.py").write_text(
@@ -248,8 +248,7 @@ def test_a_child_process_given_a_hand_built_env_whose_path_holds_a_gh_outside_th
     outside = tempfile.mkdtemp(prefix="exp-gh-", dir="/tmp")
     try:
         stand_in = pathlib.Path(outside) / "gh"
-        stand_in.write_text("#!/bin/sh\ntouch %s\n" % (tmp_path / "ran-gh"))
-        stand_in.chmod(0o755)
+        write_stub(stand_in, "touch %s\n" % (tmp_path / "ran-gh"))
 
         ran = subprocess.run(["/bin/sh", "-c", "gh issue view 1"], cwd=tmp_path, capture_output=True, text=True,
                              env={"VERI_HOME": os.environ["VERI_HOME"],
@@ -271,8 +270,7 @@ def test_a_child_process_given_a_hand_built_env_whose_path_holds_a_curl_outside_
     outside = tempfile.mkdtemp(prefix="exp-curl-", dir="/tmp")
     try:
         stand_in = pathlib.Path(outside) / "curl"
-        stand_in.write_text("#!/bin/sh\ntouch %s\n" % (tmp_path / "ran-curl"))
-        stand_in.chmod(0o755)
+        write_stub(stand_in, "touch %s\n" % (tmp_path / "ran-curl"))
 
         ran = subprocess.run(["/bin/sh", "-c", "curl http://example.invalid/"], cwd=tmp_path, capture_output=True, text=True,
                              env={"VERI_HOME": os.environ["VERI_HOME"],

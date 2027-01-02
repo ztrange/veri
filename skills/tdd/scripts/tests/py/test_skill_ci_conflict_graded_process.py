@@ -7,6 +7,7 @@ import pytest
 
 from conftest import INTERPRETER_VENV
 from repo_builder import new_bare_repo, new_repo
+from stub_script import write_stub
 from test_skill_ci_conflict import NO_STEP, _ci_step, _first_block
 
 SCRIPTS = Path(__file__).resolve().parents[2]
@@ -23,16 +24,15 @@ def test_issue_2706_a_graded_only_conflict_with_the_marker_already_present_rebas
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
-    stubs = {"wait-ci.sh": '#!/bin/sh\necho "PR conflicts with its base branch" >&2\nexit 2\n',
-             "event.sh": '#!/bin/sh\necho "$*" >> events.log\n',
-             "classify-bail.sh": '#!/bin/sh\necho "$1"\n',
-             "ledger-steps.sh": "#!/bin/sh\nexit 0\n",
-             "pr-ready.sh": "#!/bin/sh\nexit 0\n",
-             "gh": "#!/bin/sh\nexit 0\n",
-             "rebase-onto-default.sh": f'#!/bin/sh\nexec "{SCRIPTS / "rebase-onto-default.sh"}" "$@"\n'}
+    stubs = {"wait-ci.sh": 'echo "PR conflicts with its base branch" >&2\nexit 2\n',
+             "event.sh": 'echo "$*" >> events.log\n',
+             "classify-bail.sh": 'echo "$1"\n',
+             "ledger-steps.sh": "exit 0\n",
+             "pr-ready.sh": "exit 0\n",
+             "gh": "exit 0\n",
+             "rebase-onto-default.sh": f'exec "{SCRIPTS / "rebase-onto-default.sh"}" "$@"\n'}
     for name, body in stubs.items():
-        (bin_dir / name).write_text(body)
-        (bin_dir / name).chmod(0o755)
+        write_stub(bin_dir / name, body)
     work = tmp_path / "work"
     (work / "guide").mkdir(parents=True)
 
@@ -85,16 +85,15 @@ def test_issue_2706_a_conflict_beyond_graded_with_the_marker_already_present_rec
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
-    stubs = {"wait-ci.sh": '#!/bin/sh\necho "PR conflicts with its base branch" >&2\nexit 2\n',
-             "event.sh": '#!/bin/sh\necho "$*" >> events.log\n',
-             "classify-bail.sh": '#!/bin/sh\necho "$1"\n',
-             "ledger-steps.sh": "#!/bin/sh\nexit 0\n",
-             "pr-ready.sh": "#!/bin/sh\nexit 0\n",
-             "gh": "#!/bin/sh\nexit 0\n",
-             "rebase-onto-default.sh": f'#!/bin/sh\nexec "{SCRIPTS / "rebase-onto-default.sh"}" "$@"\n'}
+    stubs = {"wait-ci.sh": 'echo "PR conflicts with its base branch" >&2\nexit 2\n',
+             "event.sh": 'echo "$*" >> events.log\n',
+             "classify-bail.sh": 'echo "$1"\n',
+             "ledger-steps.sh": "exit 0\n",
+             "pr-ready.sh": "exit 0\n",
+             "gh": "exit 0\n",
+             "rebase-onto-default.sh": f'exec "{SCRIPTS / "rebase-onto-default.sh"}" "$@"\n'}
     for name, body in stubs.items():
-        (bin_dir / name).write_text(body)
-        (bin_dir / name).chmod(0o755)
+        write_stub(bin_dir / name, body)
     work = tmp_path / "work"
     (work / "guide").mkdir(parents=True)
 

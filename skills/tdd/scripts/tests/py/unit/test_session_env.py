@@ -2,6 +2,8 @@
 import importlib
 import shutil
 
+from stub_script import write_stub
+
 
 def test_the_strip_removes_the_session_vars_and_only_with_an_id_every_value_carrying_it():
     session_env = importlib.import_module("veri.session_env")
@@ -61,8 +63,7 @@ def test_1252_the_strip_leaves_path_untouched_so_a_stub_claude_under_the_session
     later = tmp_path / "later"
     for directory in (stubs, later):
         directory.mkdir(parents=True)
-        (directory / "claude").write_text("#!/bin/sh\n")
-        (directory / "claude").chmod(0o755)
+        write_stub(directory / "claude", "")
     path = f"{stubs}:{later}"
     env = {"CLAUDE_CODE_SESSION_ID": "sid-1252", "PATH": path}
     session_env.strip_session_env(env)

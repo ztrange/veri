@@ -7,9 +7,9 @@ import pytest
 
 from conftest import SCRIPTS
 from repo_builder import new_repo, origin_head_at
+from stub_script import write_stub
 
-STUB = """#!/bin/sh
-printf '%s\\n' "$VERI_TEST_VERDICT_RESULT" | awk '{printf "{\\"type\\":\\"result\\",\\"subtype\\":\\"success\\",\\"is_error\\":false,\\"result\\":\\"%s\\"}\\n", $0}'
+STUB = """printf '%s\\n' "$VERI_TEST_VERDICT_RESULT" | awk '{printf "{\\"type\\":\\"result\\",\\"subtype\\":\\"success\\",\\"is_error\\":false,\\"result\\":\\"%s\\"}\\n", $0}'
 """
 
 
@@ -37,8 +37,7 @@ def launch_verdict(tmp_path, result):
     finally:
         os.chdir(here)
     stub = tmp_path / "claude"
-    stub.write_text(STUB)
-    stub.chmod(0o755)
+    write_stub(stub, STUB)
     home = tmp_path / "home"
     home.mkdir()
     env = {name: value for name, value in os.environ.items() if not name.startswith("VERI_")}

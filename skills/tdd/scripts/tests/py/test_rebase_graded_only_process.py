@@ -7,6 +7,7 @@ import pytest
 
 from conftest import INTERPRETER_VENV
 from repo_builder import new_bare_repo, new_repo
+from stub_script import write_stub
 
 SCRIPTS = Path(__file__).resolve().parents[2]
 
@@ -440,10 +441,9 @@ def test_3571_graded_only_with_both_sides_re_signing_the_same_unit_after_disjoin
 @pytest.mark.process("a real two-branch git repository with a bare origin, rebase-onto-default.sh --graded-only, prose-owed.sh and grade-prose.sh with a stub claude")
 def test_3571_regrading_the_one_unit_owed_after_a_both_sides_rebase_makes_it_current_and_leaves_every_other_row_as_the_rebase_left_it(tmp_path):
     claude = tmp_path / "claude"
-    claude.write_text("#!/bin/sh\ncat > /dev/null\n"
+    write_stub(claude, "cat > /dev/null\n"
                       "printf '%s\\n' '{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,"
                       "\"result\":\"BEGIN GRADES\\nA1: PASS - ok\\nVERDICT: PASS\\nEND GRADES\"}'\n")
-    claude.chmod(0o755)
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t",

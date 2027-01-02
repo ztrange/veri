@@ -11,6 +11,7 @@ import pytest
 
 from conftest import SCRIPTS
 from repo_builder import new_repo
+from stub_script import write_stub
 
 FINISHED = str(SCRIPTS / "run-finished.sh")
 LAUNCH = '{"ts":%s,"event":"launch","step":"1","phase":"red","actor":"developer","name":"develop-red"}'
@@ -40,8 +41,7 @@ def make_run(tmp_path, events, steps=STEP):
 def fake_gh(tmp_path, script):
     bin = tmp_path / "bin"
     bin.mkdir(exist_ok=True)
-    (bin / "gh").write_text("#!/bin/sh\n" + script)
-    (bin / "gh").chmod(0o755)
+    write_stub(bin / "gh", script)
     return {**os.environ, "PATH": "%s:%s" % (bin, os.environ["PATH"])}
 
 
@@ -63,11 +63,9 @@ def finish(repo, tmp_path, body=None):
 def test_a_running_run_exits_1_and_prints_a_not_done_line_naming_the_running_state(tmp_path):
     repo = make_run(tmp_path, [(LAUNCH % int(time.time()))[:-1] + ',"issue":"4242"}'])
     claude = tmp_path / "claude"
-    claude.write_text("#!/bin/sh\nsleep 30\n")
-    claude.chmod(0o755)
+    write_stub(claude, "sleep 30\n")
     conductor = tmp_path / "run_conductor.py"
-    conductor.write_text("#!/bin/sh\n\"$(dirname \"$0\")/claude\" &\necho $! > \"$2\"\nwait\n")
-    conductor.chmod(0o755)
+    write_stub(conductor, "\"$(dirname \"$0\")/claude\" &\necho $! > \"$2\"\nwait\n")
     claude_pid = tmp_path / "claude.pid"
     child = subprocess.Popen([str(conductor), "4242", str(claude_pid)])
     try:

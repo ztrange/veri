@@ -5,6 +5,7 @@ import pytest
 
 from conftest import SCRIPTS
 from repo_builder import new_repo
+from stub_script import write_stub
 
 
 @pytest.mark.process("report.sh run as a real /bin/sh shim with no argument")
@@ -25,8 +26,7 @@ def test_report_with_gh_refusing_and_a_snapshot_present_exits_0_and_prints_the_r
 
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
-    (bin_dir / "gh").write_text("#!/bin/sh\necho 'gh: refused' >&2\nexit 1\n")
-    (bin_dir / "gh").chmod(0o755)
+    write_stub(bin_dir / "gh", "echo 'gh: refused' >&2\nexit 1\n")
     work = tmp_path / "work"
     (work / ".tdd").mkdir(parents=True)
     new_repo(work)

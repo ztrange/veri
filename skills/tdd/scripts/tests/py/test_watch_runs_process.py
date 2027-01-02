@@ -9,6 +9,7 @@ import pytest
 
 from conftest import SCRIPTS, issues_listing
 from repo_builder import new_repo
+from stub_script import write_stub
 
 SHIM = SCRIPTS / "watch-runs.sh"
 
@@ -43,12 +44,10 @@ def start_conductor(tmp_path, issue):
     bin_dir = tmp_path / ("bin-%s" % issue)
     bin_dir.mkdir()
     claude = bin_dir / "claude"
-    claude.write_text("#!/bin/sh\nsleep 60 &\np=$!\ntrap 'kill $p; exit 0' TERM\nwait $p\n")
-    claude.chmod(0o755)
+    write_stub(claude, "sleep 60 &\np=$!\ntrap 'kill $p; exit 0' TERM\nwait $p\n")
     script = bin_dir / "run_conductor.py"
-    script.write_text("#!/bin/sh\n\"$(dirname \"$0\")/claude\" &\np=$!\necho $p > \"$2\"\n"
+    write_stub(script, "\"$(dirname \"$0\")/claude\" &\np=$!\necho $p > \"$2\"\n"
                       "trap 'kill $p; wait $p; exit 0' TERM\nwait $p\n")
-    script.chmod(0o755)
     pid_file = tmp_path / ("claude-%s.pid" % issue)
     proc = subprocess.Popen([str(script), str(issue), str(pid_file)], cwd=tmp_path / "repo")
     deadline = time.monotonic() + 10
@@ -177,8 +176,7 @@ def test_target_slot_is_taken_by_a_live_conductor_that_has_not_written_a_launch_
     shutil.copy(SHIM, scripts / "watch-runs.sh")
     (scripts / "lib").symlink_to(SCRIPTS / "lib")
     stub = scripts / "solvable-issues.sh"
-    stub.write_text('#!/bin/sh\necho "777 next one"\n')
-    stub.chmod(0o755)
+    write_stub(stub, 'echo "777 next one"\n')
     repo = tmp_path / "repo"
     repo.mkdir()
     new_repo(repo)
@@ -205,8 +203,7 @@ def test_target_counts_a_starting_run_when_run_from_a_subdirectory_2388(tmp_path
     shutil.copy(SHIM, scripts / "watch-runs.sh")
     (scripts / "lib").symlink_to(SCRIPTS / "lib")
     stub = scripts / "solvable-issues.sh"
-    stub.write_text('#!/bin/sh\necho "777 next one"\n')
-    stub.chmod(0o755)
+    write_stub(stub, 'echo "777 next one"\n')
     repo = tmp_path / "repo"
     (repo / "sub").mkdir(parents=True)
     new_repo(repo)
@@ -233,8 +230,7 @@ def test_target_counts_a_run_live_in_its_pre_conductor_baseline_2388(tmp_path):
     shutil.copy(SHIM, scripts / "watch-runs.sh")
     (scripts / "lib").symlink_to(SCRIPTS / "lib")
     stub = scripts / "solvable-issues.sh"
-    stub.write_text('#!/bin/sh\necho "777 next one"\n')
-    stub.chmod(0o755)
+    write_stub(stub, 'echo "777 next one"\n')
     repo = tmp_path / "repo"
     repo.mkdir()
     new_repo(repo)
@@ -266,12 +262,10 @@ def test_it_prints_exactly_one_exit_line_when_a_conductor_whose_leaf_reaps_child
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     claude = bin_dir / "claude"
-    claude.write_text("#!/bin/sh\ntrap 'exit 0' TERM\nwhile :; do sleep 0.05 & wait $!; done\n")
-    claude.chmod(0o755)
+    write_stub(claude, "trap 'exit 0' TERM\nwhile :; do sleep 0.05 & wait $!; done\n")
     launcher = bin_dir / "run_conductor.py"
-    launcher.write_text("#!/bin/sh\n\"$(dirname \"$0\")/claude\" &\np=$!\necho $p > \"$1\"\n"
+    write_stub(launcher, "\"$(dirname \"$0\")/claude\" &\np=$!\necho $p > \"$1\"\n"
                         "trap 'kill $p; wait $p; exit 0' TERM\nwait $p\n")
-    launcher.chmod(0o755)
     pid_file = tmp_path / "claude.pid"
     proc = subprocess.Popen([str(launcher), str(pid_file)])
     watcher = None

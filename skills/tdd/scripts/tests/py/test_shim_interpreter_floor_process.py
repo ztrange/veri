@@ -5,6 +5,7 @@ import subprocess
 import pytest
 
 from conftest import SCRIPTS
+from stub_script import write_stub
 
 
 @pytest.mark.process("parse-verdict.sh started for real with a python3 reporting 3.9.6 first on PATH and no other python3")
@@ -13,8 +14,7 @@ def test_2550_a_shim_run_by_a_case_runs_on_a_python_at_the_floor_when_the_only_p
     for path in (fake, tools, home):
         path.mkdir()
     python = fake / "python3"
-    python.write_text('#!/bin/sh\ncase "$1" in -c) echo 3.9.6 ;; *) echo "Python 3.9.6" ;; esac\n')
-    python.chmod(0o755)
+    write_stub(python, 'case "$1" in -c) echo 3.9.6 ;; *) echo "Python 3.9.6" ;; esac\n')
     for name in ("dirname", "id"):
         (tools / name).symlink_to(next(p for p in ("/usr/bin/" + name, "/bin/" + name) if os.path.exists(p)))
     env = dict(os.environ, PATH=os.pathsep.join((str(fake), str(tools))), HOME=str(home))
