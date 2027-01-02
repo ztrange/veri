@@ -40,7 +40,8 @@ Interface:
                           With <branch_base> (a hex commit name), the `veri: one test file:`, `veri: fast tests:`,
                           `veri: all tests:` and `veri: quiet test files:` lines are read from CLAUDE.md as it stood at
                           that commit, never from the working tree's, and only a line it declares counts: no tier is
-                          inferred from other files.
+                          inferred from other files. The one-test-file command of the veri.toml that commit holds
+                          comes ahead of its line, the working tree's veri.toml never read for it.
                           Whether <root> is veri's own tree is then read at <branch_base> too (the directory is in
                           that commit), so a branch that adds it gains nothing. Raises BaseUnresolved when <root> is a
                           git tree in which <branch_base> names no commit; a commit holding no CLAUDE.md reads as one
@@ -59,6 +60,7 @@ import shlex
 import detect_test_command
 import git
 import paths
+import setting
 
 PYTEST_DIR = paths.PY_TESTS
 THOSE_PATHS = "<those paths>"
@@ -94,14 +96,18 @@ class BaseUnresolved(Exception):
 
 
 def _at_base(branch_base, root):
-    """(CLAUDE.md's bytes, b"" when it holds none; whether PYTEST_DIR is a directory) at <branch_base>, or None when
-    nothing is read there: no <branch_base>, or <root> is no git tree."""
+    """(CLAUDE.md's bytes, b"" when it holds none; whether PYTEST_DIR is a directory; veri.toml's bytes, as
+    CLAUDE.md's) at <branch_base>, or None when nothing is read there: no <branch_base>, or <root> is no git tree."""
     if not branch_base or not os.path.exists(os.path.join(root, ".git")):
         return None
     if not git.ok("rev-parse", "--verify", "--quiet", f"{branch_base}^{{commit}}", cwd=root):
         raise BaseUnresolved(branch_base)
-    shown = git.git("show", f"{branch_base}:./{detect_test_command.CLAUDE_MD}", cwd=root, capture_output=True)
-    return shown.stdout if shown.returncode == 0 else b"", own_tree_at(branch_base, root)
+
+    def held(name):
+        shown = git.git("show", f"{branch_base}:./{name}", cwd=root, capture_output=True)
+        return shown.stdout if shown.returncode == 0 else b""
+
+    return held(detect_test_command.CLAUDE_MD), own_tree_at(branch_base, root), held(setting.FILE)
 
 
 def own_tree_at(commit, root="."):
@@ -123,7 +129,8 @@ def run_lines(root=".", branch_base=""):
     if own_tree(root) if at_base is None else at_base[1]:
         return OWN
     claude_md = None if at_base is None else at_base[0]
-    one = detect_test_command.resolved("one test file", None, root, claude_md)
+    veri_toml = None if at_base is None else at_base[2]
+    one = detect_test_command.resolved("one test file", None, root, claude_md, veri_toml)
     if one is None:
         changed = single = (detect_test_command.resolved("fast", None, root, claude_md)
                             or detect_test_command.resolved("all", None, root, claude_md) or UNDECLARED)

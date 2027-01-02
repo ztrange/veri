@@ -164,8 +164,9 @@ def held_at_base(root, path):
     return held_at(root, base, path) or b""
 
 
-def toml_command(root, key):
-    text = held_at_base(root, setting.FILE)
+def toml_command(root, key, text=None):
+    if text is None:
+        text = held_at_base(root, setting.FILE)
     if text is None:
         return setting.value_of(root, "commands", key)
     return setting.value_in(text, "commands", key)
@@ -177,7 +178,7 @@ def claude_md_of(root):
     return read(at(root, CLAUDE_MD)) if text is None and has(root, CLAUDE_MD) else text
 
 
-def decide(tier, issue, root, claude_md=None):
+def decide(tier, issue, root, claude_md=None, veri_toml=None):
     if tier not in NEVER_FROM_ISSUE and issue and os.path.isfile(issue):
         try:
             answer_from_file(issue, b"Test command:")
@@ -185,7 +186,7 @@ def decide(tier, issue, root, claude_md=None):
             if found.command != resolved("fast", issue, root) and not selects_subset(found.command, root):
                 raise
     declared_only = tier in DECLARED_ONLY or claude_md is not None
-    declared = toml_command(root, TOML_KEYS.get(tier, tier))
+    declared = toml_command(root, TOML_KEYS.get(tier, tier), veri_toml)
     if declared is not None:
         raise Answer(os.fsencode(declared))
     if tier and claude_md is None:
@@ -205,9 +206,9 @@ def decide(tier, issue, root, claude_md=None):
     infer(root)
 
 
-def resolved(tier, issue, root, claude_md=None):
+def resolved(tier, issue, root, claude_md=None, veri_toml=None):
     try:
-        decide(tier, issue, root, claude_md)
+        decide(tier, issue, root, claude_md, veri_toml)
     except Answer as found:
         return found.command
     return None
