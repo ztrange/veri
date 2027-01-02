@@ -22,6 +22,7 @@ from ledger import handed_out
 NAME = "reroute"
 VERIFY = "verify"
 RED = "red"
+ROUTE = "route"
 STAGE = named_stage.Stage(VERIFY)
 USAGE = "usage: reroute.sh <n> <report>"
 SPEC = run_dir.spec("", "%s")
@@ -154,7 +155,7 @@ def edited(wt, values):
         raise fused.Stop(AT_LEAF, needs_key + ": " + got[needs_key], 1)
     against = got[against_key]
     if (against or "").split(" — ")[0] == red_half.PASSES and values["kind"] != "repair":
-        raise fused.Stop("route", "prep " + " ".join(values["cases"]), 1)
+        raise fused.Stop(ROUTE, "prep " + " ".join(values["cases"]), 1)
     if against in (red_half.PASSES, "UNTESTABLE", red_half.HOLDS):  # no failing test to verify: an answer
         raise fused.Stop(AT_LEAF, against_key + ": " + against, 1)
     for key in (path_key, target_key, against_key):
@@ -213,7 +214,7 @@ def revise_test_text(step_at, route, cited):
     it to revise.sh <n> red and no attempt of Green's REVISE_BUDGET is spent."""
     wt, n, step = step_at
     report, _, red = route
-    fused.mark("route", wt, n, step, "reroute", "kind=test-text", "case=" + cited)
+    fused.mark(ROUTE, wt, n, step, "reroute", "kind=test-text", "case=" + cited)
     shutil.copyfile(os.path.join(wt, report), os.path.join(wt, red_half.RED_REASON))
     reject(step_at, "red-half", red_half.VERDICT_RED, red)
     raise Revise(RED)
@@ -244,7 +245,7 @@ def routed(step_at, route):
     wt, n, step = step_at
     report, own = route.report, route.own
     if report == REASON % "green" and fused_step.verify_switched_off(wt, n, "green"):
-        raise fused.Stop("route", report + " with green switched off", 1)
+        raise fused.Stop(ROUTE, report + " with green switched off", 1)
     shown = fused.label("wrong-test-route.sh", "--spec", SPEC % n, report, own)
     code, said, _ = fused.call(fused.script("wrong-test-route.sh"), "--spec", SPEC % n, report, own, cwd=wt,
                                env=fused.step_env(n, step))
@@ -254,9 +255,9 @@ def routed(step_at, route):
     if code == 0 and kind == "test-text":
         revise_test_text(step_at, route, rest)
     if code in (0, 1) and kind in STOPS:
-        raise fused.Stop("route", said.strip(), 1)
+        raise fused.Stop(ROUTE, said.strip(), 1)
     if code != 0 or kind not in RUNS:
-        raise fused.Stop("route", shown + " exit %d" % code, 2)
+        raise fused.Stop(ROUTE, shown + " exit %d" % code, 2)
     return kind, rest
 
 
@@ -265,7 +266,7 @@ def launch(step_at, settled, route):
     wt, n, step = step_at
     report, own, red = route
     kind, rest = routed(step_at, route)
-    fused.mark("route", wt, n, step, "reroute", "kind=" + kind, "case=" + rest)
+    fused.mark(ROUTE, wt, n, step, "reroute", "kind=" + kind, "case=" + rest)
     phase = RUNS[kind]
     leaf = "develop-" + phase
     fast = settled["fast_cmd"]
