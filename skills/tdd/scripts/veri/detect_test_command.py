@@ -146,8 +146,8 @@ def toml_command(root, key, text=None):
     if text is None:
         text = setting.held_at_base(root, setting.FILE)
     if text is None:
-        return setting.value_of(root, "commands", key)
-    return setting.value_in(text, "commands", key)
+        return setting.value_of(root, setting.COMMANDS, key)
+    return setting.value_in(text, setting.COMMANDS, key)
 
 
 def claude_md_of(root, path=None):

@@ -12,6 +12,7 @@ import tomllib
 import entry
 
 FILE = "veri.toml"
+COMMANDS = "commands"
 USAGE = "usage: setting.sh <table>.<key> [repo-root]"
 
 

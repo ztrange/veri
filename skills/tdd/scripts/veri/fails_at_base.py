@@ -64,7 +64,7 @@ def uncommitted_tests(top, wt):
 def run_setup(wt):
     """Run in <wt> its veri.toml `setup` command, else its CLAUDE.md `veri: setup:` line: None when it ends 0 or
     there is none, else the refusal's exit code."""
-    command = setting.value_of(wt, "commands", "setup")
+    command = setting.value_of(wt, setting.COMMANDS, "setup")
     if command is None:
         try:
             declared = detect.declared_in(os.path.join(wt, "CLAUDE.md"), worktree_setup.MARKER)
