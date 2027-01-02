@@ -387,3 +387,14 @@ def test_main_given_unrecorded_reads_no_record_from_a_look_alike_of_the_tdd_dire
     code, out, err = run_cli(file_length, ["--unrecorded", base], cwd=str(repo))
 
     assert (code, out.splitlines()) == (1, ["by_look_alike.py 590 400 reach 500"]), err
+
+
+@pytest.mark.process("file-length's git calls in a repository built by repo_builder")
+def test_main_refuses_unrecorded_after_the_base_with_the_usage_line_and_exit_2(tmp_path, run_cli):
+    file_length = importlib.import_module("veri.file_length")
+    repo = repo_builder.new_repo(tmp_path / "repo")
+    base = repo_builder.commit_all(repo, "base", **{"old.py": lines(1)})
+
+    code, out, err = run_cli(file_length, [base, "--unrecorded"], cwd=str(repo))
+
+    assert (code, out, err) == (2, "", "usage: file-length.sh [--unrecorded] <base>\n")

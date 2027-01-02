@@ -68,9 +68,9 @@ def declared_limits():
 
 
 def main(argv):
-    unrecorded = "--unrecorded" in argv
+    unrecorded = argv[:1] == ["--unrecorded"]
     if unrecorded:
-        argv.remove("--unrecorded")
+        del argv[0]
     if len(argv) != 1:
         return entry.refuse(usage=USAGE)
     found = 0
