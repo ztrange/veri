@@ -3,6 +3,9 @@
 A library module (no shim, no main). Everything is bytes: a template or spec is bytes, a path may be str or bytes.
 
 - `read(path)`: the file's bytes with trailing newlines stripped; raises OSError when it cannot be read.
+- `break_timeout(spec)`: the BREAK_TIMEOUT value, bytes: three times the larger of `baseline=` and `full=` in the
+  `-preflight` record beside `spec` (str), the tunable's default when there is no record or it
+  holds neither.
 - `spec_text_of(path)`: `read(path)`, or `b""` when the file cannot be read.
 - `has_heading(text, heading)`: `markdown_sections.has_heading`, handed on to the prompt builders.
 - `IncludeRefused`: raised by `expand_includes`; `args[0]` is the stderr line, bytes, without its newline.
@@ -20,12 +23,25 @@ import os
 import re
 import sys
 
+import run_dir
+import tunables
 from markdown_sections import has_heading as has_heading
 
 
 def read(path):
     with open(path, "rb") as f:
         return f.read().rstrip(b"\n")
+
+
+def break_timeout(spec):
+    try:
+        record = read(spec.removesuffix(run_dir.SPEC_SUFFIX) + "-preflight")
+    except FileNotFoundError:
+        record = b""
+    seconds = [int(found) for found in re.findall(rb"(?:baseline|full)=(\d+)", record)]
+    if not seconds:
+        return os.fsencode(tunables.default(tunables.MUTATION_PROBE_TIMEOUT_KNOB))
+    return b"%d" % (3 * max(seconds))
 
 
 def spec_text_of(path):

@@ -764,6 +764,7 @@ What a leaf is told (the prompt builders) and what it answers (the `KEY: value` 
 ## prompt_template
 - `read(path)`: the file's bytes without trailing newlines; raises OSError. `spec_text_of(path)`: the same, `b""` when unreadable.
 - `has_heading`: `markdown_sections.has_heading`, handed on to the prompt builders.
+- `break_timeout(spec)`: the BREAK_TIMEOUT value, bytes, from the `-preflight` record beside `spec`.
 - `expand_includes(text, prompts, chain=())`: `text` with every `{{INCLUDE:x}}` partial inlined; raises `IncludeRefused` for a missing or self-including partial.
 - `fill(text, pairs)`: `text` with each `{{NAME}}` replaced in order from `(name, value)` pairs; a callable value runs only while its placeholder is still in the text.
 
