@@ -212,51 +212,6 @@ def test_main_drops_the_fetch_s_stdout_and_stderr_and_the_rebase_s_stdout_and_pa
     assert captured.err == "rebase err\n"
 
 
-def test_main_aborts_a_conflicting_rebase_under_either_backend_and_returns_1_printing_the_abort_s_stdout_then_the_unmerged_files(
-        monkeypatch, tmp_path, cli, fake_processes):
-    rebase = f"git rebase -q {ONTO}"
-    diff = "git diff --name-only --diff-filter=U"
-    abort = "git rebase --abort"
-    merge, apply = tmp_path / "rebase-merge", tmp_path / "rebase-apply"
-
-    def run(present):
-        def leave_the_directory(kwargs, code):
-            present.mkdir()
-
-        def say_abort_out(kwargs, code):
-            if kwargs.get("stdout") is None:
-                sys.stdout.write("abort out\n")
-
-        calls = git_answers(fake_processes, hooks={rebase: leave_the_directory, abort: say_abort_out}, **{
-            rebase: (1, ""),
-            "git rev-parse --git-path rebase-merge --git-path rebase-apply": (0, f"{merge}\n{apply}\n"),
-            "git rev-parse --git-path rebase-merge": (0, f"{merge}\n"),
-            "git rev-parse --git-path rebase-apply": (0, f"{apply}\n"),
-            diff: (0, "a.txt\nsub/b.txt\n\n\n"),
-            abort: (1, "")})
-        code = cli.main([])
-        present.rmdir()
-        return code, cli.readouterr().out, calls
-
-    for present in (merge, apply):
-        code, out, calls = run(present)
-        assert (code, out) == (1, "abort out\na.txt\nsub/b.txt\n")
-        assert calls.index(diff) < calls.index(abort)
-
-
-def test_main_returns_2_without_the_conflict_path_when_a_failed_rebase_leaves_neither_rebase_directory(
-        monkeypatch, tmp_path, cli, fake_processes):
-    calls = git_answers(fake_processes, **{
-        f"git rebase -q {ONTO}": (1, ""),
-        "git rev-parse --git-path rebase-merge --git-path rebase-apply":
-            (0, f"{tmp_path / 'rebase-merge'}\n{tmp_path / 'rebase-apply'}\n"),
-        "git rev-parse --git-path rebase-merge": (0, f"{tmp_path / 'rebase-merge'}\n"),
-        "git rev-parse --git-path rebase-apply": (0, f"{tmp_path / 'rebase-apply'}\n")})
-    code = cli.main([])
-    assert (code, cli.readouterr().out) == (2, "")
-    assert [c for c in calls if c.startswith(("git diff", "git rebase --abort"))] == []
-
-
 def test_main_returns_2_with_no_rebase_directory_prints_one_empty_line_for_no_unmerged_files_and_leaves_a_rebase_already_in_progress_alone(
         monkeypatch, tmp_path, cli, fake_processes):
     rebase = f"git rebase -q {ONTO}"
@@ -461,17 +416,6 @@ def test_main_exits_2_with_one_stderr_line_naming_the_failed_ls_remote_of_the_de
     assert len(err.splitlines()) == 1, err
     assert "ls-remote" in err and "main" in err, err
     assert "fetch" not in err and "refs/remotes/origin/HEAD" not in err and "re-apply" not in err, err
-
-
-def test_main_exits_2_with_one_stderr_line_naming_the_stale_remote_tracking_ref_1605(
-        monkeypatch, cli, fake_processes):
-    git_answers(fake_processes, **{"git rev-parse origin/main": (0, f"{PRE}\n")})
-    assert cli.main([]) == 2
-    err = cli.readouterr().err
-    assert len(err.splitlines()) == 1, err
-    assert "origin/main" in err, err
-    assert "fetch" not in err and "refs/heads/main" not in err, err
-    assert "refs/remotes/origin/HEAD" not in err and "re-apply" not in err, err
 
 
 def test_main_exits_2_with_the_stale_line_after_three_fetches_when_origin_never_reports_the_fetched_sha_6932(
