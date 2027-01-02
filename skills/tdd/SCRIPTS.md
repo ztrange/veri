@@ -872,7 +872,6 @@ What each `make` target does.
   - at `HEAD`, the fast tier (`detect-test-command.sh --tier fast`) exits 0 (non-zero is **exit 1**; no command found
     or no exit within `VERI_TIMEOUT`, **exit 2**) and `prose-owed.sh` exits 0 (exit 1, a unit owing a grade, is
     **exit 1**; any other, **exit 2**); a run that moved `HEAD` or left the worktree changed is **exit 2**.
-
   The push is a compare-and-swap leased to the fetched tip (`--force-with-lease=refs/heads/<stack>:<fetched sha>`), a
   fast-forward since `HEAD` descends from it, never a bare force and never the default branch. A push that does not
   answer 0 is read back with a fetch: origin's stack at `HEAD` is the push landed; moved to another commit is **exit
