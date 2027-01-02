@@ -654,6 +654,27 @@ def test_functions_tested_counts_only_the_called_ones_of_the_functions_of_one_na
     assert (code, printed.get("functions"), printed.get("functions_tested")) == (0, 3, 2), err
 
 
+@pytest.mark.process("git ls-files and two python3 processes of the fast command, each recording defaults that run code")
+def test_functions_tested_keeps_the_entries_of_every_python_process_of_the_fast_run_6694(
+        tmp_path, run_cli, monkeypatch, request):
+    monkeypatch.setitem(STARTS_PYTEST_EXEMPT, f"test_codebase_health_process.py::{request.node.name}",
+                        "codebase_health.py collects the measured repository's tests with pytest")
+    codebase_health = importlib.import_module("veri.codebase_health")
+    repo = new_repo(tmp_path / "repo")
+    (repo / "CLAUDE.md").write_text("veri: fast tests: `python3 first.py && python3 second.py`\n")
+    (repo / "apart.py").write_text(
+        "# below line 1\n" + "".join(f"def {name}(a=(lambda: 0)()): return a\n" for name in ("one", "two", "never")))
+    (repo / "first.py").write_text("import apart\napart.one()\n")
+    (repo / "second.py").write_text(
+        "import apart\napart.two()\nfor i in range(5000):\n    exec(f'def f{i}(): pass\\nf{i}()', {})\n")
+    commit_all(repo, "cases")
+
+    code, out, err = run_cli(codebase_health, [], cwd=repo)
+
+    printed = json.loads(out or "{}")
+    assert (code, printed.get("functions"), printed.get("functions_tested")) == (0, 3, 2), err
+
+
 def environment_without_sys_monitoring(path):
     venv.EnvBuilder(with_pip=False, symlinks=True).create(path)
     site = next(path.glob("lib/python*/site-packages"))

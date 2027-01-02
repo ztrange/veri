@@ -36,7 +36,7 @@ import json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ENTRIES = os.open(os.path.join(HERE, "entries"),
-                  os.O_WRONLY | os.O_CREAT)
+                  os.O_WRONLY | os.O_APPEND | os.O_CREAT)
 TOOL = 3
 
 
