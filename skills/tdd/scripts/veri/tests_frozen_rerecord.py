@@ -127,6 +127,20 @@ def _renamed_case(base, frozen, head_text, before):
 EarlierRun = collections.namedtuple("EarlierRun", "base after seen moved unhelped")
 
 
+def _renamed_or_moved(run, frozen, head_text, before):
+    """(case, its HEAD body, the record line naming the other file it moved to, else None)."""
+    name = frozen[0]
+    case = _renamed_case(run.base, frozen, head_text, before)
+    now = run.after[name].get(case)
+    if now is None:
+        recorded = case_history.cases_at(_recorded_base(run.base, frozen, None), name)
+        found = moved_case.moved_to(name, frozen[1], recorded.get(frozen[1], ""))
+        if found:
+            run.moved.append((frozen[1], found[0]))
+            return case, now, moved_case.moved_line(found, frozen[1])
+    return case, now, None
+
+
 def _earlier_line(run, record, frozen):
     """`record`, or the lines that replace it now that HEAD holds the `frozen` (name, case, digest) otherwise."""
     name, case, digest = frozen
@@ -136,14 +150,9 @@ def _earlier_line(run, record, frozen):
     now = run.after[name].get(case)
     head_text = case_history.text_at(moved_case.HEAD, name, quiet=True)
     if now is None:
-        case = _renamed_case(run.base, frozen, head_text, before)
-        now = run.after[name].get(case)
-        if now is None:
-            recorded = case_history.cases_at(_recorded_base(run.base, frozen, None), name)
-            found = moved_case.moved_to(name, frozen[1], recorded.get(frozen[1], ""))
-            if found:
-                run.moved.append((frozen[1], found[0]))
-                return moved_case.moved_line(found, frozen[1])
+        case, now, moved = _renamed_or_moved(run, frozen, head_text, before)
+        if moved:
+            return moved
     k = run.seen[(name, case)] = run.seen.get((name, case), -1) + 1
     before_now = before.get(case)
     if now is not None and len(case_identity.bodies_of(head_text, case)) > 1:
