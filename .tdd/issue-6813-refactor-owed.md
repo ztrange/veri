@@ -35,3 +35,7 @@ taken | Data Clumps: Introduce Parameter Object — `here, text, helper` travel 
 not-done | uncovered | Data Clumps: Introduce Parameter Object — `here, text, helper` travel together in the signatures of `_python_modules` and `_js_modules` in `skills/tdd/scripts/veri/moved_helper.py`
 taken | Leaky Scope: Move Statements into Function — the module-level `_PYTHON_IMPORT` and `_JS_IMPORT` in `skills/tdd/scripts/veri/moved_helper.py` are each used by one function only
 not-done | uncovered | Leaky Scope: Move Statements into Function — the module-level `_PYTHON_IMPORT` and `_JS_IMPORT` in `skills/tdd/scripts/veri/moved_helper.py` are each used by one function only
+### fix what verify-branch rejected: UNPINNED: a moved helper defined as a `const`/`let`/`var` arrow function is recognised as a definition (`_DEFINITION`) ⟦branch-repair⟧
+- Leaky Scope: Move Statements into Function — in `skills/tdd/scripts/veri/moved_helper.py`, move `_JS_SUFFIX` into `_language`, its only user
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_tests_frozen_rerecord_earlier.py`, move the record, `helpers:` line, red commit and ledger commit setup shared by the arrow-function case and `test_check_earlier_accepts_a_case_whose_helper_moved_unchanged_to_any_file_of_the_repository_6813` into one helper
+- test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_tests_frozen_rerecord_earlier.py` is over 400 lines; split the moved-helper cases into their own test file
