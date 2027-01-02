@@ -10,7 +10,7 @@ import subprocess
 import pytest
 
 from conftest import SCRIPTS
-from repo_builder import commit_all, git, new_repo, origin_head_at
+from repo_builder import commit_all, git, new_bare_repo, new_repo, origin_head_at
 from stub_script import write_stub
 
 STEP = "one thing works ⟦criterion 1⟧"
@@ -40,12 +40,14 @@ def test_4029_the_clear_commit_and_push_land_the_cleared_ledger_and_the_owed_fil
                               timeout=60).stdout
 
     origin = tmp_path / "origin.git"
-    git("init", "-q", "--bare", str(origin), cwd=tmp_path)
+    new_bare_repo(origin)
     wt = tmp_path / ".tdd" / "wt" / "12"
     (wt / ".tdd").mkdir(parents=True)
     rule = importlib.import_module("veri.ensure_run_state_ignored").RULE
     (wt / ".gitignore").write_text("".join(line + "\n" for line in rule))
-    for args in (["init", "-q", "-b", "work"], ["add", "-A"], ["commit", "-q", "-m", "plan"]):
+    new_repo(wt, "work")
+    for args in (["add", "-A"],
+                 ["commit", "-q", "-m", "plan"]):
         git(*args, cwd=wt)
     (wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [x] %s ⟂ refactor pending\n- [ ] two\n" % STEP)
     for args in (["add", "-f", ".tdd/issue-12.md"], ["commit", "-q", "-m", "green"],
@@ -105,7 +107,7 @@ def test_6483_run_step_from_step_close_re_records_a_check_helper_case_on_a_pass_
         return subprocess.run([str(scripts / script), *args], cwd=cwd, env=env, stdin=subprocess.DEVNULL,
                               capture_output=True, text=True, timeout=60)
 
-    git(tmp_path, "init", "-q", "--bare", "origin.git")
+    new_bare_repo(tmp_path / "origin.git")
     main = new_repo(tmp_path / "main")
     base = commit_all(main, "base", **{".gitignore": ignored, "spec.md": "## Problem\n\nx\n"})
     git(main, "remote", "add", "origin", str(tmp_path / "origin.git"))
@@ -172,7 +174,7 @@ def test_6483_run_step_from_step_close_re_records_a_moved_and_changed_case_on_a_
         return subprocess.run([os.path.join(SCRIPTS, script), *args], cwd=cwd, env=env, stdin=subprocess.DEVNULL,
                               capture_output=True, text=True, timeout=60)
 
-    git(tmp_path, "init", "-q", "--bare", "origin.git")
+    new_bare_repo(tmp_path / "origin.git")
     main = new_repo(tmp_path / "main")
     base = commit_all(main, "base", **{".gitignore": ignored, "spec.md": "## Problem\n\nx\n"})
     git(main, "remote", "add", "origin", str(tmp_path / "origin.git"))

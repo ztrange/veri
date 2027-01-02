@@ -6,7 +6,7 @@ import subprocess
 import pytest
 
 from conftest import SCRIPTS
-from repo_builder import git
+from repo_builder import git, new_bare_repo, new_repo
 from stub_script import write_stub
 
 
@@ -23,8 +23,8 @@ def _landed_world(tmp_path):
     origin answers `work`'s first call (stack-branch.sh's ls-remote) and hangs on every later one, the carry's fetch:
     its upload-pack sleeps first."""
     origin, author, work = tmp_path / "origin.git", tmp_path / "author", tmp_path / "work"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "trunk", str(origin)], cwd=tmp_path, check=True)
-    subprocess.run(["git", "init", "-q", "-b", "trunk", str(author)], cwd=tmp_path, check=True)
+    new_bare_repo(origin, "trunk")
+    new_repo(author, "trunk")
     (author / "CLAUDE.md").write_text("veri: stack branch: stack\n")
     (author / ".gitignore").write_text(".tdd/\n")
     git(author, "add", "-A")

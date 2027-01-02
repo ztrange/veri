@@ -7,7 +7,7 @@ import subprocess
 
 import pytest
 
-from repo_builder import git
+from repo_builder import git, new_bare_repo, new_repo
 
 URL = "https://github.com/owner/repo/pull/50"
 PULLS = {"11": "https://github.com/owner/repo/pull/11", "12": "https://github.com/owner/repo/pull/12"}
@@ -25,8 +25,8 @@ def _outage_world(tmp_path):
     with its records ref; the local stack is three commits above origin's, the first and last joined offline (each a run's
     commit rebased onto the stack and amended with its Veri-Joined trailer), the middle one a stack commit of its own."""
     origin, work = tmp_path / "origin.git", tmp_path / "work"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "trunk", str(origin)], cwd=tmp_path, check=True)
-    subprocess.run(["git", "init", "-q", "-b", "trunk", str(work)], cwd=tmp_path, check=True)
+    new_bare_repo(origin, "trunk")
+    new_repo(work, "trunk")
     (work / "CLAUDE.md").write_text("veri: stack branch: stack\n")
     (work / ".gitignore").write_text(".tdd/\n")
     git(work, "add", "-A")

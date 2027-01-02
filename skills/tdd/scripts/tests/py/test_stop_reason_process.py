@@ -5,6 +5,7 @@ import subprocess
 import pytest
 
 from conftest import SCRIPTS
+from repo_builder import new_repo
 from shim_audit import shim_problems
 
 
@@ -49,7 +50,7 @@ def test_a_bail_marked_through_event_sh_inside_a_worktree_lands_in_its_events_lo
         subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=tmp_path, check=True,
                        capture_output=True)
 
-    git("init", "-q")
+    new_repo(tmp_path)
     git("commit", "-q", "--allow-empty", "-m", "root")
     git("worktree", "add", "-q", "--detach", ".tdd/wt/7")
     worktree = tmp_path / ".tdd" / "wt" / "7"

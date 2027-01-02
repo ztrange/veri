@@ -10,6 +10,7 @@ import subprocess
 import pytest
 
 from conftest import SCRIPTS
+from repo_builder import new_bare_repo, new_repo
 from stub_script import write_stub
 
 URL = "https://github.com/o/r/pull/42"
@@ -62,8 +63,8 @@ class Run:
         (self.wt / ".tdd").mkdir(parents=True)
         self.env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t",
                         GIT_COMMITTER_EMAIL="t@t")
-        self.git("init", "-q", "--bare", str(self.remote), cwd=tmp_path)
-        self.git("init", "-q", "-b", "work")
+        new_bare_repo(self.remote)
+        new_repo(self.wt, "work")
         (self.wt / ".gitignore").write_text(IGNORE)
         (self.wt / ".tdd" / "issue-12.md").write_text(LEDGER)
         self.git("add", "-A")

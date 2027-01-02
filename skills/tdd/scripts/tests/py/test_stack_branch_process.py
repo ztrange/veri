@@ -4,6 +4,8 @@ import subprocess
 
 import pytest
 
+from repo_builder import new_bare_repo, new_repo
+
 SHIM = os.path.realpath(os.path.join(os.path.dirname(__file__), "..", "..", "stack-branch.sh"))
 
 
@@ -11,8 +13,8 @@ SHIM = os.path.realpath(os.path.join(os.path.dirname(__file__), "..", "..", "sta
 def test_shim_prints_the_named_stack_branch_with_exit_0_and_nothing_with_exit_3(tmp_path):
     named = tmp_path / "named"
     named.mkdir()
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(tmp_path / "origin.git")], cwd=str(tmp_path), check=True)
-    subprocess.run(["git", "init", "-q", "-b", "main"], cwd=str(named), check=True)
+    new_bare_repo(tmp_path / "origin.git")
+    new_repo(named)
     (named / "CLAUDE.md").write_text("veri: stack branch: stack\n")
     for argv in (["add", "CLAUDE.md"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "seed"],
                  ["remote", "add", "origin", str(tmp_path / "origin.git")], ["push", "-q", "origin", "main"]):

@@ -10,6 +10,7 @@ import time
 import pytest
 
 from conftest import SCRIPTS
+from repo_builder import new_repo
 
 FINISHED = str(SCRIPTS / "run-finished.sh")
 LAUNCH = '{"ts":%s,"event":"launch","step":"1","phase":"red","actor":"developer","name":"develop-red"}'
@@ -19,7 +20,7 @@ STEP = "- [x] first step ⟦criterion 1⟧\n"
 
 def git_init(path):
     path.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["git", "init", "-q"], cwd=path, check=True)
+    new_repo(path)
     for key, value in (("user.name", "Test"), ("user.email", "test@example.com")):
         subprocess.run(["git", "-C", str(path), "config", key, value], check=True)
 

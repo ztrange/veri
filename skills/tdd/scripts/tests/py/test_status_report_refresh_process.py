@@ -10,6 +10,8 @@ from pathlib import Path
 
 import pytest
 
+from repo_builder import new_repo
+
 SCRIPTS = Path(__file__).resolve().parents[2]
 WAIT = 5
 EOF_WAIT = 10
@@ -70,7 +72,7 @@ def report_beside_a_blocked_refresh(tmp_path, hold=None):
     repo = tmp_path / "repo"
     (repo / ".tdd").mkdir(parents=True)
     (repo / ".tdd" / "report-cache.json").write_text('{"cache_format": 2, "fetched_at": "2000-01-01T00:00:00Z", "issues": []}')
-    subprocess.run(["git", "init", "-q"], cwd=repo, check=True, capture_output=True)
+    new_repo(repo)
     proc = subprocess.Popen([sys.executable, str(scripts / "veri" / "status.py"), "--report"], cwd=repo,
                             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     try:

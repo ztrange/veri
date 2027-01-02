@@ -4,6 +4,7 @@ import subprocess
 import pytest
 
 from conftest import SCRIPTS
+from repo_builder import new_repo
 
 GUARD = SCRIPTS / "skill-edit-guard.sh"
 
@@ -22,7 +23,7 @@ def guard(repo, unit, base):
 def test_skill_edit_guard_only_unit_and_its_requirements_changed_in_any_state_exit_0(tmp_path):
     repo = tmp_path / "guard"
     (repo / "skills/foo").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / "skills/foo/FOO.md").write_text("prose\n")
     (repo / "skills/foo/REQUIREMENTS.md").write_text("| K1 | rule |\n")
     git(repo, "add", "-A")
@@ -41,7 +42,7 @@ def test_skill_edit_guard_only_unit_and_its_requirements_changed_in_any_state_ex
 def test_skill_edit_guard_untracked_requirements_beside_the_unit_exit_0(tmp_path):
     repo = tmp_path / "guard"
     (repo / "skills/foo").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / "skills/foo/FOO.md").write_text("prose\n")
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", "feat: foo")
@@ -63,7 +64,7 @@ def test_skill_edit_guard_2232_no_arguments_prints_usage_naming_pin_files_and_ex
 def test_skill_edit_guard_another_path_changed_exit_1_and_prints_it(tmp_path):
     repo = tmp_path / "guard"
     (repo / "skills/foo").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / "skills/foo/FOO.md").write_text("prose\n")
     (repo / "skills/foo/OTHER.md").write_text("other\n")
     git(repo, "add", "-A")
@@ -83,7 +84,7 @@ def test_skill_edit_guard_another_path_changed_exit_1_and_prints_it(tmp_path):
 def test_skill_edit_guard_untracked_other_file_exit_1_and_prints_it(tmp_path):
     repo = tmp_path / "guard"
     (repo / "skills/foo").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / "skills/foo/FOO.md").write_text("prose\n")
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", "feat: foo")
@@ -101,7 +102,7 @@ def test_skill_edit_guard_untracked_other_file_exit_1_and_prints_it(tmp_path):
 def test_skill_edit_guard_graded_file_changed_exit_1_and_prints_it(tmp_path):
     repo = tmp_path / "guard"
     (repo / "skills/foo").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / "skills/foo/FOO.md").write_text("prose\n")
     (repo / "skills/foo/REQUIREMENTS.md").write_text("| K1 | rule |\n")
     (repo / "skills/foo/GRADED").write_text("skills/foo/FOO.md sig 2026-10-19 ev1\n")
@@ -119,7 +120,7 @@ def test_skill_edit_guard_graded_file_changed_exit_1_and_prints_it(tmp_path):
 def test_skill_edit_guard_base_sha_not_a_commit_exit_2(tmp_path):
     repo = tmp_path / "guard"
     (repo / "skills/foo").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / "skills/foo/FOO.md").write_text("prose\n")
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", "feat: foo")
@@ -133,7 +134,7 @@ def test_skill_edit_guard_base_sha_not_a_commit_exit_2(tmp_path):
 def test_skill_edit_guard_unit_file_in_neither_base_nor_working_tree_exit_2(tmp_path):
     repo = tmp_path / "guard"
     (repo / "skills/foo").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / "skills/foo/FOO.md").write_text("prose\n")
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", "feat: foo")
@@ -148,7 +149,7 @@ def test_skill_edit_guard_unit_file_in_neither_base_nor_working_tree_exit_2(tmp_
 def test_skill_edit_guard_new_unit_with_its_new_requirements_exit_0(tmp_path):
     repo = tmp_path / "guard"
     (repo / "skills").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / "skills/README.md").write_text("skills\n")
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", "chore: skills")
@@ -164,7 +165,7 @@ def test_skill_edit_guard_new_unit_with_its_new_requirements_exit_0(tmp_path):
 def test_skill_edit_guard_file_moved_onto_the_requirements_list_exit_1_and_prints_the_old_path(tmp_path):
     repo = tmp_path / "guard"
     (repo / "skills/foo").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / "skills/foo/FOO.md").write_text("prose\n")
     (repo / "skills/foo/OTHER.md").write_text("| K1 | rule |\n| K2 | more |\n")
     git(repo, "add", "-A")
@@ -180,7 +181,7 @@ def test_skill_edit_guard_2232_pin_file_named_after_base_sha_is_not_printed_and_
     repo = tmp_path / "guard"
     (repo / "skills/foo").mkdir(parents=True)
     (repo / "tests").mkdir()
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / "skills/foo/FOO.md").write_text("prose\n")
     (repo / "tests/test_pin.py").write_text("pin one\n")
     (repo / "tests/test_stray.py").write_text("stray one\n")
@@ -201,7 +202,7 @@ def test_skill_edit_guard_2232_only_unit_its_requirements_and_a_named_pin_file_c
     repo = tmp_path / "guard"
     (repo / "skills/foo").mkdir(parents=True)
     (repo / "tests").mkdir()
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / "skills/foo/FOO.md").write_text("prose\n")
     (repo / "skills/foo/REQUIREMENTS.md").write_text("| K1 | rule |\n")
     (repo / "tests/test_pin.py").write_text("pin one\n")
@@ -221,7 +222,7 @@ def test_skill_edit_guard_2232_only_unit_its_requirements_and_a_named_pin_file_c
 def test_skill_edit_guard_2287_untracked_ledger_bookkeeping_is_not_printed_and_an_untracked_stray_file_is(tmp_path):
     repo = tmp_path / "guard"
     (repo / "skills/foo").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / "skills/foo/FOO.md").write_text("prose\n")
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", "feat: foo")
@@ -242,7 +243,7 @@ def test_skill_edit_guard_2287_untracked_ledger_bookkeeping_is_not_printed_and_a
 def test_skill_edit_guard_3045_untracked_tdd_path_is_printed_and_exit_1(tmp_path, stray):
     repo = tmp_path / "guard"
     (repo / "skills/foo").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / "skills/foo/FOO.md").write_text("prose\n")
     (repo / ".gitignore").write_text(".tdd/*\n!.tdd/*.md\n")
     git(repo, "add", "-A")
@@ -259,7 +260,7 @@ def test_skill_edit_guard_3045_untracked_tdd_path_is_printed_and_exit_1(tmp_path
 def test_skill_edit_guard_3568_untracked_pr_body_is_not_printed_and_exit_0(tmp_path):
     repo = tmp_path / "guard"
     (repo / "skills/foo").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / "skills/foo/FOO.md").write_text("prose\n")
     (repo / ".gitignore").write_text(".tdd/*\n!.tdd/issue-*.md\n")
     git(repo, "add", "-A")
@@ -277,7 +278,7 @@ def test_skill_edit_guard_3568_untracked_pr_body_is_not_printed_and_exit_0(tmp_p
 def test_skill_edit_guard_3568_untracked_stray_file_beside_the_pr_body_prints_only_the_stray_file_and_exit_1(tmp_path):
     repo = tmp_path / "guard"
     (repo / "skills/foo").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / "skills/foo/FOO.md").write_text("prose\n")
     (repo / ".gitignore").write_text(".tdd/*\n!.tdd/issue-*.md\n")
     git(repo, "add", "-A")

@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pytest
 
+from repo_builder import new_repo
+
 SCRIPTS = Path(__file__).resolve().parents[2]
 WAIT = 8
 
@@ -30,7 +32,7 @@ def test_3521_report_with_a_stale_snapshot_launches_its_own_refresh_while_an_unr
     repo = tmp_path / "repo"
     (repo / ".tdd").mkdir(parents=True)
     (repo / ".tdd" / "report-cache.json").write_text('{"cache_format": 2, "fetched_at": "2000-01-01T00:00:00Z", "issues": []}')
-    subprocess.run(["git", "init", "-q"], cwd=repo, check=True, capture_output=True)
+    new_repo(repo)
     tools = tmp_path / "tools"
     tools.mkdir()
     (tools / "pgrep").symlink_to(shutil.which("pgrep", path="/usr/bin:/bin"))
@@ -66,7 +68,7 @@ def test_3521_report_launches_its_own_refresh_while_an_unrelated_refresh_in_anot
     repo = tmp_path / "repo"
     (repo / ".tdd").mkdir(parents=True)
     (repo / ".tdd" / "report-cache.json").write_text('{"cache_format": 2, "fetched_at": "2000-01-01T00:00:00Z", "issues": []}')
-    subprocess.run(["git", "init", "-q"], cwd=repo, check=True, capture_output=True)
+    new_repo(repo)
     tools = tmp_path / "tools"
     tools.mkdir()
     (tools / "pgrep").symlink_to(shutil.which("pgrep", path="/usr/bin:/bin"))

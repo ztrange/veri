@@ -4,6 +4,8 @@ import subprocess
 
 import pytest
 
+import repo_builder
+
 SKILL = pathlib.Path(__file__).resolve().parents[2].parent / "SKILL.md"
 
 REBASE_CALL = "rebase-onto-default.sh"
@@ -17,8 +19,10 @@ def git(cwd, *args):
 
 
 def new_repo(path, *args):
-    subprocess.run(["git", "init", "-q", "-b", "main", *args, str(path)], cwd=path.parent, check=True, capture_output=True)
-    if "--bare" not in args:
+    if "--bare" in args:
+        repo_builder.new_bare_repo(path)
+    else:
+        repo_builder.new_repo(path)
         git(path, "config", "user.name", "Test")
         git(path, "config", "user.email", "test@example.com")
 

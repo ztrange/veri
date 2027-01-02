@@ -5,6 +5,7 @@ import subprocess
 import pytest
 
 from conftest import SCRIPTS
+from repo_builder import new_bare_repo, new_repo
 
 
 def git(repo, *args):
@@ -23,7 +24,7 @@ def test_2226_a_resume_after_a_suite_red_bail_inserts_one_suite_repair_step_for_
         tmp_path):
     repo = tmp_path / "repo"
     (repo / ".tdd").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     ledger = repo / ".tdd" / "issue-42.md"
     planned = "# Plan for #42\n\n- [x] a cog exists ⟦criterion 1⟧\n- [ ] a wheel turns ⟦criterion 2⟧\n"
     ledger.write_text(planned)
@@ -64,7 +65,7 @@ def test_2226_a_resume_after_a_suite_red_bail_inserts_one_suite_repair_step_for_
 def test_2884_rebased_tip_inserts_one_suite_repair_step_after_the_last_done_step_and_leaves_head(tmp_path):
     repo = tmp_path / "repo"
     (repo / ".tdd").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     ledger = repo / ".tdd" / "issue-42.md"
     ledger.write_text("# Plan for #42\n\n- [x] a cog exists ⟦criterion 1⟧\n- [x] a wheel turns ⟦criterion 2⟧\n")
     git(repo, "add", ".")
@@ -91,7 +92,7 @@ def test_2884_rebased_tip_inserts_one_suite_repair_step_after_the_last_done_step
 def test_2884_rebased_tip_whose_rebase_conflicted_and_was_resolved_by_hand_inserts_the_step_and_keeps_that_tip(tmp_path):
     repo = tmp_path / "repo"
     (repo / ".tdd").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     ledger = repo / ".tdd" / "issue-42.md"
     ledger.write_text("# Plan for #42\n\n- [x] a cog exists ⟦criterion 1⟧\n- [x] a wheel turns ⟦criterion 2⟧\n")
     (repo / "shared.txt").write_text("base\n")
@@ -132,7 +133,7 @@ def test_2884_rebased_tip_whose_rebase_conflicted_and_was_resolved_by_hand_inser
 def test_2884_rebased_tip_on_a_ledger_already_holding_a_suite_repair_step_exits_1_and_adds_no_step(tmp_path):
     repo = tmp_path / "repo"
     (repo / ".tdd").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     ledger = repo / ".tdd" / "issue-42.md"
     ledger.write_text("# Plan for #42\n\n- [x] a cog exists ⟦criterion 1⟧\n- [x] a wheel turns ⟦criterion 2⟧\n"
                       "- [x] fix the full-suite failure: test_a.py ⟦suite-repair⟧ ⟦criterion 2⟧\n")
@@ -156,7 +157,7 @@ def test_2884_rebased_tip_on_a_ledger_already_holding_a_suite_repair_step_exits_
 def test_2884_rebased_tip_refused_by_exit_1_resets_hard_to_the_pre_rebase_sha(tmp_path):
     repo = tmp_path / "repo"
     (repo / ".tdd").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     ledger = repo / ".tdd" / "issue-42.md"
     ledger.write_text("# Plan for #42\n\n- [x] a cog exists ⟦criterion 1⟧\n- [x] a wheel turns ⟦criterion 2⟧\n"
                       "- [x] fix the full-suite failure: test_a.py ⟦suite-repair⟧ ⟦criterion 2⟧\n")
@@ -181,7 +182,7 @@ def test_2884_rebased_tip_refused_by_exit_1_resets_hard_to_the_pre_rebase_sha(tm
 def test_2884_rebased_tip_exit_0_records_the_pre_rebase_sha_in_rebase_lease_beside_the_ledger(tmp_path):
     repo = tmp_path / "repo"
     (repo / ".tdd").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     ledger = repo / ".tdd" / "issue-42.md"
     ledger.write_text("# Plan for #42\n\n- [x] a cog exists ⟦criterion 1⟧\n- [x] a wheel turns ⟦criterion 2⟧\n")
     git(repo, "add", ".")
@@ -204,7 +205,7 @@ def test_2884_rebased_tip_exit_0_records_the_pre_rebase_sha_in_rebase_lease_besi
 def test_3113_test_only_exits_0_when_the_tree_differs_from_base_in_test_files_only_and_every_suite_passes_alone(tmp_path):
     repo = tmp_path / "repo"
     (repo / "tests").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / "prod.py").write_text("VALUE = 1\n")
     (repo / "tests" / "test_a.py").write_text("SHA = 'abc1234'\n")
     git(repo, "add", ".")
@@ -224,7 +225,7 @@ def test_3113_test_only_exits_0_when_the_tree_differs_from_base_in_test_files_on
 def test_3113_test_only_runs_every_named_suite_alone_through_the_alone_cmd_before_exiting_0(tmp_path):
     repo = tmp_path / "repo"
     (repo / "tests").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / "prod.py").write_text("VALUE = 1\n")
     (repo / "tests" / "test_a.py").write_text("SHA = 'abc1234'\n")
     (repo / "tests" / "test_b.py").write_text("SHA = 'abc1234'\n")
@@ -246,7 +247,7 @@ def test_3113_test_only_runs_every_named_suite_alone_through_the_alone_cmd_befor
 def test_3113_test_only_exits_1_naming_the_suite_on_stderr_when_a_named_suite_is_still_red_alone(tmp_path):
     repo = tmp_path / "repo"
     (repo / "tests").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / "prod.py").write_text("VALUE = 1\n")
     (repo / "tests" / "test_a.py").write_text("SHA = 'abc1234'\n")
     git(repo, "add", ".")
@@ -267,7 +268,7 @@ def test_3113_test_only_exits_1_naming_the_suite_on_stderr_when_a_named_suite_is
 def test_3113_test_only_exits_1_naming_the_case_on_stderr_when_the_diff_deletes_a_case_base_holds(tmp_path):
     repo = tmp_path / "repo"
     (repo / "tests").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / "prod.py").write_text("VALUE = 1\n")
     (repo / "tests" / "test_a.py").write_text(
         "def test_keeps():\n    assert True\n\n\ndef test_doomed_case():\n    assert True\n")
@@ -289,7 +290,7 @@ def test_3113_test_only_exits_1_naming_the_case_on_stderr_when_the_diff_deletes_
 def test_3113_test_only_exits_0_when_the_diff_moves_a_case_base_holds(tmp_path):
     repo = tmp_path / "repo"
     (repo / "tests").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / "prod.py").write_text("VALUE = 1\n")
     (repo / "tests" / "test_a.py").write_text(
         "def test_first():\n    assert True\n\n\ndef test_moved_case():\n    assert True\n")
@@ -312,7 +313,7 @@ def test_3113_test_only_exits_1_naming_the_case_on_stderr_when_the_diff_removes_
         tmp_path):
     repo = tmp_path / "repo"
     (repo / "tests").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / "prod.py").write_text("VALUE = 1\n")
     (repo / "tests" / "test_a.py").write_text(
         "def test_weakened_case():\n    assert VALUE == 1\n    assert VALUE != 2\n")
@@ -335,7 +336,7 @@ def test_3113_test_only_exits_1_naming_the_production_file_on_stderr_when_the_di
         tmp_path):
     repo = tmp_path / "repo"
     (repo / "tests").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / "prod.py").write_text("VALUE = 1\n")
     (repo / "tests" / "test_a.py").write_text("SHA = 'abc1234'\n")
     git(repo, "add", ".")
@@ -357,7 +358,7 @@ def test_3113_test_only_exits_1_naming_the_production_file_on_stderr_when_the_di
 def test_3113_test_only_exits_1_naming_a_deleted_case_that_holds_no_assert_line(tmp_path):
     repo = tmp_path / "repo"
     (repo / "tests").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / "tests" / "test_a.py").write_text(
         "def test_keeps():\n    pass\n\n\ndef test_doomed_bare_case():\n    pass\n")
     git(repo, "add", ".")
@@ -378,7 +379,7 @@ def test_3113_test_only_exits_1_naming_a_deleted_case_that_holds_no_assert_line(
 def test_3113_test_only_exits_2_with_one_stderr_line_when_the_base_sha_does_not_resolve(tmp_path):
     repo = tmp_path / "repo"
     (repo / "tests").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / "tests" / "test_a.py").write_text("SHA = 'abc1234'\n")
     git(repo, "add", ".")
     git(repo, "commit", "-q", "-m", "base")
@@ -396,7 +397,7 @@ def test_3113_test_only_exits_2_with_one_stderr_line_when_the_base_sha_does_not_
 def test_3113_test_only_exits_1_naming_an_untracked_production_file(tmp_path):
     repo = tmp_path / "repo"
     (repo / "tests").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / "tests" / "test_a.py").write_text("SHA = 'abc1234'\n")
     git(repo, "add", ".")
     git(repo, "commit", "-q", "-m", "base")
@@ -417,7 +418,7 @@ def test_3113_test_only_exits_1_naming_an_untracked_production_file(tmp_path):
 def test_3113_test_only_exits_0_for_an_untracked_test_file(tmp_path):
     repo = tmp_path / "repo"
     (repo / "tests").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / "tests" / "test_a.py").write_text("SHA = 'abc1234'\n")
     git(repo, "add", ".")
     git(repo, "commit", "-q", "-m", "base")
@@ -436,7 +437,7 @@ def test_3113_test_only_exits_0_for_an_untracked_test_file(tmp_path):
                      "carrying an unpushed local commit and rebased onto a moved main")
 def test_5049_rebased_tip_records_the_pre_rebase_sha_so_the_push_over_an_unpushed_commit_lands(tmp_path):
     origin, wt = tmp_path / "origin.git", tmp_path / "wt"
-    git(tmp_path, "init", "-q", "--bare", "-b", "main", str(origin))
+    new_bare_repo(origin)
     git(tmp_path, "clone", "-q", str(origin), str(wt))
     (wt / ".gitignore").write_text(".tdd/*\n!.tdd/issue-42.md\n")
     (wt / ".tdd").mkdir()
@@ -476,7 +477,7 @@ def test_5049_rebased_tip_records_the_pre_rebase_sha_so_the_push_over_an_unpushe
 def test_5127_pre_existing_reruns_each_red_file_on_the_tip_and_the_pre_rebase_sha_comparing_cases_in_a_worktree_it_removes(tmp_path):
     repo = tmp_path / "repo"
     repo.mkdir()
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / ".gitignore").write_text(".tdd/\n")
     (repo / "CLAUDE.md").write_text('veri: one test file: `sh "$1"`\n')
     (repo / "t_old.sh").write_text("echo 'FAILED t_old.sh::a - boom'; exit 1\n")

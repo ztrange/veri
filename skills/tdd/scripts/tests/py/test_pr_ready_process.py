@@ -7,6 +7,7 @@ import subprocess
 import pytest
 
 from conftest import SCRIPTS
+from repo_builder import new_bare_repo, new_repo
 
 
 def run_from_zsh(tmp_path, gh_body, command):
@@ -67,8 +68,8 @@ def test_issue_2858_pr_ready_keeps_polling_while_the_remote_holds_the_sha_and_re
 
     bare, repo = tmp_path / "bare.git", tmp_path / "repo"
     repo.mkdir()
-    git("init", "-q", "--bare", str(bare), cwd=tmp_path)
-    git("init", "-q", "-b", "feature", cwd=repo)
+    new_bare_repo(bare)
+    new_repo(repo, "feature")
     git("commit", "-q", "--allow-empty", "-m", "old", cwd=repo)
     old = git("rev-parse", "HEAD", cwd=repo)
     git("commit", "-q", "--allow-empty", "-m", "new", cwd=repo)
@@ -110,7 +111,7 @@ def test_issue_2858_pr_ready_falls_through_to_the_poll_and_exits_2_when_the_orig
         return subprocess.run(["git", *args], cwd=tmp_path, check=True, capture_output=True, text=True,
                               env=git_env).stdout.strip()
 
-    git("init", "-q", "-b", "feature")
+    new_repo(tmp_path, "feature")
     git("commit", "-q", "--allow-empty", "-m", "old")
     old = git("rev-parse", "HEAD")
     git("commit", "-q", "--allow-empty", "-m", "new")
@@ -143,8 +144,8 @@ def test_issue_2858_pr_ready_falls_through_to_the_poll_and_exits_2_when_the_orig
 
     bare, repo = tmp_path / "bare.git", tmp_path / "repo"
     repo.mkdir()
-    git("init", "-q", "--bare", str(bare))
-    git("init", "-q", "-b", "feature", cwd=repo)
+    new_bare_repo(bare)
+    new_repo(repo, "feature")
     git("commit", "-q", "--allow-empty", "-m", "old", cwd=repo)
     old = git("rev-parse", "HEAD", cwd=repo)
     git("commit", "-q", "--allow-empty", "-m", "new", cwd=repo)
@@ -177,8 +178,8 @@ def test_issue_2858_pr_ready_falls_through_to_the_poll_and_exits_2_when_the_bran
 
     bare, repo = tmp_path / "bare.git", tmp_path / "repo"
     repo.mkdir()
-    git("init", "-q", "--bare", str(bare))
-    git("init", "-q", "-b", "feature", cwd=repo)
+    new_bare_repo(bare)
+    new_repo(repo, "feature")
     git("commit", "-q", "--allow-empty", "-m", "old", cwd=repo)
     old = git("rev-parse", "HEAD", cwd=repo)
     git("commit", "-q", "--allow-empty", "-m", "new", cwd=repo)
@@ -212,8 +213,8 @@ def test_issue_2858_pr_ready_exits_2_without_sleeping_when_the_remote_branch_hol
 
     bare, repo = tmp_path / "bare.git", tmp_path / "repo"
     repo.mkdir()
-    git("init", "-q", "--bare", str(bare))
-    git("init", "-q", "-b", "feature", cwd=repo)
+    new_bare_repo(bare)
+    new_repo(repo, "feature")
     git("commit", "-q", "--allow-empty", "-m", "old", cwd=repo)
     old = git("rev-parse", "HEAD", cwd=repo)
     git("commit", "-q", "--allow-empty", "-m", "new", cwd=repo)
@@ -256,8 +257,8 @@ def test_issue_2858_pr_ready_asks_the_remote_only_on_the_first_mismatched_read_n
 
     bare, repo = tmp_path / "bare.git", tmp_path / "repo"
     repo.mkdir()
-    run_git("init", "-q", "--bare", str(bare), cwd=tmp_path)
-    run_git("init", "-q", "-b", "feature", cwd=repo)
+    new_bare_repo(bare)
+    new_repo(repo, "feature")
     run_git("commit", "-q", "--allow-empty", "-m", "old", cwd=repo)
     old = run_git("rev-parse", "HEAD", cwd=repo)
     run_git("commit", "-q", "--allow-empty", "-m", "new", cwd=repo)

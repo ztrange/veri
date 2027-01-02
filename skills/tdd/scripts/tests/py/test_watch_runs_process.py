@@ -8,6 +8,7 @@ import time
 import pytest
 
 from conftest import SCRIPTS, issues_listing
+from repo_builder import new_repo
 
 SHIM = SCRIPTS / "watch-runs.sh"
 
@@ -93,7 +94,7 @@ def wait_for_snapshot(watcher, marker, bound=10):
 def test_it_exits_only_when_the_second_of_two_running_conductors_exits_printing_that_issue_1930(tmp_path):
     repo = tmp_path / "repo"
     repo.mkdir()
-    subprocess.run(["git", "-C", str(repo), "init", "-q"], check=True)
+    new_repo(repo)
     gone = subprocess.Popen(["sleep", "60"])
     gone.kill()
     gone.wait()
@@ -135,7 +136,7 @@ def test_target_slot_is_free_only_below_target_asking_for_not_running_issues_193
     (listing / "prs.json").write_text("[]")
     repo = tmp_path / "repo"
     repo.mkdir()
-    subprocess.run(["git", "-C", str(repo), "init", "-q"], check=True)
+    new_repo(repo)
     first = start_conductor(tmp_path, 101)
     second = start_conductor(tmp_path, 102)
     reused = subprocess.Popen(["sleep", "60"])
@@ -180,7 +181,7 @@ def test_target_slot_is_taken_by_a_live_conductor_that_has_not_written_a_launch_
     stub.chmod(0o755)
     repo = tmp_path / "repo"
     repo.mkdir()
-    subprocess.run(["git", "-C", str(repo), "init", "-q"], check=True)
+    new_repo(repo)
     starting = start_conductor(tmp_path, 101)
     try:
         run = repo / ".tdd" / "wt" / "101" / ".tdd"
@@ -208,7 +209,7 @@ def test_target_counts_a_starting_run_when_run_from_a_subdirectory_2388(tmp_path
     stub.chmod(0o755)
     repo = tmp_path / "repo"
     (repo / "sub").mkdir(parents=True)
-    subprocess.run(["git", "-C", str(repo), "init", "-q"], check=True)
+    new_repo(repo)
     starting = start_conductor(tmp_path, 101)
     try:
         run = repo / ".tdd" / "wt" / "101" / ".tdd"
@@ -236,7 +237,7 @@ def test_target_counts_a_run_live_in_its_pre_conductor_baseline_2388(tmp_path):
     stub.chmod(0o755)
     repo = tmp_path / "repo"
     repo.mkdir()
-    subprocess.run(["git", "-C", str(repo), "init", "-q"], check=True)
+    new_repo(repo)
     running = start_conductor(tmp_path, 101)
     baseline = start_conductor(tmp_path, 102)
     try:
@@ -261,7 +262,7 @@ def test_target_counts_a_run_live_in_its_pre_conductor_baseline_2388(tmp_path):
 def test_it_prints_exactly_one_exit_line_when_a_conductor_whose_leaf_reaps_children_exits_2249(tmp_path):
     repo = tmp_path / "repo"
     repo.mkdir()
-    subprocess.run(["git", "-C", str(repo), "init", "-q"], check=True)
+    new_repo(repo)
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     claude = bin_dir / "claude"

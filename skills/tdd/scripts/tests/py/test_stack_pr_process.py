@@ -6,7 +6,7 @@ import subprocess
 
 import pytest
 
-from repo_builder import git
+from repo_builder import git, new_bare_repo, new_repo
 from stub_script import write_stub
 
 SHIM = os.path.realpath(os.path.join(os.path.dirname(__file__), "..", "..", "stack-pr.sh"))
@@ -31,8 +31,8 @@ def clone_with_stack(tmp_path, ahead=True):
     """A clone of a bare origin whose default branch is trunk, its CLAUDE.md naming the stack branch `stack`, which
     origin holds <ahead> of trunk by two commits, else at trunk's tip."""
     origin, seed, work = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "work"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "trunk", str(origin)], cwd=str(tmp_path), check=True)
-    subprocess.run(["git", "init", "-q", "-b", "trunk", str(seed)], cwd=str(tmp_path), check=True)
+    new_bare_repo(origin, "trunk")
+    new_repo(seed, "trunk")
     (seed / "CLAUDE.md").write_text("veri: stack branch: stack\n")
     git(seed, "add", "CLAUDE.md")
     git(seed, "commit", "-q", "-m", "docs: name the stack (#1)")

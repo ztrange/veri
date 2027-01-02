@@ -7,6 +7,7 @@ import subprocess
 import pytest
 
 from conftest import SCRIPTS
+from repo_builder import new_repo
 from stub_script import write_stub
 
 URL = "https://github.com/o/r/pull/42"
@@ -27,7 +28,7 @@ def test_4034_the_done_comment_is_posted_and_the_stop_request_cleared_for_real(t
     run_done = importlib.import_module("veri.run_done")
     wt = tmp_path / ".tdd" / "wt" / "12"
     (wt / ".tdd").mkdir(parents=True)
-    subprocess.run(["git", "init", "-q"], cwd=wt, capture_output=True, check=True, timeout=60)
+    new_repo(wt)
     (wt / ".git" / "info" / "exclude").write_text(".tdd/\n")
     (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
     (wt / ".tdd" / "issue-12-metrics.md").write_text("## 📊 Metrics\n\nnothing much\n")

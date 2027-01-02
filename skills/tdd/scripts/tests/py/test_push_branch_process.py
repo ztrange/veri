@@ -6,7 +6,7 @@ import subprocess
 import pytest
 
 from conftest import SCRIPTS
-from repo_builder import commit_all, git, new_repo
+from repo_builder import commit_all, git, new_bare_repo, new_repo
 
 BRANCH = "tdd/191-run-commits-live-on-one-disk"
 SHA = "a" * 40
@@ -38,7 +38,7 @@ def run_repo(path, remote=None, branch=BRANCH):
 
 def bare(path):
     path.mkdir()
-    git(path, "init", "-q", "--bare", "-b", "main")
+    new_bare_repo(path)
     return path
 
 

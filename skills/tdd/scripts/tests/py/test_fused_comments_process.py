@@ -8,7 +8,7 @@ import subprocess
 
 import pytest
 
-from repo_builder import git
+from repo_builder import git, new_bare_repo, new_repo
 from stub_script import write_stub
 
 SCRIPTS = pathlib.Path(__file__).resolve().parents[2]
@@ -51,9 +51,9 @@ def test_4025_the_plan_and_start_comments_that_reach_gh_carry_no_local_path_acco
     log.mkdir()
     write_stub(bin_dir / "gh", GH)
     (tmp_path / "issue.md").write_text(ISSUE_BODY)
-    git(tmp_path, "init", "-q", "--bare", "-b", "main", "remote.git")
+    new_bare_repo(tmp_path / "remote.git")
     wt = tmp_path / "wt"
-    git(tmp_path, "init", "-q", "-b", "main", "wt")
+    new_repo(tmp_path / "wt")
     (wt / "CLAUDE.md").write_text("veri: fast tests: true\n")
     env = dict(os.environ, PATH="%s:%s" % (bin_dir, os.environ["PATH"]), GH_LOG=str(log),
                GH_ISSUE_BODY=str(tmp_path / "issue.md"), VERI_GH_DRIVER="auto",

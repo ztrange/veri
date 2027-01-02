@@ -14,7 +14,7 @@ import tempfile
 import pytest
 
 from conftest import SCRIPTS
-from repo_builder import origin_head_at
+from repo_builder import new_repo, origin_head_at
 from test_supervise_process import checked_step, committed_head
 
 
@@ -301,7 +301,9 @@ def test_main_leaves_the_pinned_scripts_under_the_existing_run_worktrees_tdd_whe
                    GIT_COMMITTER_EMAIL="t@t")
 
     def commit_all(directory):
-        for argv in (["init", "-q"], ["add", "-A"], ["commit", "-q", "--allow-empty", "-m", "seed"]):
+        new_repo(directory)
+        for argv in (["add", "-A"],
+                     ["commit", "-q", "--allow-empty", "-m", "seed"]):
             subprocess.run(["git", "-C", str(directory)] + argv, check=True, env=git_env)
 
     commit_all(clone)
@@ -347,7 +349,9 @@ def test_remove_leaves_no_copy_of_the_pinned_scripts_anywhere_after_a_sigkilled_
                    GIT_COMMITTER_EMAIL="t@t")
 
     def commit_all(directory):
-        for argv in (["init", "-q"], ["add", "-A"], ["commit", "-q", "--allow-empty", "-m", "seed"]):
+        new_repo(directory)
+        for argv in (["add", "-A"],
+                     ["commit", "-q", "--allow-empty", "-m", "seed"]):
             subprocess.run(["git", "-C", str(directory)] + argv, check=True, env=git_env)
 
     commit_all(clone)
@@ -401,7 +405,9 @@ def test_main_leaves_a_runnable_pinned_script_under_a_worktree_cut_during_the_ru
                    GIT_COMMITTER_EMAIL="t@t")
 
     def commit_all(directory):
-        for argv in (["init", "-q"], ["add", "-A"], ["commit", "-q", "--allow-empty", "-m", "seed"]):
+        new_repo(directory)
+        for argv in (["add", "-A"],
+                     ["commit", "-q", "--allow-empty", "-m", "seed"]):
             subprocess.run(["git", "-C", str(directory)] + argv, check=True, env=git_env)
 
     commit_all(clone)
@@ -453,12 +459,12 @@ def test_main_replaces_the_pinned_scripts_with_the_newly_pinned_commits_when_re_
         return subprocess.run(["git", "-C", str(directory)] + list(argv), check=True, env=git_env,
                               capture_output=True, text=True).stdout.strip()
 
-    git(clone, "init", "-q")
+    new_repo(clone)
     git(clone, "add", "-A")
     git(clone, "commit", "-q", "-m", "first pin")
     repo = tmp_path / "repo"
     repo.mkdir()
-    git(repo, "init", "-q")
+    new_repo(repo)
     git(repo, "commit", "-q", "--allow-empty", "-m", "seed")
     worktree = repo / ".tdd" / "wt" / "2627"
     git(repo, "worktree", "add", "-q", "-b", "tdd/2627-pin", str(worktree))
@@ -511,12 +517,12 @@ def test_git_add_all_in_the_run_worktree_stages_nothing_from_the_pinned_scripts_
         return subprocess.run(["git", "-C", str(directory)] + list(argv), check=True, env=git_env,
                               capture_output=True, text=True).stdout.strip()
 
-    git(clone, "init", "-q")
+    new_repo(clone)
     git(clone, "add", "-A")
     git(clone, "commit", "-q", "-m", "seed")
     repo = tmp_path / "repo"
     repo.mkdir()
-    git(repo, "init", "-q")
+    new_repo(repo)
     git(repo, "commit", "-q", "--allow-empty", "-m", "seed")
     worktree = repo / ".tdd" / "wt" / "2627"
     git(repo, "worktree", "add", "-q", "-b", "tdd/2627-pin", str(worktree))
@@ -555,7 +561,9 @@ def test_a_first_run_with_only_the_launch_redirects_log_present_leaves_the_tree_
                    GIT_COMMITTER_EMAIL="t@t")
 
     def commit_all(directory):
-        for argv in (["init", "-q"], ["add", "-A"], ["commit", "-q", "--allow-empty", "-m", "seed"]):
+        new_repo(directory)
+        for argv in (["add", "-A"],
+                     ["commit", "-q", "--allow-empty", "-m", "seed"]):
             subprocess.run(["git", "-C", str(directory)] + argv, check=True, env=git_env)
 
     commit_all(clone)
@@ -602,7 +610,9 @@ def test_a_first_run_leaves_the_launch_log_the_tmpdir_record_and_the_worktrees_i
                    GIT_COMMITTER_EMAIL="t@t")
 
     def commit_all(directory):
-        for argv in (["init", "-q"], ["add", "-A"], ["commit", "-q", "--allow-empty", "-m", "seed"]):
+        new_repo(directory)
+        for argv in (["add", "-A"],
+                     ["commit", "-q", "--allow-empty", "-m", "seed"]):
             subprocess.run(["git", "-C", str(directory)] + argv, check=True, env=git_env)
 
     commit_all(clone)
@@ -4071,7 +4081,7 @@ def skill_clone(tmp_path, monkeypatch, module_name, files, directory="skill", co
             (skill / relative).chmod(0o755)
     if commit:
         git = git_as_veri(skill)
-        subprocess.run(["git", "init", "-q", str(skill)], check=True)
+        new_repo(skill)
         subprocess.run(git + ["add", "-A"], check=True)
         subprocess.run(git + ["commit", "-q", "-m", "the skill commit"], check=True)
     # Importing no longer switches bytecode writing off (only the entry-point run does), so a load here would
@@ -4108,7 +4118,7 @@ def caller_repository(tmp_path, files=None):
     caller.mkdir()
     for relative, text in (files or {}).items():
         (caller / relative).write_text(text)
-    subprocess.run(["git", "init", "-q", str(caller)], check=True)
+    new_repo(caller)
     subprocess.run(git_as_veri(caller) + ["add", "-A"], check=True)
     subprocess.run(git_as_veri(caller) + ["commit", "-q", "--allow-empty", "-m", "base"], check=True)
     return caller
@@ -4718,7 +4728,7 @@ def test_cli_a_launch_from_a_skill_clone_whose_origin_is_a_checkout_under_test_w
         (checkout / "scripts" / "veri").mkdir(parents=True)
         (checkout / "SKILL.md").write_text("---\nname: tdd\n---\n# the procedure\n")
         (checkout / "scripts" / "veri" / "run_conductor.py").symlink_to(SCRIPTS / "veri" / "run_conductor.py")
-        subprocess.run(["git", "init", "-q", str(checkout)], check=True)
+        new_repo(checkout)
         subprocess.run(git_as_veri(checkout) + ["add", "-A"], check=True)
         subprocess.run(git_as_veri(checkout) + ["commit", "-q", "-m", "the checkout under test"], check=True)
         remote = variant / "remote.git"
@@ -4775,7 +4785,7 @@ def test_cli_every_event_a_launched_run_writes_carries_origins_tip_as_skill_comm
                             directory="remote", commit=False)
     shutil.copytree(SCRIPTS, remote / "scripts", symlinks=True, dirs_exist_ok=True,
                     ignore=shutil.ignore_patterns("tests", "__pycache__", "run_conductor.py"))
-    subprocess.run(["git", "init", "-q", str(remote)], check=True)
+    new_repo(remote)
     subprocess.run(git_as_veri(remote) + ["add", "-A"], check=True)
     subprocess.run(git_as_veri(remote) + ["commit", "-q", "-m", "the skill commit"], check=True)
     clone = clone_behind_origin(tmp_path, remote, "scripts/supervise.sh")
@@ -4870,7 +4880,7 @@ def test_cli_an_unresolvable_recorded_skill_commit_refuses_with_exit_2_unless_ve
     head = head_commit(skill)
     foreign = tmp_path / "foreign"
     foreign.mkdir()
-    subprocess.run(["git", "init", "-q", str(foreign)], check=True)
+    new_repo(foreign)
     subprocess.run(git_as_veri(foreign) + ["commit", "-q", "--allow-empty", "-m", "elsewhere"], check=True)
     missing = head_commit(foreign)
     caller = caller_repository(tmp_path)
@@ -5172,7 +5182,7 @@ def test_loose_skill_copies_tracked_and_untracked_unignored_files_under_skills_t
     (skill / "SKILL.md").write_text("skill\n")
     (repo / ".gitignore").write_text("__pycache__/\n")
     git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t"]
-    subprocess.run(["git", "-C", str(repo), "init", "-q"], check=True)
+    new_repo(repo)
     subprocess.run([*git, "add", "-A"], check=True)
     subprocess.run([*git, "commit", "-qm", "skill"], check=True)
     (skill / "untracked.txt").write_text("stray\n")
@@ -5349,7 +5359,7 @@ def test_cli_with_no_worktree_and_no_tdd_n_branch_an_unresolvable_recorded_skill
     _, run_conductor, caller = skill_and_caller(tmp_path, monkeypatch, "run_conductor_record_unresolvable")
     foreign = tmp_path / "foreign"
     foreign.mkdir()
-    subprocess.run(["git", "init", "-q", str(foreign)], check=True)
+    new_repo(foreign)
     subprocess.run(git_as_veri(foreign) + ["commit", "-q", "--allow-empty", "-m", "elsewhere"], check=True)
     missing = head_commit(foreign)
     seeded_record(caller, missing)

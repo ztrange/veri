@@ -7,6 +7,7 @@ import subprocess
 import pytest
 
 from conftest import SCRIPTS
+from repo_builder import new_bare_repo, new_repo
 from stub_script import write_stub
 
 URL = "https://github.com/o/r/pull/42"
@@ -52,9 +53,8 @@ def test_4032_the_pr_is_readied_once_and_its_ci_waited_on_for_real(tmp_path, run
     git_env = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
                "GIT_COMMITTER_EMAIL": "t@t", "PATH": os.environ["PATH"]}
     remote = tmp_path / "remote.git"
-    subprocess.run(["git", "init", "-q", "--bare", str(remote)], cwd=tmp_path, capture_output=True, check=True,
-                   timeout=60)
-    subprocess.run(["git", "init", "-q", "-b", "tdd/12-thing"], cwd=wt, capture_output=True, check=True, timeout=60)
+    new_bare_repo(remote)
+    new_repo(wt, "tdd/12-thing")
     (wt / ".git" / "info" / "exclude").write_text(".tdd/*\n!.tdd/issue-*.md\n.tdd/issue-*-*.md\n"
                                                   "!.tdd/issue-*-metrics.md\n")
     (wt / ".tdd" / "issue-12.md").write_text("# Plan for #12\n\n- [x] one ⟦criterion 1⟧\n")

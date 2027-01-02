@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from repo_builder import commit_all, git
+from repo_builder import commit_all, git, new_bare_repo, new_repo
 from stub_script import write_stub
 from test_run_dir_process import separate_git_dir, submodule
 
@@ -61,9 +61,8 @@ def test_queued_merge_stopped_by_red_ci_exits_1_and_leaves_the_merge_lock_free_f
     repo = tmp_path / "repo"
     repo.mkdir()
     real_git = shutil.which("git")
-    for args in (["init", "-q", "-b", "main"],
-                 ["-c", "user.name=veri", "-c", "user.email=veri@example.test", "commit", "-q", "--allow-empty", "-m", "initial"]):
-        subprocess.run([real_git, "-C", str(repo), *args], check=True)
+    new_repo(repo)
+    subprocess.run([real_git, "-C", str(repo), "-c", "user.name=veri", "-c", "user.email=veri@example.test", "commit", "-q", "--allow-empty", "-m", "initial"], check=True)
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     plant(bin_dir, "gh", FAKE_GH)
@@ -108,9 +107,8 @@ def test_queued_merge_stopped_by_a_rebase_conflict_exits_1_and_keeps_the_merge_l
     repo = tmp_path / "repo"
     repo.mkdir()
     real_git = shutil.which("git")
-    for args in (["init", "-q", "-b", "main"],
-                 ["-c", "user.name=veri", "-c", "user.email=veri@example.test", "commit", "-q", "--allow-empty", "-m", "initial"]):
-        subprocess.run([real_git, "-C", str(repo), *args], check=True)
+    new_repo(repo)
+    subprocess.run([real_git, "-C", str(repo), "-c", "user.name=veri", "-c", "user.email=veri@example.test", "commit", "-q", "--allow-empty", "-m", "initial"], check=True)
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     plant(bin_dir, "gh", FAKE_GH_GREEN)
@@ -154,9 +152,8 @@ def test_queued_merge_whose_push_under_the_pinned_lease_is_refused_exits_1_and_k
     repo = tmp_path / "repo"
     repo.mkdir()
     real_git = shutil.which("git")
-    for args in (["init", "-q", "-b", "main"],
-                 ["-c", "user.name=veri", "-c", "user.email=veri@example.test", "commit", "-q", "--allow-empty", "-m", "initial"]):
-        subprocess.run([real_git, "-C", str(repo), *args], check=True)
+    new_repo(repo)
+    subprocess.run([real_git, "-C", str(repo), "-c", "user.name=veri", "-c", "user.email=veri@example.test", "commit", "-q", "--allow-empty", "-m", "initial"], check=True)
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     plant(bin_dir, "gh", FAKE_GH_GREEN)
@@ -204,9 +201,8 @@ def test_queued_merge_with_green_ci_rebase_merges_the_pr_for_the_pushed_head_del
     repo = tmp_path / "repo"
     repo.mkdir()
     real_git = shutil.which("git")
-    for args in (["init", "-q", "-b", "main"],
-                 ["-c", "user.name=veri", "-c", "user.email=veri@example.test", "commit", "-q", "--allow-empty", "-m", "initial"]):
-        subprocess.run([real_git, "-C", str(repo), *args], check=True)
+    new_repo(repo)
+    subprocess.run([real_git, "-C", str(repo), "-c", "user.name=veri", "-c", "user.email=veri@example.test", "commit", "-q", "--allow-empty", "-m", "initial"], check=True)
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     plant(bin_dir, "gh", FAKE_GH_MERGING)
@@ -244,9 +240,8 @@ def test_queued_merge_whose_merge_call_errors_but_lands_exits_0_with_no_cleanup_
     repo = tmp_path / "repo"
     repo.mkdir()
     real_git = shutil.which("git")
-    for args in (["init", "-q", "-b", "main"],
-                 ["-c", "user.name=veri", "-c", "user.email=veri@example.test", "commit", "-q", "--allow-empty", "-m", "initial"]):
-        subprocess.run([real_git, "-C", str(repo), *args], check=True)
+    new_repo(repo)
+    subprocess.run([real_git, "-C", str(repo), "-c", "user.name=veri", "-c", "user.email=veri@example.test", "commit", "-q", "--allow-empty", "-m", "initial"], check=True)
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     plant(bin_dir, "gh", FAKE_GH_MERGE_ERRORS_BUT_LANDS)
@@ -283,9 +278,8 @@ def test_queued_merge_whose_pr_is_not_merged_afterwards_exits_1_and_leaves_the_m
     repo = tmp_path / "repo"
     repo.mkdir()
     real_git = shutil.which("git")
-    for args in (["init", "-q", "-b", "main"],
-                 ["-c", "user.name=veri", "-c", "user.email=veri@example.test", "commit", "-q", "--allow-empty", "-m", "initial"]):
-        subprocess.run([real_git, "-C", str(repo), *args], check=True)
+    new_repo(repo)
+    subprocess.run([real_git, "-C", str(repo), "-c", "user.name=veri", "-c", "user.email=veri@example.test", "commit", "-q", "--allow-empty", "-m", "initial"], check=True)
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     plant(bin_dir, "gh", FAKE_GH_UNMERGED)
@@ -333,9 +327,11 @@ def test_queued_merge_after_a_confirmed_merge_cuts_the_next_version_tag_on_the_r
     repo = tmp_path / "repo"
     repo.mkdir()
     real_git = shutil.which("git")
-    for args in (["init", "-q", "-b", "main"],
-                 ["-c", "user.name=veri", "-c", "user.email=veri@example.test", "commit", "-q", "--allow-empty", "-m", "initial"],
-                 ["tag", "v0.2"], ["tag", "v0.9"], ["tag", "v0.10"]):
+    new_repo(repo)
+    for args in (["-c", "user.name=veri", "-c", "user.email=veri@example.test", "commit", "-q", "--allow-empty", "-m", "initial"],
+                 ["tag", "v0.2"],
+                 ["tag", "v0.9"],
+                 ["tag", "v0.10"]):
         subprocess.run([real_git, "-C", str(repo), *args], check=True)
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
@@ -379,9 +375,8 @@ def test_queued_merge_finding_a_lock_left_by_a_dead_holder_reports_it_on_stderr_
     repo = tmp_path / "repo"
     repo.mkdir()
     real_git = shutil.which("git")
-    for args in (["init", "-q", "-b", "main"],
-                 ["-c", "user.name=veri", "-c", "user.email=veri@example.test", "commit", "-q", "--allow-empty", "-m", "initial"]):
-        subprocess.run([real_git, "-C", str(repo), *args], check=True)
+    new_repo(repo)
+    subprocess.run([real_git, "-C", str(repo), "-c", "user.name=veri", "-c", "user.email=veri@example.test", "commit", "-q", "--allow-empty", "-m", "initial"], check=True)
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     plant(bin_dir, "gh", FAKE_GH)
@@ -425,8 +420,8 @@ def test_queued_merge_run_from_the_scripts_of_the_worktree_it_removes_leaves_the
     primary = tmp_path / "primary"
     primary.mkdir()
     real_git = shutil.which("git")
-    for args in (["init", "-q", "-b", "main"],
-                 ["-c", "user.name=veri", "-c", "user.email=veri@example.test", "commit", "-q", "--allow-empty", "-m", "initial"],
+    new_repo(primary)
+    for args in (["-c", "user.name=veri", "-c", "user.email=veri@example.test", "commit", "-q", "--allow-empty", "-m", "initial"],
                  ["worktree", "add", "-q", "-b", "feature", str(tmp_path / "wt")]):
         subprocess.run([real_git, "-C", str(primary), *args], check=True)
     worktree = tmp_path / "wt"
@@ -462,8 +457,8 @@ def test_queued_merge_run_from_the_scripts_of_the_worktree_it_removes_fast_forwa
     primary.mkdir()
     real_git = shutil.which("git")
     ident = ["-c", "user.name=veri", "-c", "user.email=veri@example.test"]
-    for args in (["init", "-q", "-b", "main"],
-                 [*ident, "commit", "-q", "--allow-empty", "-m", "initial"],
+    new_repo(primary)
+    for args in ([*ident, "commit", "-q", "--allow-empty", "-m", "initial"],
                  ["worktree", "add", "-q", "-b", "feature", str(tmp_path / "wt")],
                  [*ident, "commit", "-q", "--allow-empty", "-m", "merged upstream"],
                  ["update-ref", "refs/remotes/origin/main", "HEAD"],
@@ -506,8 +501,8 @@ def test_queued_merge_whose_merge_lock_release_cannot_be_started_names_release_i
     primary = tmp_path / "primary"
     primary.mkdir()
     real_git = shutil.which("git")
-    for args in (["init", "-q", "-b", "main"],
-                 ["-c", "user.name=veri", "-c", "user.email=veri@example.test", "commit", "-q", "--allow-empty", "-m", "initial"],
+    new_repo(primary)
+    for args in (["-c", "user.name=veri", "-c", "user.email=veri@example.test", "commit", "-q", "--allow-empty", "-m", "initial"],
                  ["worktree", "add", "-q", "-b", "feature", str(tmp_path / "wt")]):
         subprocess.run([real_git, "-C", str(primary), *args], check=True)
     scratch = tmp_path / "tmp"
@@ -569,7 +564,7 @@ def test_queued_merge_lease_push_from_a_detached_head_updates_the_remote_branch_
         return done.stdout.strip()
 
     remote = tmp_path / "remote.git"
-    subprocess.run([real_git, "init", "-q", "--bare", "-b", "main", str(remote)], check=True, cwd=tmp_path)
+    new_bare_repo(remote)
     seed = tmp_path / "seed"
     subprocess.run([real_git, "clone", "-q", str(remote), str(seed)], check=True, capture_output=True, cwd=tmp_path)
     git(seed, "checkout", "-q", "-b", "main")
@@ -654,7 +649,7 @@ def queued_merge_on_a_non_tdd_branch(tmp_path, pr_body, failing_diff=False):
         return done.stdout.strip()
 
     remote = tmp_path / "remote.git"
-    subprocess.run([real_git, "init", "-q", "--bare", "-b", "main", str(remote)], check=True, cwd=tmp_path)
+    new_bare_repo(remote)
     seed = tmp_path / "seed"
     subprocess.run([real_git, "clone", "-q", str(remote), str(seed)], check=True, capture_output=True, cwd=tmp_path)
     git(seed, "checkout", "-q", "-b", "main")
@@ -734,8 +729,8 @@ esac
 @pytest.mark.process("queued-merge.sh run as its /bin/sh shim on a real linked worktree of a clone of a local bare origin holding a stack, with a stub gh on PATH, pushing to that origin")
 def test_queued_merge_joins_a_hand_pull_request_with_no_ledger_and_no_run_state_to_the_stack_and_exits_0(tmp_path):
     origin, seed, work = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "work"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "trunk", str(origin)], cwd=str(tmp_path), check=True)
-    subprocess.run(["git", "init", "-q", "-b", "trunk", str(seed)], cwd=str(tmp_path), check=True)
+    new_bare_repo(origin, "trunk")
+    new_repo(seed, "trunk")
     (seed / "CLAUDE.md").write_text("veri: stack branch: stack\nveri: fast tests: true\n")
     (seed / ".gitignore").write_text(".tdd/\n")
     git(seed, "add", "-A")
@@ -783,8 +778,8 @@ def test_queued_merge_joins_a_hand_pull_request_with_no_ledger_and_no_run_state_
 def test_an_offline_join_retried_after_its_cleanup_failed_is_exit_3_leaving_the_local_stack_and_its_one_trailer_as_joined(
         tmp_path):
     origin, clone = tmp_path / "origin.git", tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], cwd=str(tmp_path), check=True)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(clone)], cwd=str(tmp_path), check=True)
+    new_bare_repo(origin)
+    new_repo(clone)
     (clone / "CLAUDE.md").write_text("veri: stack branch: stack\nveri: fast tests: `true`\nveri: all tests: `true`\n")
     (clone / ".gitignore").write_text(".tdd/*\n!.tdd/issue-*.md\n.tdd/issue-*-*.md\n")
     (clone / "f.txt").write_text("base\n")
@@ -843,7 +838,7 @@ def test_queued_merge_in_a_cloud_root_session_merges_from_a_run_worktree_another
     monkeypatch.chdir(tmp_path)
     remote, clone = tmp_path / "remote.git", tmp_path / "repo"
     worktree = clone / ".tdd" / "wt" / "7"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(remote)], check=True)
+    new_bare_repo(remote)
     subprocess.run(["git", "clone", "-q", str(remote), str(clone)], check=True, capture_output=True)
     git(clone, "checkout", "-q", "-b", "main")
     (clone / ".gitignore").write_text(".tdd/\n")
@@ -885,7 +880,7 @@ def test_queued_merge_in_a_cloud_root_session_writes_no_safe_directory_to_the_gl
     monkeypatch.chdir(tmp_path)
     remote, clone = tmp_path / "remote.git", tmp_path / "repo"
     worktree = clone / ".tdd" / "wt" / "7"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(remote)], check=True)
+    new_bare_repo(remote)
     subprocess.run(["git", "clone", "-q", str(remote), str(clone)], check=True, capture_output=True)
     git(clone, "checkout", "-q", "-b", "main")
     (clone / ".gitignore").write_text(".tdd/\n")
@@ -939,7 +934,7 @@ def test_queued_merge_in_a_cloud_root_session_given_a_relative_trailing_slash_wo
     monkeypatch.chdir(tmp_path)
     remote, clone = tmp_path / "remote.git", tmp_path / "repo"
     worktree = clone / ".tdd" / "wt" / "7"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(remote)], check=True)
+    new_bare_repo(remote)
     subprocess.run(["git", "clone", "-q", str(remote), str(clone)], check=True, capture_output=True)
     git(clone, "checkout", "-q", "-b", "main")
     (clone / ".gitignore").write_text(".tdd/\n")
@@ -981,8 +976,8 @@ def test_queued_merge_from_a_clone_whose_metrics_cannot_be_loaded_exits_0_cleane
         tmp_path):
     remote, seed, clone = tmp_path / "remote.git", tmp_path / "seed", tmp_path / "clone"
     worktree = clone / ".tdd" / "wt" / "7"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(remote)], check=True, cwd=tmp_path)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True, cwd=tmp_path)
+    new_bare_repo(remote)
+    new_repo(seed)
     shutil.copytree(SCRIPTS, seed / "skills" / "tdd" / "scripts",
                     ignore=shutil.ignore_patterns("__pycache__", "tests"))
     metrics = seed / "skills" / "tdd" / "scripts" / "veri" / "metrics.py"
@@ -1028,8 +1023,8 @@ def test_queued_merge_whose_fast_forward_replaces_metrics_writes_the_metrics_fil
         tmp_path):
     remote, seed, clone = tmp_path / "remote.git", tmp_path / "seed", tmp_path / "clone"
     worktree = clone / ".tdd" / "wt" / "7"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(remote)], check=True, cwd=tmp_path)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True, cwd=tmp_path)
+    new_bare_repo(remote)
+    new_repo(seed)
     shutil.copytree(SCRIPTS, seed / "skills" / "tdd" / "scripts",
                     ignore=shutil.ignore_patterns("__pycache__", "tests"))
     (seed / ".gitignore").write_text(".tdd/\n__pycache__/\n")

@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pytest
 
+from repo_builder import new_bare_repo
+
 SCRIPTS = Path(__file__).resolve().parents[2]
 BRANCH = "tdd/feature"
 
@@ -21,7 +23,7 @@ def _rebased_clone(root):
     bare = root / "origin.git"
     seed = root / "seed"
     clone = root / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(bare)], check=True, cwd=root)
+    new_bare_repo(bare)
     subprocess.run(["git", "clone", "-q", str(bare), str(seed)], check=True, cwd=root, stderr=subprocess.DEVNULL)
     (seed / "a").write_text("a\n")
     for step in (("add", "a"), ("commit", "-qm", "a"), ("push", "-q", "origin", "HEAD:main")):

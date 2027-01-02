@@ -6,6 +6,8 @@ import subprocess
 
 import pytest
 
+from repo_builder import new_repo
+
 
 @pytest.fixture(autouse=True)
 def no_ambient_tunables(monkeypatch):
@@ -21,7 +23,7 @@ def workqueue():
 @pytest.mark.process("parallel workqueue.sh processes writing one queue under a real git repository")
 def test_assign_and_start_run_as_parallel_processes_leave_a_well_formed_queue_holding_every_write(tmp_path):
     script = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "workqueue.sh")
-    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    new_repo(tmp_path)
     queue = tmp_path / ".tdd" / "workqueue"
     queue.parent.mkdir()
     queue.write_text("".join("alpha\t%d\tqueued\t\n" % (100 + i) for i in range(1, 21)))
@@ -42,7 +44,7 @@ def test_assign_and_start_run_as_parallel_processes_leave_a_well_formed_queue_ho
 
 def git_repo_with_queue(path):
     git = ["git", "-c", "user.name=veri", "-c", "user.email=veri@example.test"]
-    subprocess.run(git + ["init", "-q", "-b", "main", str(path)], check=True)
+    new_repo(path)
     subprocess.run(git + ["-C", str(path), "commit", "-q", "--allow-empty", "-m", "initial"], check=True)
     (path / ".tdd").mkdir()
     (path / ".tdd" / "workqueue").write_bytes(b"beta\t4\tqueued\t\n")

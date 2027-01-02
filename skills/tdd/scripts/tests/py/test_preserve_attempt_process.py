@@ -260,7 +260,7 @@ def test_outside_a_work_tree_with_a_mark_exits_2_and_writes_no_attempts_entry_co
 def test_exits_2_when_the_repository_has_an_unborn_head(tmp_path, monkeypatch, run_cli, preserve_attempt):
     repo = tmp_path / "unborn"
     repo.mkdir()
-    git_in(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / "stop-run.sh").write_text(REJECTED + "\n")
     code, out, err = preserve_in(run_cli, preserve_attempt, monkeypatch, repo, "409", "3", "develop-green", "1")
     assert code == 2

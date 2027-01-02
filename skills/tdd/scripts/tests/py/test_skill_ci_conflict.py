@@ -16,6 +16,8 @@ import subprocess
 
 import pytest
 
+from repo_builder import new_repo
+
 SKILL = pathlib.Path(__file__).resolve().parents[3] / "DRAFT-PR.md"
 
 CI_START = re.compile(r"^2\. \*\*Mark the PR ready")
@@ -73,7 +75,7 @@ def test_the_block_run_after_the_metrics_push_bails_nothing_on_a_conflict_the_fi
     for marked in ("no", "yes"):
         work = tmp_path / f"work-{marked}"
         work.mkdir()
-        subprocess.run(["git", "-C", str(work), "init", "-q"], check=True)
+        new_repo(work)
         subprocess.run(["git", "-C", str(work), "-c", "user.email=t@t", "-c", "user.name=t",
                         "commit", "-q", "--allow-empty", "-m", "init"], check=True)
         (work / ".tdd").mkdir()
@@ -128,7 +130,7 @@ def test_a_green_ci_wait_in_the_one_ci_block_bails_no_ci_red_and_appends_no_ci_r
         for held in ("with-repair", "no-repair"):
             work = tmp_path / f"work-{label.split()[0]}-{held}"
             work.mkdir()
-            subprocess.run(["git", "-C", str(work), "init", "-q"], check=True)
+            new_repo(work)
             (work / ".tdd").mkdir()
             (work / ".tdd" / "issue-1458.md").write_text("")
             if held == "with-repair":
@@ -165,7 +167,7 @@ def test_issue_2147_a_failing_pr_ready_script_leaves_wait_ci_unrun_and_writes_no
         (bin_dir / name).chmod(0o755)
     work = tmp_path / "work"
     work.mkdir()
-    subprocess.run(["git", "-C", str(work), "init", "-q"], check=True)
+    new_repo(work)
     subprocess.run(["git", "-C", str(work), "-c", "user.email=t@t", "-c", "user.name=t",
                     "commit", "-q", "--allow-empty", "-m", "init"], check=True)
     (work / ".tdd").mkdir()
@@ -216,7 +218,7 @@ def test_issue_2375_a_resumed_run_with_a_marker_an_earlier_run_left_records_no_c
         (bin_dir / name).chmod(0o755)
     work = tmp_path / "work"
     work.mkdir()
-    subprocess.run(["git", "-C", str(work), "init", "-q"], check=True)
+    new_repo(work)
     (work / ".tdd").mkdir()
     (work / ".tdd" / "ci-conflict-rebased").write_text("")
     env = dict(os.environ, S=str(bin_dir), PATH=f"{bin_dir}:{os.environ['PATH']}")
@@ -253,7 +255,7 @@ def test_issue_2375_a_second_conflict_after_the_runs_own_rebase_records_a_ci_con
         (bin_dir / name).chmod(0o755)
     work = tmp_path / "work"
     work.mkdir()
-    subprocess.run(["git", "-C", str(work), "init", "-q"], check=True)
+    new_repo(work)
     (work / ".tdd").mkdir()
     env = dict(os.environ, S=str(bin_dir), PATH=f"{bin_dir}:{os.environ['PATH']}")
     script = (preflight + "\ntouch .tdd/ci-conflict-rebased\n" + first).encode("latin-1").decode("utf-8", "surrogateescape")
