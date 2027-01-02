@@ -4,7 +4,7 @@ Entries for the scripts in `$S` (`<base directory>/scripts`), moved out of SKILL
 
 ## Make targets
 
-Row details of `CLAUDE.md`'s *Commands* table.
+What each `make` target does.
 
 - `make test` — the full suite, the full tier of the baseline veri detects in its own repo: it must stay green, since a red baseline makes the conductor refuse to start. A commit the repo's one `push` workflow passed, or one this machine recorded green (same tree, commands, skill pin and venv lock), skips only the fast tier (`make unit`); `make test` still runs or reuses its time (`PREFLIGHT.md` step 3).
 - `make unit` — the fast tier: `skills/tdd/scripts/tests/py/unit/` only, without the `process` and `tree_audit` cases.

@@ -4,7 +4,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[6]
 
 # The cap is never raised to fit a fix: a fix that needs room moves something out of CLAUDE.md.
-CAP = 6000
+CAP = 4000
 
 
 def test_claude_md_is_under_the_byte_cap():

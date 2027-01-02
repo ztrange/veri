@@ -1,7 +1,22 @@
 # veri — maintaining notes
 
-Sections moved out of the root `CLAUDE.md`, which every leaf loads, because no leaf role reads them;
-they serve the operator and the human maintaining veri.
+Notes no leaf needs, kept out of the root `CLAUDE.md`, which every leaf loads; they serve whoever changes how veri
+runs, and the operator.
+
+## Invariants
+
+Each is stated in full in the file named; `SCRIPTS.md` is `skills/tdd/SCRIPTS.md`.
+
+- One skill snapshot per run, pinned in `.tdd/issue-<n>-skill-commit`: `SCRIPTS.md` (`run-conductor.sh`).
+- A run's branch base is the conductor's record, `.tdd/issue-<n>-branch-base`, never recomputed: `SCRIPTS.md` (`preflight.sh`).
+- Every leaf is launched through `supervise.sh`, never `run-leaf.sh` or `claude`: `SCRIPTS.md`.
+- The verifier is blind; no input may carry the developer's rationale: `SCRIPTS.md` (`build-verify-prompt.sh`).
+- The committed ledger is the source of truth for done steps; the issue only mirrors it: `skills/tdd/SKILL.md`.
+- Fifteen budgets on fifteen axes, never merged: `skills/tdd/scripts/veri/README.md`, `docs/adr/0020-a-clean-exit-with-no-verdict-is-relaunched.md`.
+- The developer's and the verifier's models are separate knobs: `SCRIPTS.md` (`run-leaf.sh`).
+- Selection is four bands, one sort key: `SCRIPTS.md` (`solvable-issues.sh`).
+- A candidates issue (`Refactor candidates left by #<n>`) is never taken itself; a run's follow-up, the issue `/vgroom --follow-up` makes of it, is launched next in the same lane: `skills/vgroom/SKILL.md`.
+- An issue labelled `legacy` pins its region, replaces it by TDD, drops the pins: `skills/tdd/LEGACY.md`.
 
 ## Versions are tags, and nothing else
 
