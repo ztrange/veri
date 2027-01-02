@@ -60,6 +60,10 @@ class Route(NamedTuple("Route", [("report", str), ("own", str), ("red", dict)]))
     """What a reroute is asked to route: the verifier report, the step's own Red case id and red-half's record."""
 
 
+class Rejection(NamedTuple("Rejection", [("stage", str), ("at", str)])):
+    """Whose rejected record is written: the stage, and the leaf it rejected at."""
+
+
 def main(argv):
     if len(argv) != 2 or not argv[0].isdigit():
         sys.stderr.write(USAGE + "\n")
@@ -119,14 +123,15 @@ def revise_green(step_at, route):
     reason = os.path.join(wt, ".tdd", "verify-green.reason")
     if os.path.normpath(os.path.join(wt, report)) != reason:
         shutil.copyfile(os.path.join(wt, report), reason)
-    reject(step_at, "green-half", "verdict-green", red)
+    reject(step_at, Rejection("green-half", "verdict-green"), red)
     raise Revise(GREEN)
 
 
-def reject(step_at, stage, at, red, **more):
+def reject(step_at, rejection, red, **more):
     """<stage>'s rejected record (fused.wait's on a verifier REJECT, PRD 038.9) naming <step>, written with red-half's
     values and <more> unless one already names the step."""
     wt, n, step = step_at
+    stage, at = rejection
     if fused_step.rejected(wt, n, stage, step) is not None:
         return
     with open(fused.wait_record(wt, n, stage + "-rejected"), "w") as f:
@@ -223,7 +228,7 @@ def revise_test_text(step_at, route, cited):
     report, _, red = route
     fused.mark(ROUTE, wt, n, step, EVENT, "kind=test-text", "case=" + cited)
     shutil.copyfile(os.path.join(wt, report), os.path.join(wt, red_half.RED_REASON))
-    reject(step_at, "red-half", red_half.VERDICT_RED, red)
+    reject(step_at, Rejection("red-half", red_half.VERDICT_RED), red)
     raise Revise(RED)
 
 
@@ -233,7 +238,7 @@ def revise_red(step_at, red, values):
     carries `rerouted`, every test path the reroute's re-record covers, and `cases`, the cases the route named, so a
     revised PASS that rewrote one of them in place keeps the step's own Red case and records the frozen tests over
     every path, as a reroute PASS does."""
-    reject(step_at, "red-half", red_half.VERDICT_RED, red, rerouted=values["paths"], cases=values[CASES])
+    reject(step_at, Rejection("red-half", red_half.VERDICT_RED), red, rerouted=values["paths"], cases=values[CASES])
     raise Revise(RED)
 
 
