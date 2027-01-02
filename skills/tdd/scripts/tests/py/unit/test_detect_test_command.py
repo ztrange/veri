@@ -225,7 +225,7 @@ def test_main_with_a_tier_answers_from_its_claude_md_marker_and_falls_back_to_th
     issue_all_only = repo("tiered-issue-all-only", {"Makefile": makefile, "CLAUDE.md": "# demo\n\nveri: all tests: bin/all-suite --every -v\n"})
     body = tmp_path / "tiered-issue-body.md"
     body.write_text('## Notes\n\nTest command: bin/issue-suite --only "this run" -q\n')
-    veri = str(SCRIPTS.parents[2])
+    veri = repo("veri-copy", {"CLAUDE.md": (ROOT / "CLAUDE.md").read_text()})
 
     cases = {
         ("both", "fast"): (["--tier", "fast", both], 'bin/fast-suite  --only "unit tier" -q'),
@@ -453,8 +453,10 @@ def test_cli_tier_one_test_file_without_a_claude_md_line_exits_3_even_with_a_mak
     assert cli(run_cli, detect, "--tier", "one test file", str(repo)) == (3, "", "")
 
 
-def test_cli_tier_one_test_file_on_the_veri_repository_root_prints_make_test_tests_dollar_1(run_cli, detect):
-    assert cli(run_cli, detect, "--tier", "one test file", str(ROOT)) == (0, 'make test TESTS="$1"\n', "")
+def test_cli_tier_one_test_file_on_the_veri_repository_root_prints_make_test_tests_dollar_1(tmp_path, run_cli, detect):
+    (tmp_path / "CLAUDE.md").write_bytes((ROOT / "CLAUDE.md").read_bytes())
+
+    assert cli(run_cli, detect, "--tier", "one test file", str(tmp_path)) == (0, 'make test TESTS="$1"\n', "")
 
 
 def test_cli_tier_one_test_file_ignores_the_issues_test_command_and_exits_3_without_a_claude_md_line(tmp_path, run_cli, detect):
