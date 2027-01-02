@@ -10,13 +10,15 @@ Interface (each reads the tree's files and asks case_history):
                                           as `name` last had it, `name` being that of the FrozenHelper
                                           `frozen`. It reaches it when the helper has a recognised definition, a file
                                           of the tree still holds it so and no file of the case's language has gained
-                                          another definition of that name since `frozen_at`; no import line is read.
+                                          another definition of that name since `frozen_at`, a file renamed since
+                                          gaining none it held under its old path; no import line is read.
                                           Only the revisions of `name` from `frozen_at` on count. Reads the tree's
                                           files; asks case_history.
 
 Error modes: nothing is caught; case_reader's UnclosedCase and the OSError of a file or case_history reach the caller.
 """
 import ast
+import collections
 import dataclasses
 import os
 import re
@@ -95,14 +97,37 @@ def _files_defining(helper, language):
             if _language(path) == language and _definitions(tree_text(path), helper)]
 
 
+def _mostly_same(before, after):
+    """True when `before` and `after` share more than half the lines of the longer one."""
+    old, new = before.splitlines(), after.splitlines()
+    return 2 * sum((collections.Counter(old) & collections.Counter(new)).values()) > max(len(old), len(new))
+
+
+def _gained(definition, helper, paths, frozen_at):
+    """True when one of `paths`, the files holding `definition` of `helper` now, held it at `frozen_at` neither itself
+    nor as the file it was renamed from; a file gone since accounts for one renamed file."""
+    before = {path: case_history.text_at(frozen_at, path, quiet=True) for path in paths}
+    new = [path for path in paths if definition not in _definitions(before[path], helper)]
+    if not new:
+        return False
+    gone = [text for text in (case_history.text_at(frozen_at, path, quiet=True)
+                              for path in case_history.paths_holding(frozen_at, helper) if not os.path.exists(path))
+            if definition in _definitions(text, helper)]
+    return len(new) > len(gone) or any(
+        before[path] or not any(_mostly_same(text, tree_text(path)) for text in gone) for path in new)
+
+
 def _reaches(case_text, block, frozen_at):
     unindented = block.lstrip()
     head = re.match(_DEFINITION % r"\w+", unindented)
-    return bool(head) and any(_files_holding(block)) and not any(
-        other != unindented
-        for path in _files_defining(head.group(1), _language(case_text.name))
-        for other in _definitions(tree_text(path), head.group(1))
-        if other not in _definitions(case_history.text_at(frozen_at, path, quiet=True), head.group(1)))
+    if not head or not any(_files_holding(block)):
+        return False
+    helper = head.group(1)
+    holders = {}
+    for path in _files_defining(helper, _language(case_text.name)):
+        for definition in set(_definitions(tree_text(path), helper)) - {unindented}:
+            holders.setdefault(definition, []).append(path)
+    return not any(_gained(definition, helper, paths, frozen_at) for definition, paths in holders.items())
 
 
 @dataclasses.dataclass(frozen=True)

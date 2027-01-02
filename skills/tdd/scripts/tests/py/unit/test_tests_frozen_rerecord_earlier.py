@@ -959,3 +959,40 @@ def test_check_earlier_writes_nothing_on_stderr_accepting_a_helper_moved_to_a_fi
     checked = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=tmp_path)
 
     assert (rerecorded, checked) == (0, (0, "", ""))
+
+
+def test_check_earlier_accepts_a_moved_helper_beside_a_different_definition_in_a_file_renamed_since_the_freeze_6813(
+        tmp_path, run_cli, tests_frozen, fed_commits):
+    earlier, edit, later = STEPS
+    calc, helpers = "tests/test_calc.py", "tests/helpers.py"
+    other, renamed = "tests/test_other.py", "tests/test_renamed.py"
+    (tmp_path / "tests").mkdir()
+    (tmp_path / other).write_text(PY_CHECK.replace("== 1", "== 2"))
+    repo = _based(tmp_path, fed_commits, also=(other,))
+    text = PY_CHECK + "\n\n" + PY_CASE
+    (tmp_path / calc).write_text(text)
+    run_cli(tests_frozen, ["record", "--step", earlier, calc], cwd=tmp_path)
+    identity = importlib.import_module("case_identity")
+    held = "helpers: %s\ttest_h\t%s" % (calc, identity.helper_digest(text, identity.bodies_of(text, "test_h")[0]))
+    (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
+    record.write_text(record.read_text() + held + "\n")
+    repo.add(calc)
+    repo.commit("red")
+    ledger = tmp_path / LEDGER
+    ledger.write_text("- [x] %s\n- [x] %s\n- [ ] %s\n" % STEPS)
+    repo.add(LEDGER)
+    repo.commit("ledger")
+    (tmp_path / helpers).write_text(PY_CHECK)
+    (tmp_path / calc).write_text("from helpers import check\n\n\n" + PY_CASE)
+    repo.add(calc, helpers)
+    repo.mv(other, renamed)
+    repo.commit("move the helper, unchanged, and rename the other definition's file")
+
+    rerecorded = run_cli(tests_frozen, ["rerecord-earlier", str(ledger), "--step", edit], cwd=tmp_path)[0]
+    unchanged = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=tmp_path)[:2]
+    (tmp_path / renamed).write_text(PY_CHECK.replace("== 1", "== 3"))
+    repo.add(renamed)
+    repo.commit("define check differently in the renamed file")
+    code = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=tmp_path)[0]
+
+    assert (rerecorded, unchanged, code) == (0, (0, ""), 1)
