@@ -1,6 +1,8 @@
 """In-process rerecord-earlier cases on a history committed through fed_commits (PRD 017.9)."""
 import importlib
 import json
+import os
+import sys
 from pathlib import Path
 
 import pytest
@@ -919,3 +921,41 @@ def test_check_earlier_accepts_a_moved_helper_beside_a_different_definition_that
     code = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=tmp_path)[0]
 
     assert (rerecorded, unchanged, code) == (0, (0, ""), 1)
+
+
+def test_check_earlier_writes_nothing_on_stderr_accepting_a_helper_moved_to_a_file_new_since_the_freeze_6813(
+        tmp_path, run_cli, tests_frozen, fed_commits, monkeypatch):
+    earlier, edit, later = STEPS
+    calc, helpers = "tests/test_calc.py", "tests/helpers.py"
+    repo = _based(tmp_path, fed_commits)
+    text = PY_CHECK + "\n\n" + PY_CASE
+    (tmp_path / calc).write_text(text)
+    run_cli(tests_frozen, ["record", "--step", earlier, calc], cwd=tmp_path)
+    identity = importlib.import_module("case_identity")
+    held = "helpers: %s\ttest_h\t%s" % (calc, identity.helper_digest(text, identity.bodies_of(text, "test_h")[0]))
+    (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
+    record.write_text(record.read_text() + held + "\n")
+    repo.add(calc)
+    repo.commit("red")
+    ledger = tmp_path / LEDGER
+    ledger.write_text("- [x] %s\n- [x] %s\n- [ ] %s\n" % STEPS)
+    repo.add(LEDGER)
+    repo.commit("ledger")
+    (tmp_path / helpers).write_text(PY_CHECK)
+    (tmp_path / calc).write_text("from helpers import check\n\n\n" + PY_CASE)
+    repo.add(calc, helpers)
+    repo.commit("move the helper, unchanged")
+    rerecorded = run_cli(tests_frozen, ["rerecord-earlier", str(ledger), "--step", edit], cwd=tmp_path)[0]
+    history = importlib.import_module("case_history")
+    shown = history.text_at
+
+    def text_at_as_git_show(rev, path, quiet=False):
+        if not quiet and path not in history.paths_at(rev, os.path.dirname(path)):
+            sys.stderr.write("fatal: path '%s' exists on disk, but not in '%s'\n" % (path, rev))
+        return shown(rev, path, quiet)
+
+    monkeypatch.setattr(history, "text_at", text_at_as_git_show)
+
+    checked = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=tmp_path)
+
+    assert (rerecorded, checked) == (0, (0, "", ""))
