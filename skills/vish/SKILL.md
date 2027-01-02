@@ -271,6 +271,19 @@ Then back to the next step's Red.
   visible, so its deviations are too. With a ledger, the same goes for an unticked line.
 - Branch → push → draft PR (in a fallback, the run's branch and its PR).
 
+**Once the closing full suite is green and the working tree is clean**, and before the break and
+mutation runs, the main thread itself follows `<resolved base dir>/../vreview/SKILL.md` as
+`/vreview --fix --tests` with no scope, so over the files the branch changed. A branch that changed
+no code file launches nothing.
+
+- **Each possible bug that review reports is one more step of the change**, run as any step by a
+  cycle agent; its Red is the strengthened case.
+- **The review is run once.** What its closing review still finds does not send the change round
+  again.
+- **The PR body lists what the review fixed and removed, and what it left**: each finding not fixed
+  or not removed, with why, and what its closing review still finds. None of it keeps the PR from
+  being marked ready.
+
 Before the PR is marked ready, the break and the mutation runs below, each through a subagent that
 returns one line per criterion or mutant. A step's Red only proved its test fails against code that
 did not exist yet; these prove the finished code is pinned.
