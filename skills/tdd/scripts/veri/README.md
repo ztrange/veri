@@ -1400,6 +1400,7 @@ Graded prose: the Requirements rows of a unit, grading them with a leaf, the pro
 - `grade-prose.sh`: grade a unit's requirements rows with a leaf.
 - `graded_file`: the `GRADED` file's line grammar and its reads and writes.
 - `grader_leaf`: the grader leaf's prompt, environment and reply reading.
+- `grade_prose_verdict`: one grading's grader launches and the verdict their replies come to.
 - `graded-changed.sh`: whether graded prose changed in a range.
 - `prose-owed.sh`: the graded prose still owed grading.
 - `requirements-preflight.sh`: check an issue's requirements rows.
@@ -1441,6 +1442,11 @@ The grader leaf of `grade_prose`: its prompt, its environment and the reading of
 - `modern_python_dir()`: the PATH directory holding a Python 3.12+ `python3` plus a trailing separator, `""` when none; `skill_edit_attempts` puts it first on its author's PATH.
 - `grader_env(model)`: the environment a grader leaf is launched with (that 3.12+ `python3` first on PATH, `VERI_MODEL` set to `model`, no tools, no project CLAUDE.md); `requirements_preflight` launches its contradiction grader with it.
 - `Grading`: one grading's answer (`code`, `verdict`, `failing`, `lines`, `cost`, `grading_id`, and the property `out`). `graded_ids(text)`, `drop_off_list(lines, allowed)`, `no_verdict(detail)`, `keeps_protocol(reply, wanted)`, `read_block(reply, wanted)`: the reading of a GRADES reply.
+
+## grade_prose_verdict
+The launches of `grade_prose.grade_unit` and the reading of their replies up to a verdict; it imports `grader_leaf` and no `grade_prose`.
+- `GraderLaunches(unit, shown, claims, model, effort)`: one grading's grader launches, `launch(path, retry="")` and `launch_rows(ids)`, each one's stream kept under `.tdd`; None from a launch that exited non-zero with no safeguard stop in its stream.
+- `first_reply(launches, prompt, wanted, retries)`: the full-list launch, relaunched on a reply that breaks the protocol. `confirmed_verdict(launches, raw, reply, wanted, retries)`: what that reply comes to, its missing rows asked for once and its failed rows re-graded twice.
 
 ## skill_edit_files
 The file snapshots of a skill-edit step, for `skill_edit_step`, `skill_edit_attempts`, `attempt_verdict` and `skill_edit_scope`.
