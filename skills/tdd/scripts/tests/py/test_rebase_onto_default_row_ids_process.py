@@ -5,6 +5,7 @@ import subprocess
 import pytest
 
 from rebase_onto_default_process_support import _4922_table
+from repo_builder import new_bare_repo, new_repo
 
 
 @pytest.fixture
@@ -33,8 +34,8 @@ def test_4922_a_branch_row_whose_id_the_new_base_took_is_renumbered_after_the_re
     base = requirements([("PL1", "a one"), ("PL2", "a two"), ("PL3", "a three")],
                         [("PL4", "b one"), ("PL5", "b two"), ("PL6", "b three")])
     origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    new_bare_repo(origin)
+    new_repo(seed)
     (seed / "REQUIREMENTS.md").write_text(base)
     git(seed, "add", "-A")
     git(seed, "commit", "-q", "-m", "initial")
@@ -81,8 +82,8 @@ def test_4922_rows_without_a_letters_then_digits_id_and_files_the_branch_did_not
     docs_base = f"## d.md\n\n{head}| PL1 | d one | because |\n| PL1 | d one again | because |\n".replace("\n", "\r\n").encode()
     docs_main = docs_base + b"| PL2 | d two | because |\r\n"
     origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    new_bare_repo(origin)
+    new_repo(seed)
     (seed / "docs").mkdir()
     (seed / "REQUIREMENTS.md").write_text(root_base)
     (seed / "docs" / "REQUIREMENTS.md").write_bytes(docs_base)
@@ -136,8 +137,8 @@ def test_4922_a_collision_in_a_nested_requirements_file_is_renumbered_and_one_in
         return top + "x\n" * 8 + bottom
 
     origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    new_bare_repo(origin)
+    new_repo(seed)
     (seed / "deep" / "er").mkdir(parents=True)
     (seed / "deep" / "er" / "REQUIREMENTS.md").write_text(nested())
     (seed / "notes.md").write_text(notes())
@@ -177,8 +178,8 @@ def _4922_rebase(monkeypatch, tmp_path, run_cli, rebase_onto_default, base, bran
                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.strip()
 
     origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    new_bare_repo(origin)
+    new_repo(seed)
     (seed / "REQUIREMENTS.md").write_text(base)
     git(seed, "add", "-A")
     git(seed, "commit", "-q", "-m", "initial")
@@ -253,8 +254,8 @@ def test_5098_a_duplicate_id_the_branch_tip_already_held_exits_2_naming_it_and_i
                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.strip()
 
     origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    new_bare_repo(origin)
+    new_repo(seed)
     (seed / "REQUIREMENTS.md").write_text(_4922_table("a.md", [("X1", "A.")]))
     git(seed, "add", "-A")
     git(seed, "commit", "-q", "-m", "initial")
@@ -289,8 +290,8 @@ def test_5098_a_row_id_repeated_only_outside_a_requirements_file_is_not_refused_
                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.strip()
 
     origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    new_bare_repo(origin)
+    new_repo(seed)
     (seed / "REQUIREMENTS.md").write_text(_4922_table("a.md", [("X1", "A.")]))
     git(seed, "add", "-A")
     git(seed, "commit", "-q", "-m", "initial")
@@ -376,8 +377,8 @@ def test_4922_a_branch_that_deleted_a_requirements_file_rebases_with_0_and_print
                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.strip()
 
     origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    new_bare_repo(origin)
+    new_repo(seed)
     (seed / "sub").mkdir()
     (seed / "sub" / "REQUIREMENTS.md").write_text(_4922_table("a.md", [("PL1", "a one")]))
     git(seed, "add", "-A")

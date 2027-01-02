@@ -7,6 +7,8 @@ import subprocess
 
 import pytest
 
+from repo_builder import new_bare_repo, new_repo
+
 
 @pytest.fixture
 def rebase_onto_default():
@@ -35,8 +37,8 @@ def test_main_after_a_kill_mid_rebase_the_next_resume_reapplies_the_set_aside_ap
         git(repo, "commit", "-q", "-m", message)
 
     origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    new_bare_repo(origin)
+    new_repo(seed)
     commit(seed, "file.txt", "base\n", "initial")
     git(seed, "push", "-q", str(origin), "main")
     subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
@@ -86,7 +88,7 @@ def _resumed_clone_1611(monkeypatch, tmp_path, ledger_text, message):
                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.strip()
 
     clone = tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "-b", "tdd/1-a-run", str(clone)], check=True)
+    new_repo(clone, "tdd/1-a-run")
     (clone / ".tdd").mkdir()
     ledger = clone / ".tdd" / "issue-1.md"
     ledger.write_text(ledger_text)
@@ -207,8 +209,8 @@ def test_main_keeps_the_appends_an_earlier_failed_reapply_saved_when_a_later_rea
         git(repo, "commit", "-q", "-m", message)
 
     origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    new_bare_repo(origin)
+    new_repo(seed)
     commit(seed, ".tdd/issue-1.md", "- [ ] step one\n", "initial")
     git(seed, "push", "-q", str(origin), "main")
     subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
@@ -279,8 +281,8 @@ def test_main_exits_2_naming_the_set_aside_file_and_keeps_it_when_its_reapply_fa
                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.strip()
 
     origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    new_bare_repo(origin)
+    new_repo(seed)
     (seed / ".tdd").mkdir()
     (seed / ".tdd" / "issue-1.md").write_text("- [ ] step one\n")
     git(seed, "add", "-A")
@@ -309,8 +311,8 @@ def test_main_exits_2_naming_the_set_aside_file_and_every_kept_file_when_its_rea
                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.strip()
 
     origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    new_bare_repo(origin)
+    new_repo(seed)
     (seed / ".tdd").mkdir()
     (seed / ".tdd" / "issue-1.md").write_text("- [ ] step one\n")
     git(seed, "add", "-A")
@@ -342,8 +344,8 @@ def test_main_exits_2_naming_the_set_aside_file_it_left_and_every_kept_file_when
                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.strip()
 
     origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    new_bare_repo(origin)
+    new_repo(seed)
     (seed / ".tdd").mkdir()
     (seed / ".tdd" / "issue-1.md").write_text("- [ ] step one\n")
     git(seed, "add", "-A")
@@ -396,7 +398,7 @@ def test_main_removes_the_set_aside_appends_once_it_reapplies_them_so_the_next_r
                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.strip()
 
     origin, clone = tmp_path / "origin.git", tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
+    new_bare_repo(origin)
     subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
     git(clone, "checkout", "-q", "-b", "main")
     ledger = clone / ".tdd" / "issue-1.md"
@@ -430,8 +432,8 @@ def _failed_reapply_after_the_rebase_1638(monkeypatch, tmp_path, rebase_onto_def
                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout.strip()
 
     origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    new_bare_repo(origin)
+    new_repo(seed)
     (seed / ".tdd").mkdir()
     (seed / ".tdd" / "issue-1.md").write_text("- [ ] step one\n")
     git(seed, "add", "-A")

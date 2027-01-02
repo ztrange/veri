@@ -5,6 +5,8 @@ import subprocess
 
 import pytest
 
+from repo_builder import new_bare_repo, new_repo
+
 
 @pytest.fixture
 def rebase_onto_default():
@@ -35,8 +37,8 @@ def test_main_after_the_resume_discard_rebases_a_ledger_with_an_uncommitted_appe
         return run_cli(rebase_onto_default, [], cwd=clone)[0]
 
     origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    new_bare_repo(origin)
+    new_repo(seed)
     commit(seed, "file.txt", "base\n", "initial")
     git(seed, "push", "-q", str(origin), "main")
     subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
@@ -79,8 +81,8 @@ def test_main_after_the_resume_discard_leaves_a_tick_whose_green_commit_never_la
         git(repo, "commit", "-q", "-m", message)
 
     origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    new_bare_repo(origin)
+    new_repo(seed)
     commit(seed, "file.txt", "base\n", "initial")
     git(seed, "push", "-q", str(origin), "main")
     subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
@@ -122,8 +124,8 @@ def test_main_after_the_resume_discard_keeps_an_append_right_after_a_tick_whose_
         git(repo, "commit", "-q", "-m", message)
 
     origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    new_bare_repo(origin)
+    new_repo(seed)
     commit(seed, "file.txt", "base\n", "initial")
     git(seed, "push", "-q", str(origin), "main")
     subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
@@ -163,8 +165,8 @@ def test_main_after_the_resume_discard_keeps_an_append_to_a_ledger_whose_last_co
         git(repo, "commit", "-q", "-m", message)
 
     origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    new_bare_repo(origin)
+    new_repo(seed)
     commit(seed, "file.txt", "base\n", "initial")
     git(seed, "push", "-q", str(origin), "main")
     subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
@@ -202,8 +204,8 @@ def test_main_after_the_resume_discard_unticks_a_stale_tick_next_to_an_instead_o
         git(repo, "commit", "-q", "-m", message)
 
     origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    new_bare_repo(origin)
+    new_repo(seed)
     commit(seed, "file.txt", "base\n", "initial")
     git(seed, "push", "-q", str(origin), "main")
     subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
@@ -242,8 +244,8 @@ def test_main_after_the_resume_discard_keeps_a_line_inserted_right_before_a_tick
         git(repo, "commit", "-q", "-m", message)
 
     origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    new_bare_repo(origin)
+    new_repo(seed)
     commit(seed, "file.txt", "base\n", "initial")
     git(seed, "push", "-q", str(origin), "main")
     subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
@@ -281,8 +283,8 @@ def test_main_after_the_resume_discard_keeps_an_instead_of_replacement_whose_new
         git(repo, "commit", "-q", "-m", message)
 
     origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    new_bare_repo(origin)
+    new_repo(seed)
     commit(seed, "file.txt", "base\n", "initial")
     git(seed, "push", "-q", str(origin), "main")
     subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
@@ -319,8 +321,8 @@ def test_main_after_the_resume_discard_keeps_a_rewritten_row_of_a_tracked_metric
         git(repo, "commit", "-q", "-m", message)
 
     origin, seed, clone = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "clone"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
-    subprocess.run(["git", "init", "-q", "-b", "main", str(seed)], check=True)
+    new_bare_repo(origin)
+    new_repo(seed)
     commit(seed, "file.txt", "base\n", "initial")
     git(seed, "push", "-q", str(origin), "main")
     subprocess.run(["git", "clone", "-q", str(origin), str(clone)], check=True, stderr=subprocess.DEVNULL)
