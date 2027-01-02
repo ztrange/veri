@@ -1,7 +1,7 @@
 ---
 name: vreview
 description: >-
-  Review the tests and the structure of a branch or a range on demand, and with `--fix` fix test findings and remove duplicate tests it can prove: `/vreview [--fix] [<range, branch or path>]`. Use when the user asks to review test quality or code smells in the current branch, a commit range, another branch, a folder or the whole repository. Without `--fix` it changes no file and makes no commit. With or without it, it files no issue, never pushes, opens or edits no pull request, writes nothing to GitHub and starts no veri run.
+  Review the tests and the structure of a branch or a range on demand, and with `--fix` fix test findings and remove duplicate tests it can prove, and with `--tests` review the tests only: `/vreview [--fix] [--tests] [<range, branch or path>]`. Use when the user asks to review test quality or code smells in the current branch, a commit range, another branch, a folder or the whole repository. Without `--fix` it changes no file and makes no commit. With or without it, it files no issue, never pushes, opens or edits no pull request, writes nothing to GitHub and starts no veri run.
 ---
 
 # vreview — review tests and structure on demand
@@ -21,8 +21,9 @@ next request, once they have read the report.
 
 ## The scope
 
-Invoked as `/vreview [--fix] [<range, branch or path>]`; `--fix` is not part of the scope. Run the git commands from the repository under
-review.
+Invoked as `/vreview [--fix] [--tests] [<range, branch or path>]`; neither `--fix` nor `--tests` is
+part of the scope, and `--tests` goes with `--fix` and with any scope. Run the git commands from the
+repository under review.
 
 | Argument | Files read |
 |---|---|
@@ -44,8 +45,9 @@ or when the scope holds no code file. Say which of the two it is, naming the arg
 ## The subagents
 
 The files are judged by subagents, never in this session: one for the tests and one for the
-structure. When the scope is too large for one subagent to read whole, split the files by folder
-among several of that kind.
+structure. With `--tests`, only the test files are judged and no structure subagent is launched.
+When the scope is too large for one subagent to read whole, split the files by folder among several
+of that kind.
 
 Each brief holds only:
 
@@ -84,7 +86,8 @@ listed file meets the threshold as written.
 
 ## The report
 
-Two lists, each finding on its own line:
+Two lists, each finding on its own line. With `--tests`, the report holds the **Tests** list alone
+in place of the two, and says that the structure was not reviewed.
 
 **Tests**
 
@@ -102,9 +105,9 @@ A list with no finding says so. After the lists, say which files, if any, were n
 
 ## `--fix`
 
-`/vreview --fix [<range, branch or path>]` runs the review above over that scope, as without
-`--fix`, then fixes test findings and removes duplicate tests it can prove. Typing `--fix` is the
-user's choice: ask them nothing from there to the closing report.
+`/vreview --fix [--tests] [<range, branch or path>]` runs the review above over that scope, as
+without `--fix`, then fixes test findings and removes duplicate tests it can prove. Typing `--fix`
+is the user's choice: ask them nothing from there to the closing report.
 
 ### Refuse to start
 
@@ -219,4 +222,4 @@ The closing report has five lists; a list with nothing says so:
 - **Possible bugs**: each finding with what the case expects and what the code yields.
 - **Still found**: what the fresh review finds.
 
-Say which files, if any, were not read.
+Say which files, if any, were not read. With `--tests`, say that the structure was not reviewed.
