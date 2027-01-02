@@ -70,7 +70,8 @@ def machine():
 
 
 def session_id():
-    return (os.environ.get("CLAUDE_CODE_REMOTE_SESSION_ID") or os.environ.get("VERI_DEV_SESSION")
+    return (os.environ.get("CLAUDE_CODE_REMOTE_SESSION_ID")
+            or tunables.read("VERI_DEV_SESSION")
             or os.environ.get("CLAUDE_CODE_SESSION_ID"))
 
 

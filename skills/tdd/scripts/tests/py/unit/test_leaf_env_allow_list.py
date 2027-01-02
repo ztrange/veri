@@ -20,6 +20,7 @@ MAKE_READS = re.compile(r"\$\$\{?([A-Z][A-Z0-9_]*)")
 
 NOT_A_LEAFS_INPUT = {
     "CLAUDE_CODE_SESSION_ID": "the conductor's session id, stripped from a leaf on purpose (session_env)",
+    "CLAUDE_CODE_REMOTE_SESSION_ID": "the dev session's cloud id, stripped from a leaf on purpose (session_env)",
     "PYTEST_LEG_SERIAL_SEEN": "set by pytest_leg for the pytest it starts, never read from its caller",
     "PYTEST_PLUGINS": "set by pytest_leg for the pytest it starts",
     "PYTHONPATH": "read by codebase_health, which no leaf is told to run, only to append its plugin's folder for the "
