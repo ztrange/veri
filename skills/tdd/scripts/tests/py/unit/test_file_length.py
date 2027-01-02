@@ -75,3 +75,18 @@ def test_main_refuses_a_value_blank_in_any_way_and_still_reads_the_declared_form
 
     assert declared == (1, "long.py 101 100\n", "")
     assert (code, out, "veri: file length:" in err) == (2, "", True), err
+
+
+@pytest.mark.parametrize("days", [[], ["0"], ["x"], ["7", "main"]], ids=["no-days", "zero", "not-a-number", "two-arguments"])
+def test_main_refuses_idle_without_one_whole_number_of_days_with_the_usage_line_and_exit_2(
+        tmp_path, run_cli, fake_processes, days):
+    file_length = importlib.import_module("veri.file_length")
+    fake_processes.answers({"git": (0, "", "")})
+    usage = "usage: file-length.sh --idle <days> | [--unrecorded] <base>"
+
+    code, out, err = run_cli(file_length, ["--idle", *days], cwd=str(tmp_path))
+
+    assert (code, out) == (2, "")
+    assert err == usage + "\n"
+    assert f"\n# {usage}\n" in (SCRIPTS / "file-length.sh").read_text()
+    assert usage not in run_cli(file_length, ["--idle", "1"], cwd=str(tmp_path))[2]

@@ -10,7 +10,7 @@ import detect_test_command
 import entry
 import git
 
-USAGE = "usage: file-length.sh [--unrecorded] <base>"
+USAGE = "usage: file-length.sh --idle <days> | [--unrecorded] <base>"
 NUL = "\0"
 
 
@@ -68,6 +68,10 @@ def declared_limits():
 
 
 def main(argv):
+    if argv[:1] == ["--idle"]:
+        if len(argv) == 2 and argv[1].isdecimal() and int(argv[1]):
+            return 0
+        return entry.refuse(usage=USAGE)
     unrecorded = argv[:1] == ["--unrecorded"]
     if unrecorded:
         del argv[0]
