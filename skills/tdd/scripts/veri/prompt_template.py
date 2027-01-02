@@ -37,7 +37,7 @@ def break_timeout(spec):
     if seconds := tunables.read(tunables.MUTATION_PROBE_TIMEOUT_KNOB):
         return os.fsencode(seconds)
     try:
-        record = read(spec.removesuffix(run_dir.SPEC_SUFFIX) + "-preflight")
+        record = read(spec.removesuffix(run_dir.SPEC_SUFFIX) + run_dir.PREFLIGHT_SUFFIX)
     except FileNotFoundError:
         record = b""
     seconds = [int(found) for found in re.findall(rb"(?:baseline|full)=(\d+)", record)]
