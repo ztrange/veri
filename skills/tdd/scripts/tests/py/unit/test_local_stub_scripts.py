@@ -46,6 +46,7 @@ FILES_WITH_AN_INLINE_STUB = {
     "test_run_leaf_temp_files_process.py": "inline stubs, not yet on write_stub",
     "test_shims_process.py": "inline stubs, not yet on write_stub",
     "test_skill_edit_step_process.py": "inline stubs, not yet on write_stub",
+    "test_skill_edit_step_trace_leaf_process.py": "inline stubs, not yet on write_stub",
     "test_skill_leaf_env.py": "inline stubs, not yet on write_stub",
     "test_stop_run_process.py": "inline stubs, not yet on write_stub",
     "test_supervise_awake_clock_process.py": "inline stubs, not yet on write_stub",
