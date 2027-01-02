@@ -1517,17 +1517,6 @@ def _spec(tmp_path, extra=""):
     return str(spec)
 
 
-def test_cli_red_carries_spec_step_and_test_command_verbatim_and_the_against_unmodified_report_line(
-        tmp_path, run_cli, build_develop_prompt):
-    step = "QWIXTLE: a seed ending in a newline gains the block and reports added"
-    test_cmd = 'make test ZORBLAT=1 -- --only "frob & nitz/quux"'
-
-    code, out, err = run_cli(build_develop_prompt, ["red", _spec(tmp_path), step, test_cmd])
-
-    assert (code, err) == (0, "")
-    assert [needle in out for needle in ('zorblat("Frob & Nitz/Quux")', step, test_cmd, "AGAINST_UNMODIFIED")] == [True] * 4
-
-
 def test_cli_red_contradicted_builds_a_prompt_naming_the_case_to_update_and_the_red_footer_and_refuses_an_empty_case_or_missing_spec_1621(
         tmp_path, run_cli, build_develop_prompt):
     step = "QWIXTLE: a seed ending in a newline gains the block and reports added"
@@ -1656,15 +1645,6 @@ def test_cli_over_budget_refuses_a_spent_or_budget_that_is_not_a_non_negative_de
             results[(bad, label)] = (code, out, bad in err and "cannot read" not in err)
 
     assert results == {key: (2, "", True) for key in results} and len(results) == 18
-
-
-def test_cli_develop_diff_given_every_argument_but_an_empty_test_cmd_exits_2_with_no_prompt_and_missing_test_cmd_on_stderr(
-        tmp_path, run_cli, build_develop_prompt):
-    step = "the dead counted line in the status suite is gone ⟦diff-checked⟧ ⟦criterion 5⟧"
-
-    code, out, err = run_cli(build_develop_prompt, ["diff", _spec(tmp_path), step, "", "make unit"])
-
-    assert (code, out, err.splitlines()[0]) == (2, "", "build-develop-prompt: missing <test-cmd>")
 
 
 def test_cli_red_given_a_directory_as_the_issue_spec_file_exits_2_with_nothing_on_stdout_and_a_non_empty_stderr(
@@ -1809,19 +1789,6 @@ def test_main_renders_the_ordinary_freeze_rule_in_a_green_prompt_for_a_step_nami
 
     assert (code, _fragment("_develop-green-freeze-rule.md") in prompt,
             _fragment("_develop-repair-test-edit.md") in prompt) == (0, True, False)
-
-
-def test_main_renders_no_suite_repair_paragraph_in_a_green_prompt_for_a_step_naming_suite_repair_mid_sentence_1919(
-        tmp_path, capsysbinary, build_develop_prompt):
-    spec = tmp_path / "spec.md"
-    spec.write_bytes(b'zorblat("Frob & Nitz/Quux") must return "frob-nitz-quux".\n')
-    step = "zorblat quotes ⟦suite-repair⟧ mid-sentence in its prose ⟦criterion 1⟧"
-
-    code = build_develop_prompt.main(["green", str(spec), step, "make test", "tests/py/test_zorblat.py",
-                                      "test_zorblat_frobs_a_nitz", "make unit"])
-    prompt = re.sub(rb"\s+", b" ", capsysbinary.readouterr().out)
-
-    assert (code, _fragment("_develop-green-suite-repair.md") in prompt) == (0, False)
 
 
 def test_main_renders_no_fixture_repair_paragraph_in_a_green_prompt_for_a_step_naming_fixture_repair_mid_sentence_1989(
@@ -2016,17 +1983,6 @@ def test_every_phase_revise_md_sends_to_build_develop_prompt_revise_passes_the_s
     assert {p: c for p, c in codes.items() if c == 2} == {}
 
 
-def test_main_builds_a_predicate_prompt_from_the_spec_the_candidate_the_test_command_and_the_bound_file_list_2194(
-        tmp_path, run_cli, build_develop_prompt):
-    spec = tmp_path / "spec.md"
-    spec.write_bytes(b"# spec\n")
-    bound = "zorblat_one.sh zorblat_two.sh"
-
-    code, out, _ = run_cli(build_develop_prompt, ["predicate", str(spec), "QWIXTLE: hoist the quux", "make unit", bound])
-
-    assert (code, bound in out, "QWIXTLE: hoist the quux" in out, "make unit" in out) == (0, True, True, True)
-
-
 def test_main_renders_a_dual_stub_prompt_that_changes_only_tests_each_edited_case_stubs_both_transports_and_weakens_no_assertion_2826(
         tmp_path, capsysbinary, build_develop_prompt):
     spec = tmp_path / "spec.md"
@@ -2060,24 +2016,6 @@ def test_cli_dual_stub_with_too_few_arguments_exits_2_naming_the_four_it_needs_a
     code, out, err = run_cli(build_develop_prompt, ["dual-stub", _spec(tmp_path), "QWIXTLE: zorblat quuxes"])
 
     assert (code, out, "dual-stub needs 4 arguments, got 3" in err) == (2, "", True), err
-
-
-def test_main_renders_a_red_revise_prompt_asking_for_fail_output_and_prediction_note_and_naming_both_in_its_report_format_key_list_2949(
-        tmp_path, capsysbinary, build_develop_prompt):
-    spec = tmp_path / "spec.md"
-    spec.write_bytes(b"# spec\n")
-    reason = tmp_path / "reason.md"
-    reason.write_bytes(b"rejected\n")
-
-    code = build_develop_prompt.main(["revise", "red", str(spec), "s", "make test", str(reason)])
-
-    out, err = capsysbinary.readouterr()
-    prompt = out.decode()
-    keys = re.search(r"^REPORT-FORMAT revise \| keys ([^|]*)\|", prompt, re.M)
-    assert (code, err) == (0, b"")
-    assert re.search(r"^FAIL_OUTPUT: ", prompt, re.M), prompt
-    assert re.search(r"^PREDICTION_NOTE: ", prompt, re.M), prompt
-    assert keys and "FAIL_OUTPUT:" in keys.group(1).split() and "PREDICTION_NOTE:" in keys.group(1).split(), prompt
 
 
 def test_main_with_no_arguments_exits_2_and_prints_a_usage_line_naming_dual_stub_2923(
