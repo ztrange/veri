@@ -177,7 +177,8 @@ def test_a_red_sha_that_is_not_the_commit_stack_red_prints_is_exit_1_naming_the_
 ])
 def test_exits_1_pushing_nothing_when_n_is_not_the_issue_the_culprit_file_names_for_the_red_sha(
         monkeypatch, run_cli, fix, fake_processes, tmp_path, n, text):
-    world = World(monkeypatch, fix, fake_processes, tmp_path, culprit=text)
+    world = World(monkeypatch, fix, fake_processes, tmp_path, culprit=text,
+                  fixes=[(HEAD, "fix: b's case (#%s)" % n, [RED])])
 
     code, _, err = run_cli(fix, world.argv(n=n), cwd=world.top)
 
