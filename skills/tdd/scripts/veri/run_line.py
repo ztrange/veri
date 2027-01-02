@@ -11,7 +11,7 @@ Interface:
                           whether <commit> (a commit git resolves in <root>) is veri's own tree: it holds
                           PYTEST_DIR as a directory. What a script a verifier runs decides by, so a
                           working tree that adds the directory gains nothing.
-  quiet_prefix(root=".", claude_md=None, veri_toml=None)
+  quiet_prefix(root=".", texts=UNREAD)
                           the argv prefix `["sh", "-c", <script>, "sh"]` running the command <root>'s veri.toml
                           gives as `quiet`, else its CLAUDE.md declares as `veri: quiet test files: <quiet>`,
                           over the paths appended to it (the command
@@ -20,8 +20,9 @@ Interface:
                           gives the exit code, so any other refusal is still red, and the last line names those skipped;
                           when every path is skipped so, it exits 2 and the last line says there is no result), or
                           None when it declares none (never the inferred default) or <root> is veri's own tree. With
-                          <claude_md> (bytes, a branch base's CLAUDE.md) that text is read in place of the file, and
-                          with <veri_toml> (bytes, the same commit's veri.toml) that one in place of the file's.
+                          <texts>.claude_md (bytes, a branch base's CLAUDE.md) that text is read in place of the file,
+                          and with <texts>.veri_toml (bytes, the same commit's veri.toml) that one in place of the
+                          file's.
   lint_command(root=".", branch_base="")
                           the lint command as bytes, or None when the repo declares none: at <branch_base>, the `lint`
                           command of that commit's veri.toml, else its CLAUDE.md `veri: lint:` line; with nothing read
@@ -85,12 +86,12 @@ def own_tree(root="."):
     return os.path.isdir(os.path.join(root, PYTEST_DIR))
 
 
-def quiet_prefix(root=".", claude_md=None, veri_toml=None):
-    if claude_md is None:
+def quiet_prefix(root=".", texts=detect_test_command.UNREAD):
+    if texts.claude_md is None:
         if own_tree(root):
             return None
-        claude_md = detect_test_command.claude_md_of(root) or b""
-    command = detect_test_command.declared_command(detect_test_command.QUIET_TIER, root, claude_md, veri_toml)
+        texts = texts._replace(claude_md=detect_test_command.claude_md_of(root) or b"")
+    command = detect_test_command.declared_command(detect_test_command.QUIET_TIER, root, texts)
     if command is None:
         return None
     loop = ('while :; do o=$(exec 2>&1; %s "$@"); r=$?; printf "%%s\\n" "$o"; [ $r = 2 ] || break; n=$#; '
@@ -107,11 +108,11 @@ class BaseUnresolved(Exception):
 
 
 def _at_base(branch_base, root):
-    """(CLAUDE.md's bytes, b"" when it holds none; whether PYTEST_DIR is a directory; veri.toml's bytes, as
-    CLAUDE.md's) at <branch_base>; (None, own_tree(root), None) when nothing is read there: no <branch_base>, or <root>
-    is no git tree."""
+    """(the Texts of CLAUDE.md and veri.toml, each b"" when the commit holds none; whether PYTEST_DIR is a directory)
+    at <branch_base>; (UNREAD, own_tree(root)) when nothing is read there: no <branch_base>, or <root> is no git
+    tree."""
     if not branch_base or not os.path.exists(os.path.join(root, ".git")):
-        return None, own_tree(root), None
+        return detect_test_command.UNREAD, own_tree(root)
     if not git.ok("rev-parse", "--verify", "--quiet", f"{branch_base}^{{commit}}", cwd=root):
         raise BaseUnresolved(branch_base)
 
@@ -119,7 +120,8 @@ def _at_base(branch_base, root):
         shown = git.git("show", f"{branch_base}:./{name}", cwd=root, capture_output=True)
         return shown.stdout if shown.returncode == 0 else b""
 
-    return held(detect_test_command.CLAUDE_MD), own_tree_at(branch_base, root), held(setting.FILE)
+    texts = detect_test_command.Texts(held(detect_test_command.CLAUDE_MD), held(setting.FILE))
+    return texts, own_tree_at(branch_base, root)
 
 
 def own_tree_at(commit, root="."):
@@ -128,23 +130,23 @@ def own_tree_at(commit, root="."):
 
 
 def lint_command(root=".", branch_base=""):
-    claude_md, _, veri_toml = _at_base(branch_base, root)
-    return detect_test_command.resolved("lint", "", root, claude_md, veri_toml)
+    texts, _ = _at_base(branch_base, root)
+    return detect_test_command.resolved("lint", "", root, texts)
 
 
 def full_line(root=".", branch_base=""):
-    claude_md, _, veri_toml = _at_base(branch_base, root)
-    return detect_test_command.resolved("all", None, root, claude_md, veri_toml) or UNDECLARED
+    texts, _ = _at_base(branch_base, root)
+    return detect_test_command.resolved("all", None, root, texts) or UNDECLARED
 
 
 def run_lines(root=".", branch_base=""):
-    claude_md, own, veri_toml = _at_base(branch_base, root)
+    texts, own = _at_base(branch_base, root)
     if own:
         return OWN
-    one = detect_test_command.declared_command(detect_test_command.ONE_FILE_TIER, root, claude_md, veri_toml)
+    one = detect_test_command.declared_command(detect_test_command.ONE_FILE_TIER, root, texts)
     if one is None:
-        changed = single = (detect_test_command.resolved("fast", None, root, claude_md, veri_toml)
-                            or detect_test_command.resolved("all", None, root, claude_md, veri_toml)
+        changed = single = (detect_test_command.resolved("fast", None, root, texts)
+                            or detect_test_command.resolved("all", None, root, texts)
                             or UNDECLARED)
     else:
         command = os.fsdecode(one)
@@ -156,7 +158,7 @@ def run_lines(root=".", branch_base=""):
                 'exit ${s:-0}') % (command, NO_RUNNER, NO_RUNNER, NO_RESULT)
         changed = os.fsencode("sh -c %s sh %s" % (shlex.quote(loop), THOSE_PATHS))
         single = os.fsencode('sh -c %s sh "<test file>"' % shlex.quote(command))
-    quiet = quiet_prefix(root, claude_md, veri_toml)
+    quiet = quiet_prefix(root, texts)
     if quiet:
         changed = os.fsencode("%s %s" % (shlex.join(quiet), THOSE_PATHS))
     return changed, single
