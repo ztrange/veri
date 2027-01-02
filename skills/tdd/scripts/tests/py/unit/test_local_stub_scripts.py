@@ -11,6 +11,7 @@ from stub_script import holds_an_inline_stub
 # Migrate a file's stubs to stub_script.write_stub(path, body) and delete its line: unit/test_shared_test_file_rules.py
 # fails on a listed file that no longer holds one. Entries may be removed, NEVER added; it also fails on a file not
 # listed that holds one. One line per file keeps parallel migrations from conflicting.
+# A file made by splitting a listed file (PRD 072) may be listed when the cases moved into it already did this.
 FILES_WITH_AN_INLINE_STUB = {
     "test_add_ledger_step_process.py": "inline stubs, not yet on write_stub",
     "test_bash_version_guard_process.py": "inline stubs, not yet on write_stub",
@@ -35,7 +36,9 @@ FILES_WITH_AN_INLINE_STUB = {
     "test_queued_merge_process.py": "inline stubs, not yet on write_stub",
     "test_ready_check_process.py": "inline stubs, not yet on write_stub",
     "test_rebase_graded_only_process.py": "inline stubs, not yet on write_stub",
-    "test_rebase_onto_default_process.py": "inline stubs, not yet on write_stub",
+    "test_rebase_onto_default_appends_not_reapplied_process.py": "inline stubs, not yet on write_stub",
+    "test_rebase_onto_default_ownership_process.py": "inline stubs, not yet on write_stub",
+    "test_rebase_onto_default_set_aside_process.py": "inline stubs, not yet on write_stub",
     "test_recipe_one_pytest_process.py": "inline stubs, not yet on write_stub",
     "test_report_process.py": "inline stubs, not yet on write_stub",
     "test_restore_production_process.py": "inline stubs, not yet on write_stub",
