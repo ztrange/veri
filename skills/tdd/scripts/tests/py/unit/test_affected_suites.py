@@ -66,6 +66,7 @@ def test_every_suite_path_affected_suites_names_exists(fake_processes, run_cli, 
 def test_the_suite_path_check_names_a_renderer_or_tests_path_planted_into_a_copy_of_affected_suites_that_is_not_a_file(rename):
     """Its subject is source text: a copy of veri/affected_suites.py's source with one suite path renamed to a file that does not exist."""
     source = (SCRIPTS / "veri" / "affected_suites.py").read_text(encoding="utf-8")
+    assert spelled_suites_missing(source, SCRIPTS / "tests")[1] == []
     assert source.count(rename[0]) == 1
     _, missing = spelled_suites_missing(source.replace(rename[0], rename[1]), SCRIPTS / "tests")
     assert missing == [rename[1].strip('"/').removeprefix("tests/")]
