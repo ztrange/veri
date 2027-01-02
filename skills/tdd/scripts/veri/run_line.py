@@ -32,7 +32,7 @@ Interface:
                           the full test command a verifier runs, as bytes: the repo's all-tier command, read as
                           run_lines reads its lines (at <branch_base>, declared lines only, BaseUnresolved likewise),
                           or `the test command` when it declares none. In veri's own tree with no <branch_base> it is
-                          `make test`, no file read.
+                          the `all` command of veri.toml, else `make test`, no CLAUDE.md line read.
                           With <branch_base> the `all` command of that commit's veri.toml comes ahead of the line, as in
                           run_lines.
   run_lines(root=".", branch_base="")
@@ -140,7 +140,8 @@ def lint_command(root=".", branch_base=""):
 def full_line(root=".", branch_base=""):
     project, own = _at_base(branch_base, root)
     if own and not branch_base:
-        return OWN_FULL
+        declared = detect_test_command.toml_command(root, detect_test_command.ALL_TIER)
+        return OWN_FULL if declared is None else os.fsencode(declared)
     return detect_test_command.resolved(detect_test_command.ALL_TIER, None, project) or UNDECLARED
 
 
