@@ -128,6 +128,8 @@ def with_earlier_groups(group, n):
     """<group> plus the ⟦replacement⟧ steps of each earlier group that changed one of its component files."""
     earlier = [[]]
     for step in ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(CHECKOUT, n))):
+        if step.state == ledger.STATE_OPEN:
+            break
         if "seam" in ledger.listed_phases(step.text):
             earlier.append([])
         elif ledger.has_kind(step.text, ledger.REPLACEMENT_MARK) and step.text not in group:

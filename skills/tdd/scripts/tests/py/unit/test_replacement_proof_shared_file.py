@@ -354,3 +354,69 @@ def test_6916_earlier_groups_js_case_file_also_holding_a_ready_groups_pin_exits_
     code, _, err = run_cli(replacement_proof, ["7"], cwd=tmp_path)
 
     assert (code, len(err.splitlines()), shared in err, probed) == (2, 1, True, [])
+
+
+def test_6916_the_replacement_steps_of_groups_after_the_ready_group_add_no_cases_to_the_proof(
+    tmp_path, run_cli, fed_commits, fake_processes, monkeypatch
+):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+    ran = []
+
+    def probe(row, command):
+        ran.append(sorted(argument for argument in command if "::" in argument))
+        return "red"
+
+    monkeypatch.setattr(importlib.import_module("surround_mutants"), "probe", probe)
+    repo = fed_commits(branch="tdd/7-x")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (tmp_path / "tests").mkdir()
+    ledger = records / "issue-7.md"
+    lines = [
+        SEAM_DONE,
+        REPLACEMENT_DONE,
+        MIGRATE_DONE.replace("the callers", "the first callers"),
+        SEAM_DONE.replace("parse", "dump"),
+        REPLACEMENT_DONE.replace("reads", "writes"),
+        MIGRATE_OPEN,
+        SEAM_DONE.replace("parse", "load"),
+        REPLACEMENT_DONE.replace("reads", "drops"),
+        REPLACEMENT_DONE.replace("reads", "copies"),
+        MIGRATE_DONE.replace("the callers", "the later callers"),
+    ]
+    opened = [line.replace("[x]", "[ ]").split(" ⟂ ")[0].rstrip("\n") + "\n" for line in lines]
+    ticked = set()
+
+    def commit(name, *written, tick=None, case=None):
+        ticked.add(tick)
+        ledger.write_text("".join(lines[at] if at in ticked else opened[at] for at in range(len(lines))),
+                          encoding="utf-8")
+        for path in written:
+            body = "".join(f"def f{number}():\n    return {number}\n" for number in range(1, 6))
+            (tmp_path / path).write_text(f"{body}# {path} after {name}\n", encoding="utf-8")
+        if case:
+            (tmp_path / "tests" / f"test_{case}.py").write_text(f"def test_{case}():\n    pass\n", encoding="utf-8")
+            written = (*written, f"tests/test_{case}.py")
+        repo.add(".tdd/issue-7.md", *written)
+        repo.commit(name)
+
+    (tmp_path / "CLAUDE.md").write_text("veri: one test file: pytest \"$1\"\n", encoding="utf-8")
+    repo.add("CLAUDE.md")
+    commit("plan", "existing.py")
+    commit("pin the first", tick=0, case="pin_adder")
+    commit("build the first", "component.py", tick=1, case="adder")
+    commit("migrate the first", "caller.py", tick=2)
+    commit("pin the ready", tick=3, case="pin_ready")
+    commit("build the ready", "component.py", tick=4, case="ready")
+    commit("build a later one ahead", "component.py", tick=7, case="later_done")
+    commit("work since the last tick", "component.py", case="later_open")
+    (records / "issue-7-preflight").write_text(f"worktree={tmp_path}\n", encoding="utf-8")
+    report = {"type": "result",
+              "result": "".join(f"MUTANT: component.py | return {number} | return None\n" for number in range(1, 6))}
+    (records / "develop-breaks.out").write_text(json.dumps(report) + "\n", encoding="utf-8")
+    feed_git_trees(repo, fake_processes)
+
+    code, _, err = run_cli(replacement_proof, ["7"], cwd=tmp_path)
+
+    cases = [f"tests/test_{name}.py::test_{name}" for name in ("adder", "ready")]
+    assert (code, err, ran) == (0, "", [cases] * 5)
