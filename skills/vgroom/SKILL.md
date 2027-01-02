@@ -208,6 +208,28 @@ A slice filed as a `draft` counts as filed and not done, so its tracker stays op
 The sweep's report has one line headed `Closed PRDs:`, naming each tracker this sweep closed, by
 number and title, or `none`.
 
+### A long file nobody changes
+
+The sweep runs `$S/file-length.sh --idle 7` at the repository's root. It prints the long source
+files that no commit of the default branch has changed in 7 days, one `<path> <length> <limit>`
+line each.
+
+- **exit 0** — file nothing.
+- **exit 1** — file one issue to split the first file printed that no open issue already splits.
+- **exit 2** — no answer could be obtained: report it and file nothing.
+
+The sweep files none while an issue it filed this way is still open. It tells such an issue by its
+body saying `Filed by the sweep for a long file nobody changes.`, so write that sentence under the
+new issue's `## Problem`.
+
+- **Body and title.** As `../vfile/SKILL.md`'s `## The issue body` and `## The title` say.
+- **Criteria.** The file is under its limit; every file the split adds is under the new-file
+  limit; and the test cases (for a test file) or the behaviour (for code) are unchanged.
+- **Labels and filing.** File it without asking, whatever files it names, and label it `refactor`.
+  The opt-in label goes on as in step 4 of `## The sweep`. So under `--unattended` it is filed
+  without the opt-in label and listed under `Ready, waiting on the owner:`; otherwise it is opted
+  in.
+
 ## Before labelling ready
 
 Before labelling an issue ready, run `$S/stale-rows.sh <issue>` against it:
@@ -310,7 +332,9 @@ In the sweep, nothing in this section opts in, rewrites, splits, closes or other
 - filing a follow-up's issue (`/vgroom --follow-up`) and settling its candidates issue. The
   big-impact rule does not apply to it: by `### A follow-up`, it is always filed without asking,
   without the opt-in label when it changes a script's entry-point contract or edits graded prose,
-  and naming files in more than one module does not hold it.
+  and naming files in more than one module does not hold it;
+- filing the one split issue of `### A long file nobody changes` (PRD 072 D4), whatever files it
+  names. The big-impact rule does not apply to it.
 
 **Nothing else is mechanical.** Any other outcome is shown to the human first, in full: what
 is proposed, the options in words, what each costs (P4).
