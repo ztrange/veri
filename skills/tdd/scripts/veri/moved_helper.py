@@ -103,8 +103,8 @@ def _files_defining(helper, language):
 
 def _python_modules(here, text, helper):
     for origin, imported in _PYTHON_IMPORT.findall(text):
-        names = re.findall(r"[\w.*]+", imported)
-        named = bool(origin) and (helper in names or "*" in names)
+        names = re.findall(r"[\w.]+", imported)
+        named = bool(origin) and helper in names
         package = origin.lstrip(".")
         dots = len(origin) - len(package)
         base = os.path.join(here, "../" * (dots - 1)) if dots else ""
