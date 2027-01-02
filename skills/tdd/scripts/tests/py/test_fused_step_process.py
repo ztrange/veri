@@ -1,4 +1,5 @@
-"""Process-starting case split from unit/test_fused_process.py: append_repair beside a real live conductor."""
+"""Process-starting case split from unit/test_fused_process.py, for veri/fused.py: append_repair beside a real live
+conductor."""
 import importlib
 import subprocess
 
