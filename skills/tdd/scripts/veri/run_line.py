@@ -100,7 +100,7 @@ def _at_base(branch_base, root):
         return None
     if not git.ok("rev-parse", "--verify", "--quiet", f"{branch_base}^{{commit}}", cwd=root):
         raise BaseUnresolved(branch_base)
-    shown = git.git("show", f"{branch_base}:./CLAUDE.md", cwd=root, capture_output=True)
+    shown = git.git("show", f"{branch_base}:./{detect_test_command.CLAUDE_MD}", cwd=root, capture_output=True)
     return shown.stdout if shown.returncode == 0 else b"", own_tree_at(branch_base, root)
 
 

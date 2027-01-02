@@ -138,7 +138,7 @@ def claude_md_at_base(root):
         base = run_pins.branch_base(run[2], run[1])
     except FileNotFoundError:
         return None
-    shown = git.git("show", base + ":./CLAUDE.md", cwd=root, capture_output=True)
+    shown = git.git("show", base + ":./" + CLAUDE_MD, cwd=root, capture_output=True)
     return shown.stdout if shown.returncode == 0 else b""
 
 
