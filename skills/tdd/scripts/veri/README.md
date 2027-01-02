@@ -1254,6 +1254,7 @@ The issue writes a run queues while GitHub is down or refuses them, in `.tdd/git
 - `after_push()`: `mirror` for the issue the current branch `tdd/<n>-<slug>` names, stamped with the time now; nothing on another branch.
 - `name_session(issue)`: rewrite the `session:` line of the held comment to name this session, every other line unchanged; nothing when the environment names no session. `conductor_launch.launch` calls it before the conductor starts; a `gh` that gives no answer is one stderr line naming the issue and stops nothing.
 - The session a comment names is `CLAUDE_CODE_REMOTE_SESSION_ID` of the cloud session, inside a conductor the same id, which the launch hands on as `VERI_DEV_SESSION`, else `CLAUDE_CODE_SESSION_ID`; with none of them the comment has no `session:` line.
+- `SESSION`: the prefix that opens the comment's `session:` line; `release_issue` reads the line by it.
 
 ## solvable_issues
 - `solvable(label, priority="priority", repo=None)`: `(exit code, issue numbers)` in selection order; code 2 when the listing is unreadable.

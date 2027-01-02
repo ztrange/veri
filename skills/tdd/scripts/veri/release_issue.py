@@ -7,6 +7,7 @@ import sys
 import author_trust
 import event
 import github
+import pointer_comment
 import run_dir
 import run_records
 import tunables
@@ -61,7 +62,7 @@ def main(argv):
 
 
 def _one_prefix(line):
-    return line.replace("session: session_", "session: cse_")
+    return line.replace(pointer_comment.SESSION + "session_", pointer_comment.SESSION + "cse_")
 
 
 def _pointer_names(number, session):
@@ -70,7 +71,8 @@ def _pointer_names(number, session):
     if comments is None:
         return False
     return any(author_trust.trusted_comment(c) and (c.get("body") or "").startswith("### 📍 Run state")
-               and _one_prefix("session: %s" % session) in map(_one_prefix, (c.get("body") or "").splitlines())
+               and _one_prefix(pointer_comment.SESSION + session)
+               in map(_one_prefix, (c.get("body") or "").splitlines())
                for c in comments)
 
 
