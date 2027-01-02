@@ -12,7 +12,7 @@
 - [x] fix the weak-assertion case skills/tdd/scripts/tests/py/unit/test_install_links.py::test_tdd_on_demand_marker_names_tdd_and_no_vfile_path: if `.on-demand` lost its `ln -s <main-clone>/skills/tdd` line, `link_paths` would be empty, `all()` would pass, and the marker would no longer say how to link tdd; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧
 - [x] delete the extra code of what verify-branch rejected: UNPINNED: `link_exclude.list_entries` given dropped entries that `info/exclude` does not list leaves the existing text byte for byte (no rewrite) ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] fix what verify-branch rejected: UNPINNED: `link_exclude.list_entries` given dropped entries that `info/exclude` does not list leaves the existing text byte for byte (no rewrite) ⟦branch-repair⟧ ⟦criterion 1⟧
-- [ ] delete the extra code of what verify-branch rejected: UNPINNED: `link_exclude.list_entries`, when it drops an entry and the last kept line has no final newline, ends that line with a newline before appending the wanted entries; UNPINNED: `link_exclude.list_entries`, when it drops an entry from a file with CRLF line endings, rewrites the kept lines with LF endings ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
+- [x] delete the extra code of what verify-branch rejected: UNPINNED: `link_exclude.list_entries`, when it drops an entry and the last kept line has no final newline, ends that line with a newline before appending the wanted entries; UNPINNED: `link_exclude.list_entries`, when it drops an entry from a file with CRLF line endings, rewrites the kept lines with LF endings ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `link_exclude.list_entries`, when it drops an entry and the last kept line has no final newline, ends that line with a newline before appending the wanted entries ⟦branch-repair⟧ ⟦criterion 1⟧
 
 ## Odd behaviour kept
@@ -21,3 +21,7 @@
 - skills/tdd/scripts/veri/install_links.py:43-57: when that unterminated last line is itself one of the links (`/.claude/skills/vdev`), the next link is glued onto it, so neither path is listed correctly
 - skills/tdd/scripts/veri/install_links.py:43-57: dropping a retired entry also rewrites every CRLF line ending in `info/exclude` as LF, while a run that drops nothing keeps CRLF
 - skills/tdd/scripts/veri/install_links.py:43-57: any failure of `git rev-parse` is reported as "not a git repository", whatever git's own reason was, and git's message is discarded (read from the code; only the not-a-repository cases are pinned)
+
+## Extra code this run removed
+
+- `link_exclude.list_entries`, when it drops an entry from a file with CRLF line endings, rewrites the kept lines with LF endings | no code of its own makes it (default text-mode newline handling), and the branch base's `_list_in_exclude` already did it
