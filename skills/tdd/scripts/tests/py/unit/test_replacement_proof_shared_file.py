@@ -299,3 +299,58 @@ def test_6916_each_row_also_runs_the_cases_of_the_replacement_steps_after_an_ear
 
     cases = [f"tests/test_{name}.py::test_{name}" for name in ("adder", "adder_again", "adder_once_more", "ready")]
     assert (code, err, ran) == (0, "", [cases] * 5)
+
+
+def test_6916_earlier_groups_js_case_file_also_holding_a_ready_groups_pin_exits_2_naming_it_and_runs_no_probe(
+    tmp_path, run_cli, fed_commits, fake_processes, monkeypatch
+):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+    probed = []
+    monkeypatch.setattr(importlib.import_module("surround_mutants"), "probe",
+                        lambda row, command: probed.append(row) or "red")
+    repo = fed_commits(branch="tdd/7-x")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (tmp_path / "tests").mkdir()
+    ledger = records / "issue-7.md"
+    lines = [
+        SEAM_DONE,
+        REPLACEMENT_DONE,
+        MIGRATE_DONE.replace("the callers", "the first callers"),
+        SEAM_DONE.replace("parse", "dump"),
+        REPLACEMENT_DONE.replace("reads", "writes"),
+        MIGRATE_OPEN,
+    ]
+    opened = [line.replace("[x]", "[ ]").split(" ⟂ ")[0].rstrip("\n") + "\n" for line in lines]
+
+    def commit(done, written):
+        ledger.write_text("".join(lines[:done] + opened[done:]), encoding="utf-8")
+        for path, text in written.items():
+            (tmp_path / path).write_text(text, encoding="utf-8")
+        repo.add(".tdd/issue-7.md", *written)
+        repo.commit(f"step {done}")
+
+    def component(after):
+        return "".join(f"def f{number}():\n    return {number}\n" for number in range(1, 6)) + f"# {after}\n"
+
+    def case(name):
+        return f'test("{name}", () => {{\n  expect({name}()).toBe(1);\n}});\n'
+
+    shared = "tests/component.test.js"
+    (tmp_path / "CLAUDE.md").write_text("veri: one test file: run-tests \"$1\"\n", encoding="utf-8")
+    repo.add("CLAUDE.md")
+    commit(0, {})
+    commit(1, {})
+    commit(2, {"component.py": component("added"), shared: case("earlierOwn")})
+    commit(3, {})
+    commit(4, {shared: case("earlierOwn") + "\n" + case("readyPin")})
+    commit(5, {"component.py": component("extended"), "tests/ready.test.js": case("readyOwn")})
+    (records / "issue-7-preflight").write_text(f"worktree={tmp_path}\n", encoding="utf-8")
+    report = {"type": "result",
+              "result": "".join(f"MUTANT: component.py | return {number} | return None\n" for number in range(1, 6))}
+    (records / "develop-breaks.out").write_text(json.dumps(report) + "\n", encoding="utf-8")
+    feed_git_trees(repo, fake_processes)
+
+    code, _, err = run_cli(replacement_proof, ["7"], cwd=tmp_path)
+
+    assert (code, len(err.splitlines()), shared in err, probed) == (2, 1, True, [])

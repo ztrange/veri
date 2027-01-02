@@ -169,7 +169,7 @@ def _main(argv):
         table = list(dict.fromkeys(surround_mutants.rows(extract_result.extract(handle.read()))))
     one = os.fsdecode(detect_test_command.resolved("one test file", None, CHECKOUT))
     own = cases_added(with_earlier_groups(group, n), n)
-    mixed = sorted(set(cases_added(group, n)) & set(cases_added(pins, n)))
+    mixed = sorted(set(own) & set(cases_added(pins, n)))
     if mixed:
         return entry.refuse("replacement-proof.sh: %s also holds a pin, so its own cases cannot run alone" % mixed[0])
     each_file = 'one=$1; shift; for case; do sh -c "$one" sh "$case" || exit; done'
