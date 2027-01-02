@@ -82,23 +82,19 @@ def idle(days, head, limit):
 
 
 def main(argv):
-    if argv[:1] == ["--idle"]:
-        if len(argv) == 2 and argv[1].isdecimal() and int(argv[1]):
-            default = git.required_default_branch()
-            limits, refusal = declared_limits()
-            if refusal:
-                return entry.refuse(refusal)
-            return idle(argv[1], f"origin/{default}", limits[2])
-        return entry.refuse(usage=USAGE)
+    idle_form = argv[:1] == ["--idle"]
     unrecorded = argv[:1] == ["--unrecorded"]
-    if unrecorded:
+    if idle_form or unrecorded:
         del argv[0]
-    if len(argv) != 1:
+    if len(argv) != 1 or idle_form and not (argv[0].isdecimal() and int(argv[0])):
         return entry.refuse(usage=USAGE)
-    found = 0
+    default = git.required_default_branch() if idle_form else None
     limits, refusal = declared_limits()
     if refusal:
         return entry.refuse(refusal)
+    if idle_form:
+        return idle(argv[0], f"origin/{default}", limits[2])
+    found = 0
     left_out = recorded(argv[0]) if unrecorded else set()
     for old, name in listed(argv[0]):
         if not name.endswith(codebase_health.SOURCE_SUFFIXES) or os.path.islink(name):
