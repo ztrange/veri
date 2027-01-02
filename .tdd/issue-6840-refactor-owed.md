@@ -70,3 +70,4 @@
 - test-only | Long Function: Extract Function — the symlink case (33 lines) and the `_6484` test-change case (43 lines) in `skills/tdd/scripts/tests/py/test_build_verify_prompt_process.py` were not written by this cycle and are over 30 lines
 taken | Data Clumps: Introduce Parameter Object — `tier`, `issue` and `root` travel together through `decide`, `resolved` and `at_commit` in `skills/tdd/scripts/veri/detect_test_command.py`; left because it is not duplication removal
 not-done | transform-rejected | Data Clumps: Introduce Parameter Object — `tier`, `issue` and `root` travel together through `decide`, `resolved` and `at_commit` in `skills/tdd/scripts/veri/detect_test_command.py`; left because it is not duplication removal
+taken | Leaky Scope: Move Statements into Function — `READ_AT` is used only by `at_commit`, and `TOML_KEYS` and `COLON_MARKED` only by `decide`, in `skills/tdd/scripts/veri/detect_test_command.py`; left because it is not duplication removal
