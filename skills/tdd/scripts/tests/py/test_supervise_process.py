@@ -8,6 +8,7 @@ import pytest
 
 from conftest import SCRIPTS, supervised
 from leaf_waits import leaf_left, leaf_started
+from repo_builder import new_repo
 from supervise_process_support import (
     LIVE_LEAF_WINDOW,
     Runaway,
@@ -35,7 +36,7 @@ def test_supervise_sh_forwards_its_arguments_to_the_leaf_and_the_leafs_exit_code
 
 @pytest.mark.process("supervise.sh and git run for real, from a subdirectory of a throwaway repo")
 def test_supervise_sh_run_from_a_subdirectory_writes_its_run_state_under_the_repo_root_1895(tmp_path):
-    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    new_repo(tmp_path)
     sub = tmp_path / "skills"
     sub.mkdir()
 

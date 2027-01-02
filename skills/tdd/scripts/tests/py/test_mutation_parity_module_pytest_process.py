@@ -8,6 +8,7 @@ import time
 import pytest
 
 from mutation_parity_process_support import MODULE
+from stub_script import write_stub
 
 PYTEST_SUITE = """import sys
 sys.path.insert(0, "skills/tdd/scripts/veri")
@@ -50,8 +51,7 @@ def test_1501_pytest_suite_row_leaves_no_mutated_bytecode_and_unmutated_runs_rea
     mutation_parity = importlib.import_module("veri.mutation_parity")
     leg_python = mutation_parity.venv_python()
     interpreter = tmp_path / "interp"
-    interpreter.write_text('#!/bin/sh\nexec "%s" "$@"\n' % leg_python)
-    interpreter.chmod(0o755)
+    write_stub(interpreter, 'exec "%s" "$@"\n' % leg_python)
     monkeypatch.setattr(mutation_parity, "venv_python", lambda: str(interpreter))
 
     code, out, err = run_cli(mutation_parity, [str(table)], cwd=tmp_path)
@@ -86,8 +86,7 @@ def test_1808_unproven_row_names_the_old_case_on_stderr_as_a_missing_test_and_le
     importlib.invalidate_caches()
     mutation_parity = importlib.import_module("veri.mutation_parity")
     interpreter = tmp_path / "interp"
-    interpreter.write_text('#!/bin/sh\nexec "%s" "$@"\n' % mutation_parity.venv_python())
-    interpreter.chmod(0o755)
+    write_stub(interpreter, 'exec "%s" "$@"\n' % mutation_parity.venv_python())
     monkeypatch.setattr(mutation_parity, "venv_python", lambda: str(interpreter))
 
     code, out, err = run_cli(mutation_parity, [str(table)], cwd=tmp_path)
@@ -115,8 +114,7 @@ def test_1843_pytest_suite_row_is_still_judged_by_the_pytest_runner_and_gets_a_v
     importlib.invalidate_caches()
     mutation_parity = importlib.import_module("veri.mutation_parity")
     interpreter = tmp_path / "interp"
-    interpreter.write_text('#!/bin/sh\nexec "%s" "$@"\n' % mutation_parity.venv_python())
-    interpreter.chmod(0o755)
+    write_stub(interpreter, 'exec "%s" "$@"\n' % mutation_parity.venv_python())
     monkeypatch.setattr(mutation_parity, "venv_python", lambda: str(interpreter))
 
     code, out, err = run_cli(mutation_parity, [str(table)], cwd=tmp_path)
@@ -151,8 +149,7 @@ def test_1667_pytest_case_row_sees_no_veri_or_claude_variable_from_the_caller_ex
     importlib.invalidate_caches()
     mutation_parity = importlib.import_module("veri.mutation_parity")
     interpreter = tmp_path / "interp"
-    interpreter.write_text('#!/bin/sh\nexec "%s" "$@"\n' % mutation_parity.venv_python())
-    interpreter.chmod(0o755)
+    write_stub(interpreter, 'exec "%s" "$@"\n' % mutation_parity.venv_python())
     monkeypatch.setattr(mutation_parity, "venv_python", lambda: str(interpreter))
 
     code, out, err = run_cli(mutation_parity, [str(table)], cwd=tmp_path)
@@ -183,8 +180,7 @@ def test_1667_row_whose_unmutated_suite_already_fails_is_unproven_with_no_missin
     importlib.invalidate_caches()
     mutation_parity = importlib.import_module("veri.mutation_parity")
     interpreter = tmp_path / "interp"
-    interpreter.write_text('#!/bin/sh\nexec "%s" "$@"\n' % mutation_parity.venv_python())
-    interpreter.chmod(0o755)
+    write_stub(interpreter, 'exec "%s" "$@"\n' % mutation_parity.venv_python())
     monkeypatch.setattr(mutation_parity, "venv_python", lambda: str(interpreter))
 
     code, out, err = run_cli(mutation_parity, [str(table)], cwd=tmp_path)
@@ -235,8 +231,7 @@ def test_5933_py_suite_pytest_sees_passing_under_the_mutation_is_proven_by_the_d
     importlib.invalidate_caches()
     mutation_parity = importlib.import_module("veri.mutation_parity")
     interpreter = tmp_path / "interp"
-    interpreter.write_text('#!/bin/sh\nexec "%s" "$@"\n' % mutation_parity.venv_python())
-    interpreter.chmod(0o755)
+    write_stub(interpreter, 'exec "%s" "$@"\n' % mutation_parity.venv_python())
     monkeypatch.setattr(mutation_parity, "venv_python", lambda: str(interpreter))
 
     code, out, err = run_cli(mutation_parity, [str(table)], cwd=tmp_path)
@@ -268,8 +263,7 @@ def test_5933_py_suite_whose_declared_runner_exits_zero_under_the_mutation_is_ow
     importlib.invalidate_caches()
     mutation_parity = importlib.import_module("veri.mutation_parity")
     interpreter = tmp_path / "interp"
-    interpreter.write_text('#!/bin/sh\nexec "%s" "$@"\n' % mutation_parity.venv_python())
-    interpreter.chmod(0o755)
+    write_stub(interpreter, 'exec "%s" "$@"\n' % mutation_parity.venv_python())
     monkeypatch.setattr(mutation_parity, "venv_python", lambda: str(interpreter))
 
     code, out, err = run_cli(mutation_parity, [str(table)], cwd=tmp_path)
@@ -297,8 +291,7 @@ def test_5933_py_suite_pytest_sees_passing_with_no_declared_one_test_file_comman
     importlib.invalidate_caches()
     mutation_parity = importlib.import_module("veri.mutation_parity")
     interpreter = tmp_path / "interp"
-    interpreter.write_text('#!/bin/sh\nexec "%s" "$@"\n' % mutation_parity.venv_python())
-    interpreter.chmod(0o755)
+    write_stub(interpreter, 'exec "%s" "$@"\n' % mutation_parity.venv_python())
     monkeypatch.setattr(mutation_parity, "venv_python", lambda: str(interpreter))
 
     code, out, err = run_cli(mutation_parity, [str(table)], cwd=tmp_path)
@@ -330,8 +323,7 @@ def test_5933_py_suite_whose_declared_runner_exits_nonzero_unmutated_is_unproven
     importlib.invalidate_caches()
     mutation_parity = importlib.import_module("veri.mutation_parity")
     interpreter = tmp_path / "interp"
-    interpreter.write_text('#!/bin/sh\nexec "%s" "$@"\n' % mutation_parity.venv_python())
-    interpreter.chmod(0o755)
+    write_stub(interpreter, 'exec "%s" "$@"\n' % mutation_parity.venv_python())
     monkeypatch.setattr(mutation_parity, "venv_python", lambda: str(interpreter))
 
     code, out, err = run_cli(mutation_parity, [str(table)], cwd=tmp_path)

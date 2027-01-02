@@ -9,6 +9,7 @@ import pytest
 
 from conftest import INTERPRETER_VENV
 from repo_builder import new_repo
+from stub_script import write_stub
 from test_supervise_process import checked_head, checked_step
 from verify_process_support import (
     SCRIPTS,
@@ -33,8 +34,7 @@ def test_verify_sh_green_rejects_a_pass_on_a_replaces_case_step_naming_each_case
     (tmp_path / "tests" / "x.test.sh").write_text("test\n")
     (tmp_path / "tests" / "demo.py").write_text('verdict "kept case" 0\nverdict "stale second" 0\n')
     claude = tmp_path / "claude-pass"
-    claude.write_text("#!/bin/sh\nprintf 'VERDICT: PASS\\nREASON: the named cases are gone.'\n")
-    claude.chmod(0o755)
+    write_stub(claude, "printf 'VERDICT: PASS\\nREASON: the named cases are gone.'\n")
     (tmp_path / ".gitignore").write_text(".tdd/\n")
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
@@ -58,8 +58,7 @@ def test_verify_sh_run_from_a_subdirectory_writes_its_prompt_and_run_state_under
     (tmp_path / "spec.md").write_text("the behavior spec\n")
     (tmp_path / "x_test.py").write_text("def test_x():\n    pass\n")
     claude = tmp_path / "claude-pass"
-    claude.write_text("#!/bin/sh\nprintf 'VERDICT: PASS\\nREASON: fine.'\n")
-    claude.chmod(0o755)
+    write_stub(claude, "printf 'VERDICT: PASS\\nREASON: fine.'\n")
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV, "CLAUDE_BIN": str(claude),
            "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01", "PYTHONDONTWRITEBYTECODE": "1"}

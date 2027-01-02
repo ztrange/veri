@@ -18,6 +18,7 @@ from run_conductor_process_support import (
     scratch_tmpdir,
     state_label_clearing_answers_removed,  # noqa: F401
 )
+from stub_script import write_stub
 
 
 @pytest.mark.parametrize("claude_bin,program", [(None, "claude"), ("", "claude"), ("fake-claude", "fake-claude")])
@@ -188,8 +189,7 @@ def test_main_returns_claudes_own_status_128_plus_n_for_a_signal_127_naming_a_cl
     for name, body in list(claudes.items()) + [("missing", None)]:
         claude = tmp_path / ("claude-" + name)
         if body is not None:
-            claude.write_text("#!/bin/sh\n" + body)
-            claude.chmod(0o755)
+            write_stub(claude, "" + body)
         monkeypatch.setenv("CLAUDE_BIN", str(claude))
         try:
             code = run_conductor.main(["4242"])

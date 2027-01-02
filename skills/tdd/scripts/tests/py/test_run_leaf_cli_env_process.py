@@ -18,6 +18,7 @@ from run_leaf_process_support import (
     _workspace,
     _write_prompt,
 )
+from stub_script import write_stub
 
 _SESSION_VARS_621 = ("CLAUDECODE", "CLAUDE_CODE_SESSION_ID", "CLAUDE_CODE_HOST_SESSION_ID",
                      "CLAUDE_CODE_MESSAGING_SOCKET", "CLAUDE_CODE_MESSAGING_TOKEN", "CLAUDE_PID",
@@ -218,8 +219,7 @@ def test_cli_under_a_leaf_a_python_module_mutated_and_reverted_at_the_same_whole
     os.utime(pyc / "mod.py", (1672531200, 1672531200))
     stub = tmp_path / "claude"
     py = shlex.quote(sys.executable)
-    stub.write_text(
-        "#!/bin/sh\n"
+    write_stub(stub, ""
         'cd "$VERI_TEST_MOD_DIR" || exit 2\n'
         "same_second='import os, sys; open(\"mod.py\", \"w\").write(sys.argv[1]); "
         "os.utime(\"mod.py\", (1700000100, 1700000100))'\n"
@@ -229,7 +229,6 @@ def test_cli_under_a_leaf_a_python_module_mutated_and_reverted_at_the_same_whole
         f"{py} -c \"$same_second\" 'ANSWER = 1\n'\n"
         f"{py} -c 'import mod; print(mod.ANSWER)' > after\n"
         "printf '%s\\n' '{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"ok\"}'\n")
-    stub.chmod(0o755)
     monkeypatch.delenv("PYTHONDONTWRITEBYTECODE", raising=False)
     monkeypatch.delenv("PYTHONPYCACHEPREFIX", raising=False)
 
@@ -268,12 +267,10 @@ def test_cli_a_python_process_under_a_leaf_writes_no_pyc_into_the_tree_it_import
     (tree / "pkg" / "__init__.py").write_text("")
     (tree / "pkg" / "sub.py").write_text("ANSWER = 2\n")
     stub = tmp_path / "claude"
-    stub.write_text(
-        "#!/bin/sh\n"
+    write_stub(stub, ""
         'cd "$VERI_TEST_MOD_DIR" || exit 2\n'
         f"{shlex.quote(sys.executable)} -c 'import mod, pkg.sub; print(mod.ANSWER + pkg.sub.ANSWER)' > ../answer\n"
         "printf '%s\\n' '{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"ok\"}'\n")
-    stub.chmod(0o755)
     monkeypatch.delenv("PYTHONDONTWRITEBYTECODE", raising=False)
     monkeypatch.delenv("PYTHONPYCACHEPREFIX", raising=False)
 

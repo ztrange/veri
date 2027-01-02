@@ -7,6 +7,7 @@ import subprocess
 
 import pytest
 
+from repo_builder import new_repo
 from run_conductor_process_clone_support import (
     caller_repository,
     claude_that_runs,
@@ -254,7 +255,7 @@ def test_cli_with_no_worktree_and_no_tdd_n_branch_an_unresolvable_recorded_skill
     _, run_conductor, caller = skill_and_caller(tmp_path, monkeypatch, "run_conductor_record_unresolvable")
     foreign = tmp_path / "foreign"
     foreign.mkdir()
-    subprocess.run(["git", "init", "-q", str(foreign)], check=True)
+    new_repo(foreign)
     subprocess.run(git_as_veri(foreign) + ["commit", "-q", "--allow-empty", "-m", "elsewhere"], check=True)
     missing = head_commit(foreign)
     seeded_record(caller, missing)

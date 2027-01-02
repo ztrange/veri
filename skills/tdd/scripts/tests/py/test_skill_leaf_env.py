@@ -11,7 +11,7 @@ import time
 import pytest
 
 from conftest import SCRIPTS
-from repo_builder import origin_head_at
+from repo_builder import new_repo, origin_head_at
 from skill_leaf_env_support import (
     EXPANDING_STEP,
     LITERAL_STEP,
@@ -78,7 +78,7 @@ def launched_beside(probe, lineno, planter, line):
 
 def write_check_earlier_pass(directory, step):
     identity = ["-c", "user.name=probe", "-c", "user.email=probe@example.com"]
-    subprocess.run(["git", "init", "-q"], cwd=directory, check=True)
+    new_repo(directory)
     (directory / ".git" / "info" / "exclude").write_text("*\n")
     subprocess.run(["git", *identity, "commit", "-q", "--allow-empty", "-m", "probe"], cwd=directory, check=True)
     origin_head_at(directory)
@@ -98,7 +98,7 @@ def plant_origin_head(directory, *tracked):
     no change to the repository. Each of <tracked> is committed despite that, as a pin verifier's test ids name files git
     tracks."""
     identity = ["-c", "user.name=probe", "-c", "user.email=probe@example.com"]
-    subprocess.run(["git", "init", "-q"], cwd=directory, check=True)
+    new_repo(directory)
     (directory / ".git" / "info" / "exclude").write_text("*\n")
     if tracked:
         subprocess.run(["git", "add", "-f", "--", *tracked], cwd=directory, check=True)

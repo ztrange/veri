@@ -6,6 +6,7 @@ import subprocess
 
 import pytest
 
+from stub_script import write_stub
 from test_supervise_process import checked_head
 from verify_process_support import (
     based,
@@ -159,11 +160,9 @@ def test_verify_sh_does_not_accept_a_pass_from_a_verifier_leaf_that_left_an_unre
     repo, claude = tamper_scratch(tmp_path, monkeypatch, b".tdd/\n", {"tests/test_slugify.py": "def test_lowercases():\n    pass\n"})
     wrapper = tmp_path / "translating-bin"
     wrapper.mkdir()
-    (wrapper / "git").write_text(
-        '#!/bin/sh\nerr="$(mktemp)"\n%s "$@" 2>"$err"\nrc=$?\n'
+    write_stub(wrapper / "git", 'err="$(mktemp)"\n%s "$@" 2>"$err"\nrc=$?\n'
         'case "$LC_ALL" in de_*) sed "s/Permission denied/Zugriff verweigert/" "$err" >&2 ;; *) cat "$err" >&2 ;; esac\n'
         'rm -f "$err"\nexit $rc\n' % shutil.which("git"))
-    (wrapper / "git").chmod(0o755)
     (repo / "hidden.txt").write_text("secret\n")
     subprocess.run(["chmod", "000", str(repo / "hidden.txt")], check=True)
     env = {"VERI_HOME": os.environ["VERI_HOME"],

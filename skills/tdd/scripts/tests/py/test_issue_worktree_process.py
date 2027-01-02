@@ -13,6 +13,7 @@ from issue_worktree_process_support import (
     scratch_repo,
     scratch_wt_path,
 )
+from repo_builder import new_bare_repo
 from test_run_dir_process import bare_repository, separate_git_dir, submodule
 
 
@@ -290,7 +291,7 @@ def test_reached_through_a_symlinked_path_prints_the_resolved_path_git_itself_li
 def test_fresh_launch_onto_an_issue_whose_origin_branch_another_lane_claimed_exits_2_already_on_origin_and_creates_no_worktree_issue_3096(
         tmp_path, monkeypatch, issue_worktree, run_cli):
     origin = tmp_path / "origin.git"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], capture_output=True)
+    new_bare_repo(origin)
     seed = scratch_repo(tmp_path / "seed")
     scratch_git(seed, "switch", "-q", "-c", "tdd/9-slug")
     scratch_git(seed, "commit", "-q", "--allow-empty", "-m", "ledger")
@@ -310,7 +311,7 @@ def test_fresh_launch_onto_an_issue_whose_origin_branch_another_lane_claimed_exi
 def test_resume_by_the_lane_that_took_the_issue_recreates_the_worktree_at_the_origin_branch_tip_with_its_committed_ledger_issue_3096(
         tmp_path, monkeypatch, issue_worktree, run_cli):
     origin = tmp_path / "origin.git"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], capture_output=True)
+    new_bare_repo(origin)
     seed = scratch_repo(tmp_path / "seed")
     scratch_git(seed, "switch", "-q", "-c", "tdd/9-slug")
     (seed / ".tdd").mkdir()
@@ -336,7 +337,7 @@ def test_resume_by_the_lane_that_took_the_issue_recreates_the_worktree_at_the_or
 def test_resume_with_a_veri_label_carrying_a_lane_matches_the_taken_label_of_the_text_after_its_last_colon_issue_3096(
         tmp_path, monkeypatch, issue_worktree, run_cli):
     origin = tmp_path / "origin.git"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], capture_output=True)
+    new_bare_repo(origin)
     seed = scratch_repo(tmp_path / "seed")
     scratch_git(seed, "switch", "-q", "-c", "tdd/9-slug")
     scratch_git(seed, "commit", "-q", "--allow-empty", "-m", "ledger")
@@ -356,7 +357,7 @@ def test_resume_with_a_veri_label_carrying_a_lane_matches_the_taken_label_of_the
 def test_resume_by_lane_ma_is_refused_when_the_issue_carries_taken_main_since_the_lane_label_matches_whole_issue_3096(
         tmp_path, monkeypatch, issue_worktree, run_cli):
     origin = tmp_path / "origin.git"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], capture_output=True)
+    new_bare_repo(origin)
     seed = scratch_repo(tmp_path / "seed")
     scratch_git(seed, "switch", "-q", "-c", "tdd/9-slug")
     scratch_git(seed, "commit", "-q", "--allow-empty", "-m", "ledger")

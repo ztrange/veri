@@ -22,6 +22,7 @@ from run_conductor_process_support import (  # noqa: F401  (other test files imp
     scratch_tmpdir,
     state_label_clearing_answers_removed,  # noqa: F401
 )
+from stub_script import write_stub
 
 
 @pytest.mark.process("run-conductor.sh run as a real shim over veri/run_conductor.py, refusing an empty issue before any fetch")
@@ -48,8 +49,7 @@ def test_conduct_appends_one_conductor_usage_line_from_the_streams_result_record
     (worktree / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
     (tmp_path / "stream").write_text(json.dumps(record) + "\n")
     stub = tmp_path / "stub-claude"
-    stub.write_text('#!/bin/sh\ncat > /dev/null\ncat "%s/stream"\n' % tmp_path)
-    stub.chmod(0o755)
+    write_stub(stub, 'cat > /dev/null\ncat "%s/stream"\n' % tmp_path)
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("CLAUDE_BIN", str(stub))
     monkeypatch.setenv("VERI_HOME", str(tmp_path / "home"))
@@ -91,8 +91,7 @@ def test_conduct_relays_a_stream_with_a_non_utf8_line_before_the_result_record_i
     (worktree / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
     (tmp_path / "stream").write_bytes(stream)
     stub = tmp_path / "stub-claude"
-    stub.write_text('#!/bin/sh\ncat > /dev/null\ncat "%s/stream"\n' % tmp_path)
-    stub.chmod(0o755)
+    write_stub(stub, 'cat > /dev/null\ncat "%s/stream"\n' % tmp_path)
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("CLAUDE_BIN", str(stub))
     monkeypatch.setenv("VERI_HOME", str(tmp_path / "home"))
@@ -124,8 +123,7 @@ def test_conduct_appends_no_usage_line_to_the_worktree_or_the_journal_when_the_s
     (worktree / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
     (tmp_path / "stream").write_text(json.dumps(turn) + "\n")
     stub = tmp_path / "stub-claude"
-    stub.write_text('#!/bin/sh\ncat > /dev/null\ncat "%s/stream"\n' % tmp_path)
-    stub.chmod(0o755)
+    write_stub(stub, 'cat > /dev/null\ncat "%s/stream"\n' % tmp_path)
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("CLAUDE_BIN", str(stub))
     monkeypatch.setenv("VERI_HOME", str(tmp_path / "home"))
@@ -155,8 +153,7 @@ def test_conduct_rewrites_the_metrics_file_beside_the_journal_after_the_conducto
     (worktree / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
     (tmp_path / "stream").write_text(json.dumps(record) + "\n")
     stub = tmp_path / "stub-claude"
-    stub.write_text('#!/bin/sh\ncat > /dev/null\ncat "%s/stream"\n' % tmp_path)
-    stub.chmod(0o755)
+    write_stub(stub, 'cat > /dev/null\ncat "%s/stream"\n' % tmp_path)
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("CLAUDE_BIN", str(stub))
     monkeypatch.setenv("VERI_HOME", str(tmp_path / "home"))
@@ -183,8 +180,7 @@ def test_conduct_keeps_the_conductors_exit_code_and_names_the_append_in_one_stde
     (tmp_path / ".tdd" / "wt" / "5164" / ".git").mkdir(parents=True)
     (tmp_path / "stream").write_text(json.dumps(record) + "\n")
     stub = tmp_path / "stub-claude"
-    stub.write_text('#!/bin/sh\ncat > /dev/null\ncat "%s/stream"\nexit 1\n' % tmp_path)
-    stub.chmod(0o755)
+    write_stub(stub, 'cat > /dev/null\ncat "%s/stream"\nexit 1\n' % tmp_path)
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("CLAUDE_BIN", str(stub))
     monkeypatch.setenv("VERI_HOME", str(tmp_path / "home"))
@@ -222,8 +218,7 @@ def test_conduct_keeps_the_conductors_exit_code_and_names_the_rewrite_in_one_std
     (worktree / ".git" / "config").write_text('[remote "origin"]\n\turl = https://github.com/acme/widgets.git\n')
     (tmp_path / "stream").write_text(json.dumps(record) + "\n")
     stub = tmp_path / "stub-claude"
-    stub.write_text('#!/bin/sh\ncat > /dev/null\ncat "%s/stream"\nexit 1\n' % tmp_path)
-    stub.chmod(0o755)
+    write_stub(stub, 'cat > /dev/null\ncat "%s/stream"\nexit 1\n' % tmp_path)
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("CLAUDE_BIN", str(stub))
     monkeypatch.setenv("VERI_HOME", str(tmp_path / "home"))
@@ -646,8 +641,7 @@ def test_conduct_puts_the_first_assistant_records_cache_read_and_creation_tokens
     (tmp_path / "stream").write_text("".join(json.dumps(r) + "\n"
                                              for r in (assistant(18600, 65000), assistant(70000, 40), result)))
     stub = tmp_path / "stub-claude"
-    stub.write_text('#!/bin/sh\ncat > /dev/null\ncat "%s/stream"\n' % tmp_path)
-    stub.chmod(0o755)
+    write_stub(stub, 'cat > /dev/null\ncat "%s/stream"\n' % tmp_path)
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("CLAUDE_BIN", str(stub))
     monkeypatch.setenv("VERI_HOME", str(tmp_path / "home"))

@@ -7,6 +7,7 @@ import shutil
 import pytest
 
 from skill_sections import plain
+from stub_script import write_stub
 
 
 def lines_matching(pattern, text):
@@ -222,8 +223,7 @@ def test_4333_no_leaf_or_verifier_but_the_rebased_tip_ones_is_told_to_run_more_t
 
 def test_the_prompt_probes_accept_a_matching_prompt_and_object_to_a_non_matching_one(tmp_path):
     runner = tmp_path / "timed-test-run.sh"
-    runner.write_text("#!/bin/sh\n")
-    runner.chmod(0o755)
+    write_stub(runner, "")
     matching = "\n".join([
         "Run `%s fast '' make unit` first, with --tier fast." % runner,
         "Then run `%s changed 'x' sh -c y` over what affected-suites.sh prints." % runner,

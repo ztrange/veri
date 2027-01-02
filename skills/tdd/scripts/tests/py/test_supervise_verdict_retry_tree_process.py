@@ -7,6 +7,8 @@ import sys
 import pytest
 
 from conftest import SCRIPTS
+from repo_builder import new_repo
+from stub_script import write_stub
 from supervise_process_support import work_tree_hashes_to_tree  # noqa: F401
 
 MUTATING_VERDICT_STUB = """#!/bin/sh
@@ -31,7 +33,7 @@ def test_the_retry_of_a_killed_stuck_verdict_starts_from_the_first_attempts_tree
     work.mkdir()
     seen.mkdir()
     git = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     (work / "app.py").write_text("VALUE = 1\n")
     (work / ".gitignore").write_text(".tdd/\n")
     subprocess.run(git + ["add", "."], cwd=work, check=True)
@@ -41,8 +43,7 @@ def test_the_retry_of_a_killed_stuck_verdict_starts_from_the_first_attempts_tree
     stub.write_text(MUTATING_VERDICT_STUB % {"hung": hung, "seen": seen})
     stub.chmod(0o755)
     clock = tmp_path / "awake-clock"
-    clock.write_text(f"#!/bin/sh\ntest -e {hung} && echo 1000 || echo 0\n")
-    clock.chmod(0o755)
+    write_stub(clock, f"test -e {hung} && echo 1000 || echo 0\n")
 
     ran = subprocess.run([str(SCRIPTS / "supervise.sh"), name, str(stub)],
                          cwd=work, capture_output=True, text=True, timeout=40,
@@ -78,7 +79,7 @@ def test_the_retry_of_a_killed_stuck_verdict_that_left_an_unreadable_file_starts
     work, seen, hung = tmp_path / "work", tmp_path / "seen", tmp_path / "hung"
     work.mkdir()
     seen.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     (work / "app.py").write_text("VALUE = 1\n")
     (work / ".gitignore").write_text(".tdd/\n")
     subprocess.run(["git", "add", "."], cwd=work, check=True)
@@ -88,8 +89,7 @@ def test_the_retry_of_a_killed_stuck_verdict_that_left_an_unreadable_file_starts
     stub.write_text(UNREADABLE_LEAVING_VERDICT_STUB % {"hung": hung, "seen": seen})
     stub.chmod(0o755)
     clock = tmp_path / "awake-clock"
-    clock.write_text(f"#!/bin/sh\ntest -e {hung} && echo 1000 || echo 0\n")
-    clock.chmod(0o755)
+    write_stub(clock, f"test -e {hung} && echo 1000 || echo 0\n")
 
     ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "verdict-branch", str(stub)],
                          cwd=work, capture_output=True, text=True, timeout=40,
@@ -122,7 +122,7 @@ def test_a_killed_stuck_verdict_whose_moved_head_cannot_be_put_back_is_not_retri
     work, hung, again = tmp_path / "work", tmp_path / "hung", tmp_path / "again"
     work.mkdir()
     git = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
-    subprocess.run(["git", "init", "-q", "-b", "main"], cwd=work, check=True)
+    new_repo(work)
     (work / "app.py").write_text("VALUE = 1\n")
     (work / ".gitignore").write_text(".tdd/\n")
     subprocess.run(git + ["add", "."], cwd=work, check=True)
@@ -131,8 +131,7 @@ def test_a_killed_stuck_verdict_whose_moved_head_cannot_be_put_back_is_not_retri
     stub.write_text(HEAD_LOCKING_VERDICT_STUB % {"hung": hung, "again": again})
     stub.chmod(0o755)
     clock = tmp_path / "awake-clock"
-    clock.write_text(f"#!/bin/sh\ntest -e {hung} && echo 1000 || echo 0\n")
-    clock.chmod(0o755)
+    write_stub(clock, f"test -e {hung} && echo 1000 || echo 0\n")
 
     ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "verdict-branch", str(stub)],
                          cwd=work, capture_output=True, text=True, timeout=40,
@@ -154,7 +153,7 @@ def test_a_killed_stuck_verdict_whose_moved_head_cannot_be_put_back_is_not_retri
 def test_a_verdict_that_ends_by_itself_leaves_the_tree_as_it_left_it_6272(tmp_path):
     work = tmp_path / "work"
     work.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     (work / "app.py").write_text("VALUE = 1\n")
     (work / ".gitignore").write_text(".tdd/\n")
     subprocess.run(["git", "add", "."], cwd=work, check=True)
@@ -179,7 +178,7 @@ def test_the_last_killed_stuck_attempt_of_a_verdict_leaves_the_first_attempts_tr
     work, hung = tmp_path / "work", tmp_path / "hung"
     work.mkdir()
     git = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     (work / "app.py").write_text("VALUE = 1\n")
     (work / ".gitignore").write_text(".tdd/\n")
     subprocess.run(git + ["add", "."], cwd=work, check=True)
@@ -189,8 +188,7 @@ def test_the_last_killed_stuck_attempt_of_a_verdict_leaves_the_first_attempts_tr
     stub.write_text(MUTATING_VERDICT_STUB % {"hung": hung, "seen": tmp_path})
     stub.chmod(0o755)
     clock = tmp_path / "awake-clock"
-    clock.write_text(f"#!/bin/sh\ntest -e {hung} && echo 1000 || echo 0\n")
-    clock.chmod(0o755)
+    write_stub(clock, f"test -e {hung} && echo 1000 || echo 0\n")
 
     ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "verdict-branch", str(stub)],
                          cwd=work, capture_output=True, text=True, timeout=40,
@@ -210,15 +208,14 @@ def test_the_last_killed_stuck_attempt_of_a_verdict_leaves_the_first_attempts_tr
 def test_the_last_killed_stuck_attempt_of_another_leaf_leaves_the_tree_as_it_left_it_6272(tmp_path):
     work, hung = tmp_path / "work", tmp_path / "hung"
     work.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     (work / "app.py").write_text("VALUE = 1\n")
     (work / ".gitignore").write_text(".tdd/\n")
     subprocess.run(["git", "add", "."], cwd=work, check=True)
     subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "base"],
                    cwd=work, check=True)
     clock = tmp_path / "awake-clock"
-    clock.write_text(f"#!/bin/sh\ntest -e {hung} && echo 1000 || echo 0\n")
-    clock.chmod(0o755)
+    write_stub(clock, f"test -e {hung} && echo 1000 || echo 0\n")
 
     ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "develop-green", "sh", "-c",
                           'echo "VALUE = 2" >app.py; echo note >notes.txt; touch "$1"; exec sleep 60', "sh", str(hung)],

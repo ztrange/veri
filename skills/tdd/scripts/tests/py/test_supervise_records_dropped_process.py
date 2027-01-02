@@ -9,13 +9,14 @@ import time
 import pytest
 
 from conftest import SCRIPTS
+from repo_builder import new_repo
 from supervise_process_support import work_tree_hashes_to_tree  # noqa: F401
 
 
 def _records_worktree(tmp_path):
     work = tmp_path / "work"
     (work / ".tdd").mkdir(parents=True)
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "0",
            "VERI_POLL": "0.05", "VERI_ISSUE": "4860", "VERI_STEP": "1", "PYTHONDONTWRITEBYTECODE": "1"}

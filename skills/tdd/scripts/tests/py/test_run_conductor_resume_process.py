@@ -5,6 +5,7 @@ import subprocess
 
 import pytest
 
+from repo_builder import new_repo
 from run_conductor_process_clone_support import (
     caller_repository,
     claude_records_its_base_trees,
@@ -224,7 +225,7 @@ def test_cli_an_unresolvable_recorded_skill_commit_refuses_with_exit_2_unless_ve
     head = head_commit(skill)
     foreign = tmp_path / "foreign"
     foreign.mkdir()
-    subprocess.run(["git", "init", "-q", str(foreign)], check=True)
+    new_repo(foreign)
     subprocess.run(git_as_veri(foreign) + ["commit", "-q", "--allow-empty", "-m", "elsewhere"], check=True)
     missing = head_commit(foreign)
     caller = caller_repository(tmp_path)

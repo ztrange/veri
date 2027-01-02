@@ -7,6 +7,7 @@ import pytest
 
 from conftest import INTERPRETER_VENV
 from repo_builder import origin_head_at
+from stub_script import write_stub
 from test_supervise_process import checked_step, committed_head
 from verify_process_support import (
     SCRIPTS,
@@ -32,9 +33,8 @@ def run_verify_writing(tmp_path, phase, writes, then="", cwd=None, recorded=None
         record.parent.mkdir(exist_ok=True)
         record.write_text(recorded)
     claude = tmp_path / "claude-pass"
-    claude.write_text("#!/bin/sh\n" + "".join("echo written >> %s\n" % (tmp_path / path) for path in writes)
+    write_stub(claude, "" + "".join("echo written >> %s\n" % (tmp_path / path) for path in writes)
                       + then + "printf 'VERDICT: PASS\\nREASON: fine.'\n")
-    claude.chmod(0o755)
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "HOME": str(tmp_path), "VERI_VENV": INTERPRETER_VENV,
            "CLAUDE_BIN": str(claude), "VERI_POLL": "0.02", "VERI_KILL_POLL": "0.01", "VERI_NO_VERDICT_RETRIES": "0",

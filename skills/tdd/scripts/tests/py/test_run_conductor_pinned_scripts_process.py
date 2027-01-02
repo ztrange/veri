@@ -7,6 +7,7 @@ import sys
 import pytest
 
 from conftest import SCRIPTS
+from repo_builder import new_repo
 from run_conductor_process_support import (
     issue_body_fetch_answers_empty,  # noqa: F401
     state_label_clearing_answers_removed,  # noqa: F401
@@ -26,7 +27,9 @@ def test_main_leaves_the_pinned_scripts_under_the_existing_run_worktrees_tdd_whe
                    GIT_COMMITTER_EMAIL="t@t")
 
     def commit_all(directory):
-        for argv in (["init", "-q"], ["add", "-A"], ["commit", "-q", "--allow-empty", "-m", "seed"]):
+        new_repo(directory)
+        for argv in (["add", "-A"],
+                     ["commit", "-q", "--allow-empty", "-m", "seed"]):
             subprocess.run(["git", "-C", str(directory)] + argv, check=True, env=git_env)
 
     commit_all(clone)
@@ -72,7 +75,9 @@ def test_remove_leaves_no_copy_of_the_pinned_scripts_anywhere_after_a_sigkilled_
                    GIT_COMMITTER_EMAIL="t@t")
 
     def commit_all(directory):
-        for argv in (["init", "-q"], ["add", "-A"], ["commit", "-q", "--allow-empty", "-m", "seed"]):
+        new_repo(directory)
+        for argv in (["add", "-A"],
+                     ["commit", "-q", "--allow-empty", "-m", "seed"]):
             subprocess.run(["git", "-C", str(directory)] + argv, check=True, env=git_env)
 
     commit_all(clone)
@@ -126,7 +131,9 @@ def test_main_leaves_a_runnable_pinned_script_under_a_worktree_cut_during_the_ru
                    GIT_COMMITTER_EMAIL="t@t")
 
     def commit_all(directory):
-        for argv in (["init", "-q"], ["add", "-A"], ["commit", "-q", "--allow-empty", "-m", "seed"]):
+        new_repo(directory)
+        for argv in (["add", "-A"],
+                     ["commit", "-q", "--allow-empty", "-m", "seed"]):
             subprocess.run(["git", "-C", str(directory)] + argv, check=True, env=git_env)
 
     commit_all(clone)
@@ -178,12 +185,12 @@ def test_main_replaces_the_pinned_scripts_with_the_newly_pinned_commits_when_re_
         return subprocess.run(["git", "-C", str(directory)] + list(argv), check=True, env=git_env,
                               capture_output=True, text=True).stdout.strip()
 
-    git(clone, "init", "-q")
+    new_repo(clone)
     git(clone, "add", "-A")
     git(clone, "commit", "-q", "-m", "first pin")
     repo = tmp_path / "repo"
     repo.mkdir()
-    git(repo, "init", "-q")
+    new_repo(repo)
     git(repo, "commit", "-q", "--allow-empty", "-m", "seed")
     worktree = repo / ".tdd" / "wt" / "2627"
     git(repo, "worktree", "add", "-q", "-b", "tdd/2627-pin", str(worktree))
@@ -236,12 +243,12 @@ def test_git_add_all_in_the_run_worktree_stages_nothing_from_the_pinned_scripts_
         return subprocess.run(["git", "-C", str(directory)] + list(argv), check=True, env=git_env,
                               capture_output=True, text=True).stdout.strip()
 
-    git(clone, "init", "-q")
+    new_repo(clone)
     git(clone, "add", "-A")
     git(clone, "commit", "-q", "-m", "seed")
     repo = tmp_path / "repo"
     repo.mkdir()
-    git(repo, "init", "-q")
+    new_repo(repo)
     git(repo, "commit", "-q", "--allow-empty", "-m", "seed")
     worktree = repo / ".tdd" / "wt" / "2627"
     git(repo, "worktree", "add", "-q", "-b", "tdd/2627-pin", str(worktree))

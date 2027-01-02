@@ -7,6 +7,8 @@ import sys
 import pytest
 
 from conftest import SCRIPTS
+from repo_builder import new_repo
+from stub_script import write_stub
 from supervise_process_support import (
     alive,
     clean_env,
@@ -21,7 +23,7 @@ def test_2644_a_supervisor_whose_leaf_outlives_the_cases_wait_is_gone_after_the_
 
     work = tmp_path / "work"
     work.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     started = []
     with pytest.raises(subprocess.TimeoutExpired):
         run_supervised([str(SCRIPTS / "supervise.sh"), "develop-red", "sleep", "300"], timeout=2, started=started,
@@ -97,8 +99,7 @@ def real_kill(tmp_path, supervise, run_cli, name, script, boundary_on_first_poll
         # timeout: a whole-second clock may cross its boundary on the first poll, so the timeout must be unable
         # to precede the stub's first commands, whatever fraction of a second the real clock is at (#3833).
         clock = tmp_path / f"{name}-awake-clock"
-        clock.write_text(f"#!/bin/sh\nif [ -s {work}/child.pid ]; then echo 5; else echo 0; fi\n")
-        clock.chmod(0o755)
+        write_stub(clock, f"if [ -s {work}/child.pid ]; then echo 5; else echo 0; fi\n")
         env = {**env, "VERI_AWAKE_CLOCK": str(clock)}
     try:
         code, _, err = run_cli(supervise, [name, "sh", "-c", "ps -o pgid= -p $$ > stub.pgid; " + script], cwd=work,

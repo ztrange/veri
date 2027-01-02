@@ -9,6 +9,7 @@ import pytest
 from veri import launch_gates, leaf_watch
 
 from conftest import SCRIPTS
+from repo_builder import new_repo
 from supervise_process_support import (
     a_develop_red_launch,
     fake_git_only,
@@ -30,7 +31,7 @@ printf '%%d\\n' "$(wc -c <%(ticks)s)"
 def test_4627_a_leaf_killed_stuck_with_a_tool_call_in_flight_gets_a_kill_reason_naming_its_command_and_seconds(tmp_path):
     work = tmp_path / "work"
     work.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     stream = tmp_path / "stream.jsonl"
     stream.write_text(
         '{"type":"system","subtype":"init","session_id":"s"}\n'

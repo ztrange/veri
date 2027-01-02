@@ -5,6 +5,7 @@ import subprocess
 import pytest
 
 from repo_builder import new_repo
+from stub_script import write_stub
 from verify_process_support import (
     SPEC,
     no_ambient_leaf_args,  # noqa: F401
@@ -40,8 +41,7 @@ def test_2329_verify_sh_diff_exits_1_naming_a_renamed_case_whose_body_or_def_lin
     commit("this step renames two cases and changes a line of each, and removes the third")
     started = tmp_path / "started"
     claude = tmp_path / "claude-record"
-    claude.write_text('#!/bin/sh\necho started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
-    claude.chmod(0o755)
+    write_stub(claude, 'echo started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
     (tmp_path / "spec.md").write_text(SPEC)
     verify = importlib.import_module("veri.verify")
 
@@ -82,8 +82,7 @@ def test_2329_verify_sh_diff_exits_1_naming_a_renamed_case_whose_decorator_line_
     commit("this step renames the case and changes its decorator")
     started = tmp_path / "started"
     claude = tmp_path / "claude-record"
-    claude.write_text('#!/bin/sh\necho started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
-    claude.chmod(0o755)
+    write_stub(claude, 'echo started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
     (tmp_path / "spec.md").write_text(SPEC)
     verify = importlib.import_module("veri.verify")
 
@@ -123,8 +122,7 @@ def test_2594_verify_sh_diff_exits_1_with_a_line_naming_a_case_renamed_and_chang
     commit("this step renames the case and changes its body")
     started = tmp_path / "started"
     claude = tmp_path / "claude-record"
-    claude.write_text('#!/bin/sh\necho started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
-    claude.chmod(0o755)
+    write_stub(claude, 'echo started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
     (tmp_path / "spec.md").write_text(SPEC)
     verify = importlib.import_module("veri.verify")
 
@@ -166,8 +164,7 @@ def test_2594_verify_sh_diff_launches_the_leaf_and_exits_0_on_its_pass_printing_
     commit("this step renames the case, its body unchanged")
     started = tmp_path / "started"
     claude = tmp_path / "claude-record"
-    claude.write_text('#!/bin/sh\necho started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
-    claude.chmod(0o755)
+    write_stub(claude, 'echo started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
     (tmp_path / "spec.md").write_text(SPEC)
     verify = importlib.import_module("veri.verify")
 
@@ -206,8 +203,7 @@ def test_2594_verify_sh_diff_exits_1_with_the_deleted_cases_line_and_no_tracebac
     commit("this step removes the async case and adds an unrelated one")
     started = tmp_path / "started"
     claude = tmp_path / "claude-record"
-    claude.write_text('#!/bin/sh\necho started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
-    claude.chmod(0o755)
+    write_stub(claude, 'echo started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
     (tmp_path / "spec.md").write_text(SPEC)
     verify = importlib.import_module("veri.verify")
 
@@ -247,8 +243,7 @@ def test_2594_verify_sh_diff_exits_1_with_the_deleted_cases_line_alone_for_a_rem
     commit("this step drops the case and adds one with another def line")
     started = tmp_path / "started"
     claude = tmp_path / "claude-record"
-    claude.write_text('#!/bin/sh\necho started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
-    claude.chmod(0o755)
+    write_stub(claude, 'echo started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
     (tmp_path / "spec.md").write_text(SPEC)
     verify = importlib.import_module("veri.verify")
 
@@ -289,8 +284,7 @@ def test_2419_verify_sh_diff_exits_1_naming_exactly_one_of_two_identical_removed
     commit("this step removes both and adds one case with their text")
     started = tmp_path / "started"
     claude = tmp_path / "claude-record"
-    claude.write_text('#!/bin/sh\necho started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
-    claude.chmod(0o755)
+    write_stub(claude, 'echo started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
     (tmp_path / "spec.md").write_text(SPEC)
     verify = importlib.import_module("veri.verify")
 
@@ -333,8 +327,7 @@ def test_2419_verify_sh_diff_exits_1_naming_exactly_the_third_of_three_identical
     commit("this step removes all three and adds two cases with their text")
     started = tmp_path / "started"
     claude = tmp_path / "claude-record"
-    claude.write_text('#!/bin/sh\necho started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
-    claude.chmod(0o755)
+    write_stub(claude, 'echo started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
     (tmp_path / "spec.md").write_text(SPEC)
     verify = importlib.import_module("veri.verify")
 
@@ -376,8 +369,7 @@ def test_2419_verify_sh_diff_launches_the_leaf_for_a_single_removed_case_renamed
     commit("this step renames one case; its identical twin stays")
     started = tmp_path / "started"
     claude = tmp_path / "claude-record"
-    claude.write_text('#!/bin/sh\necho started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
-    claude.chmod(0o755)
+    write_stub(claude, 'echo started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
     (tmp_path / "spec.md").write_text(SPEC)
     verify = importlib.import_module("veri.verify")
 
@@ -418,8 +410,7 @@ def test_2329_verify_sh_diff_exits_1_naming_a_removed_case_whose_text_reappears_
     commit("this step removes the case and adds an identical one under another name in another file")
     started = tmp_path / "started"
     claude = tmp_path / "claude-record"
-    claude.write_text('#!/bin/sh\necho started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
-    claude.chmod(0o755)
+    write_stub(claude, 'echo started >> "%s"\nprintf \'VERDICT: PASS\\nREASON: fine.\'\n' % started)
     (tmp_path / "spec.md").write_text(SPEC)
     verify = importlib.import_module("veri.verify")
 

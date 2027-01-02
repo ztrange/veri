@@ -8,6 +8,7 @@ import pytest
 from veri import launch_gates
 
 from conftest import SCRIPTS
+from stub_script import write_stub
 from supervise_process_support import (
     REAL_LEAF_ENV,
     clean_env,
@@ -176,15 +177,13 @@ def test_cli_run_through_a_symlink_to_the_skill_directory_from_another_cwd_answe
     subprocess.run([*git, "add", "-A"], check=True, env={**os.environ, **identity})
     subprocess.run([*git, "commit", "-q", "-m", "initial"], check=True, env={**os.environ, **identity})
     result = tmp_path / "leaf-result"
-    result.write_text("#!/bin/sh\n" + "echo '" + json.dumps(
+    write_stub(result, "" + "echo '" + json.dumps(
         {"type": "result", "subtype": "success", "is_error": False, "duration_ms": 91234, "duration_api_ms": 40118,
          "num_turns": 7, "result": "done", "session_id": "4d1a", "total_cost_usd": 0.31,
          "usage": {"input_tokens": 37, "cache_creation_input_tokens": 41002, "cache_read_input_tokens": 903117,
                    "output_tokens": 5140}}) + "'\n")
-    result.chmod(0o755)
     hang = tmp_path / "leaf-hang"
-    hang.write_text("#!/bin/sh\necho started\nexec sleep 60\n")
-    hang.chmod(0o755)
+    write_stub(hang, "echo started\nexec sleep 60\n")
     head = skill_head()
     beside = [SCRIPTS / ".tdd", skill / ".tdd", home / ".tdd"]
     beside_before = [p for p in beside if p.exists()]
