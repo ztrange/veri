@@ -23,7 +23,8 @@ Judge the cases of the files above by the catalogue's **Rules for test code**.
      no nameable bug is no finding. A case whose only stronger assertion would be the wording
      (a sentence, a phrase, or a checksum of its text or of a render that includes it) of a unit
      with a requirements list, a unit some `REQUIREMENTS.md` has a `## <path>` heading for, is
-     no finding.
+     no finding. An assertion of a relation (above, within, unchanged) is no finding when the
+     relation is what the criterion asks.
    - `redundant`: the case asserts nothing another case of those files does not. The why field
      of its `FINDING:` line opens with the kept case that covers it, written `<file>::<case>`, a
      case of the files above other than the redundant one, followed by a space and the reason.
