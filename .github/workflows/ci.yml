@@ -89,10 +89,8 @@ jobs:
       # why the checkout above takes the whole history (fetch-depth: 0).
       - name: file length
         if: github.event_name == 'pull_request'
-        env:
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
-          base=$(git merge-base HEAD "origin/$DEFAULT_BRANCH")
+          base=$(git merge-base HEAD origin/main)
           skills/tdd/scripts/file-length.sh --unrecorded "$base"
 
       - name: make install-dev
