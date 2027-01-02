@@ -25,13 +25,13 @@ apply = skill_edit_rows.apply
 unit_rows = skill_edit_rows.unit_rows
 
 
-def _guard(unit, base, issue, pins, own=()):
+def _guard(unit, base, pins, own):
     try:
         stray = skill_edit_guard.offending(unit, base, pins)
     except skill_edit_guard.Refusal as refusal:
         print(refusal, file=sys.stderr)
         return 2, ""
-    offending = [p for p in stray if p != issue and p not in own]
+    offending = [p for p in stray if p not in own]
     return int(bool(offending)), "".join(p + "\n" for p in offending)
 
 
@@ -240,7 +240,7 @@ def main(argv):
     _, rows, graded, said = applied
 
     def guard():
-        return _guard(unit, base, issue, pins, [graded_target])
+        return _guard(unit, base, pins, [issue, graded_target])
 
     job = types.SimpleNamespace(unit=unit, pins=pins, change=flags[CHANGE_FLAG], rows=rows, guard=guard,
                                scope=scope)
