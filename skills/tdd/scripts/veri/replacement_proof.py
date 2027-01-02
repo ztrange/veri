@@ -110,7 +110,50 @@ def files_added(group, n):
     return sorted(path for path in added.intersection(held) if path and not case_reader.is_test_path(path))
 
 
+def changed_by(group, n):
+    """The paths the own commits of <group>'s steps changed."""
+    return {path for step in group for sha in case_history.step_commits(step, n)
+            for path in case_history.paths_changed(sha)}
+
+
+def component_files(group, n):
+    """files_added of every ⟦replacement⟧ step of the plan, cut to what <group>'s own commits changed."""
+    steps = ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(CHECKOUT, n)))
+    built = [step.text for step in steps if ledger.has_kind(step.text, ledger.REPLACEMENT_MARK)]
+    changed, own = changed_by(group, n), files_added(group, n)
+    return [path for path in files_added(built, n) if path in changed and (path in own or not path.startswith(".tdd/"))]
+
+
+def with_earlier_groups(group, n):
+    """<group> plus the ⟦replacement⟧ steps of each earlier group that changed one of its component files."""
+    earlier = [[]]
+    for step in ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(CHECKOUT, n))):
+        if step.state == ledger.STATE_OPEN:
+            break
+        if "seam" in ledger.listed_phases(step.text):
+            earlier.append([])
+        elif ledger.has_kind(step.text, ledger.REPLACEMENT_MARK) and step.text not in group:
+            earlier[-1].append(step.text)
+    found = list(group)
+    touched = [(steps, {path for path in changed_by(steps, n)
+                        if not path.startswith(".tdd/") and not case_reader.is_test_path(path)})
+               for steps in earlier]
+    components = set(component_files(group, n)) if any(paths for _, paths in touched) else set()
+    for steps, paths in touched:
+        if paths & components:
+            found += steps
+    return found
+
+
 def main(argv):
+    case_history.kept_answers = {}
+    try:
+        return _main(argv)
+    finally:
+        case_history.kept_answers = None
+
+
+def _main(argv):
     files = argv[1:] == ["--files"]
     if len(argv) != 1 + files:
         return entry.refuse(usage=USAGE)
@@ -119,13 +162,13 @@ def main(argv):
     if not group:
         return entry.refuse("replacement-proof.sh: no group is ready to prove")
     if files:
-        for path in files_added(group, n):
+        for path in component_files(group, n):
             print(path)
         return 0
     with open(".tdd/develop-breaks.out") as handle:
         table = list(dict.fromkeys(surround_mutants.rows(extract_result.extract(handle.read()))))
     one = os.fsdecode(detect_test_command.resolved("one test file", None, CHECKOUT))
-    own = cases_added(group, n)
+    own = cases_added(with_earlier_groups(group, n), n)
     mixed = sorted(set(own) & set(cases_added(pins, n)))
     if mixed:
         return entry.refuse("replacement-proof.sh: %s also holds a pin, so its own cases cannot run alone" % mixed[0])
