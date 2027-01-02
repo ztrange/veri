@@ -698,3 +698,70 @@ def test_5157_a_before_state_probe_whose_group_is_sent_sigterm_leaves_no_command
         if probe.poll() is None:
             os.killpg(probe.pid, signal.SIGKILL)
         probe.wait(timeout=10)
+
+
+SIGTERM_IN_THE_WINDOW = """
+import os, signal, subprocess, sys, time
+sys.path.insert(0, sys.argv[1])
+moment, started = sys.argv[2], sys.argv[3]
+import mutation_probe
+
+
+def send_sigterm():
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        if os.path.exists(started) and open(started).read().endswith("\\n"):
+            os.kill(os.getpid(), signal.SIGTERM)
+            return
+        time.sleep(0.01)
+
+
+class SignalledPopen(subprocess.Popen):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if kwargs.get("start_new_session") and moment == "before-popen-returns":
+            send_sigterm()
+
+    def __enter__(self):
+        if moment == "between-return-and-wait":
+            send_sigterm()
+        return super().__enter__()
+
+
+mutation_probe.subprocess.Popen = SignalledPopen
+sys.exit(mutation_probe.main(sys.argv[4:]))
+"""
+
+
+@pytest.mark.process("python running mutation_probe.main, sent SIGTERM by its own Popen, and the sh and sleep its command runs")
+@pytest.mark.parametrize("moment", ["before-popen-returns", "between-return-and-wait"])
+def test_6790_a_sigterm_before_the_probe_waits_for_its_command_leaves_no_process_of_the_commands_group_running(tmp_path, moment):
+    target = tmp_path / "target.txt"
+    target.write_text("keep alpha keep\n")
+    started = tmp_path / "started.pid"
+    log = tmp_path / "probe.err"
+    group = None
+    try:
+        with log.open("w") as err:
+            probe = subprocess.run(
+                [sys.executable, "-B", "-c", SIGTERM_IN_THE_WINDOW, str(PROBE.parent / "veri"), moment, str(started),
+                 str(target), "alpha", "beta", "--", "sh", "-c", 'sleep 20 & echo $$ > "$1"; wait', "sh", str(started)],
+                cwd=tmp_path, stdout=subprocess.DEVNULL, stderr=err, timeout=15)
+        group = int(started.read_text())
+        deadline = time.monotonic() + 5
+        running = True
+        while running and time.monotonic() < deadline:
+            try:
+                os.killpg(group, 0)
+                time.sleep(0.05)
+            except ProcessLookupError:
+                running = False
+        assert (probe.returncode, running) == (128 + signal.SIGTERM, False), log.read_text()
+    finally:
+        if group is None and started.exists() and started.read_text().strip().isdigit():
+            group = int(started.read_text())
+        if group is not None:
+            try:
+                os.killpg(group, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
