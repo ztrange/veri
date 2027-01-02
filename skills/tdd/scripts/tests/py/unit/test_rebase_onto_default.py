@@ -573,7 +573,7 @@ def test_main_exits_2_naming_both_when_the_recorded_base_is_not_the_named_stack_
     calls = git_answers(fake_processes, **stack_answers())
     code, captured = cli.main([]), cli.readouterr()
 
-    assert (code, [c for c in calls if c.startswith("git rebase")], "older-stack" in captured.err, "stack" in captured.err) == (
+    assert (code, [c for c in calls if c.startswith("git rebase")], "'older-stack'" in captured.err, "'stack'" in captured.err) == (
         2, [], True, True)
 
 
