@@ -337,15 +337,12 @@ def test_rerecord_earlier_rewrites_body_and_helpers_lines_together_from_head_whe
                      "def test_pinned_3052():\n    check_new(1)\n")
     repo.add("tests")
     repo.commit("edit makes the case call a new helper")
-    text = suite.read_text()
-    head = importlib.import_module("case_identity").helper_digest(text, importlib.import_module("case_identity").bodies_of(text, "test_pinned_3052")[0])
-
     rerecorded = run_cli(tests_frozen, ["rerecord-earlier", str(ledger), "--step", edit], cwd=tmp_path)[0]
     (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
     held = [line.split("\t")[-1] for line in record.read_text().splitlines() if line.startswith("helpers: ")]
     code, out, _ = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=tmp_path)
 
-    assert (rerecorded, held, code, out) == (0, [head], 0, "")
+    assert (rerecorded, held, code, out) == (0, ["d132b342692aa243c1bb8adc8cd7ec62a476af95c64ddc214e38ac0810a36e68"], 0, "")
 
 
 def test_rerecord_earlier_leaves_no_helpers_line_for_a_case_that_calls_no_helper_at_head_3052(
