@@ -18,6 +18,7 @@ OWED = "owed"
 UNPROVEN = "unproven"
 COVERED = "covered"
 UNBUILT = ""
+GO_TEST_SUFFIX = "_test.go"
 
 
 class Pair(NamedTuple):
@@ -79,7 +80,7 @@ def failed_nodes(suite, target):
 
 def node_fails(node):
     path, _, case = node.partition("::")
-    if path.endswith("_test.go"):
+    if path.endswith(GO_TEST_SUFFIX):
         run = captured(["go", "test", "-run", f"^{case}$", "."], cwd=os.path.dirname(path) or ".")
         if "[build failed]" in run.stdout or "[setup failed]" in run.stdout:
             return UNBUILT
@@ -92,7 +93,7 @@ def named(name, failed):
 
 
 def suite_results(pair):
-    if pair.fate == COVERED and pair.suite.endswith("_test.go"):
+    if pair.fate == COVERED and pair.suite.endswith(GO_TEST_SUFFIX):
         outcome = node_fails(pair.old)
         failed = {pair.old} if outcome else set()
         if outcome == UNBUILT:
