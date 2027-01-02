@@ -19,3 +19,6 @@
 - Duplicated Code: Extract Function — in `skills/tdd/scripts/veri/detect_test_command.py`, `main` repeats the `option(...)`, `is None`, `return 2` block for `--tier`, `--issue` and `--at`; parse the three options in one helper
 - test-only | Duplicated Code: Extract Function — in `test_detect_test_command.py`, the new `veri.toml` cases and many earlier ones repeat the `repo` directory, `mkdir` and `CLAUDE.md` write setup; build it in one helper
 - test-only | Large Module: Extract Class — `skills/tdd/scripts/tests/py/unit/test_detect_test_command.py` is 648 lines, over the 400 limit; split it by the kind of answer its cases cover
+### `detect-test-command.sh --tier all --issue <body>` drops an issue command that is the `veri.toml` `all` command plus a ` TESTS=` selector and prints the `all` command, as it does today for the `CLAUDE.md` all line; a fast-tier case in `skills/tdd/scripts/tests/py/unit/test_detect_test_command.py` ⟦criterion 2⟧
+- test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_detect_test_command.py` (668 lines), moving the `veri.toml` and quiet-tier cases to their own test file
+- test-only | Duplicated Code: Extract Function — a helper in `test_detect_test_command.py` that makes the `repo` directory and writes its files, for the setup repeated across cases
