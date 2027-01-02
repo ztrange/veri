@@ -102,7 +102,7 @@ def _reaches(case_text, block, frozen_at):
         other != unindented
         for path in _files_defining(head.group(1), _language(case_text.name))
         for other in _definitions(tree_text(path), head.group(1))
-        if other not in _definitions(case_history.text_at(frozen_at, path), head.group(1)))
+        if other not in _definitions(case_history.text_at(frozen_at, path, quiet=True), head.group(1)))
 
 
 @dataclasses.dataclass(frozen=True)
