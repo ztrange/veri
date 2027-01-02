@@ -195,12 +195,15 @@ def test_main_builds_a_rebase_revise_prompt_non_empty_with_no_unfilled_placehold
     spec = tmp_path / "spec.md"
     spec.write_bytes(b"# spec\n")
     reason = tmp_path / "reason.md"
-    reason.write_bytes(b"rejected\n")
+    reason.write_bytes(b"zorblat kept only one side of a.sh\n")
 
     code = build_develop_prompt.main(["revise", "rebase", str(spec), "s", "make test", str(reason)])
 
     out, err = capsysbinary.readouterr()
-    assert (code, err, bool(out.strip()), re.findall(rb"\{\{[^}]*\}\}", out)) == (0, b"", True, [])
+    headings = [line for line in out.splitlines() if line.startswith(b"## Phase: ")]
+    handed = out.partition(b"\n### The verifier's rejection reason (address exactly this)\n\n")[2].split(b"\n\n### ")[0]
+    assert (code, err, headings, handed, re.findall(rb"\{\{[^}]*\}\}", out)) == (
+        0, b"", [b"## Phase: develop-revise (redoing rebase)"], b"zorblat kept only one side of a.sh", [])
 
 
 def test_main_5943_renders_a_cover_prompt_naming_the_test_command_inside_the_numbered_steps(
