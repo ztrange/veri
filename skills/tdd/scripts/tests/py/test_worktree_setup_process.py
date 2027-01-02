@@ -159,3 +159,21 @@ def test_setup_changes_no_ownership_outside_a_cloud_root_run_issue_6124(
     code, _, _ = run_cli(worktree_setup, ["6124"], env={"CLAUDE_CODE_REMOTE": remote} if remote else {}, cwd=tmp_path)
 
     assert (code, (tmp_path / "node_modules" / "top").exists(), changed) == (0, True, [])
+
+
+@pytest.mark.process("worktree-setup.sh runs the veri.toml setup command in the worktree root")
+def test_6840_veri_toml_setup_command_runs_without_a_claude_md_and_ahead_of_its_line(tmp_path):
+    toml = "[commands]\nsetup = 'echo toml >> setup-marker'\n"
+    trees = {"toml_alone": {"veri.toml": toml},
+             "toml_and_line": {"veri.toml": toml, "CLAUDE.md": "veri: setup: `echo stale >> setup-marker`\n"}}
+    seen = {}
+    for name, files in trees.items():
+        tree = tmp_path / name
+        tree.mkdir()
+        for path, text in files.items():
+            (tree / path).write_text(text)
+        result = run_shim(tree, "6840")
+        marker = tree / "setup-marker"
+        seen[name] = (result.returncode, marker.read_text() if marker.exists() else None)
+
+    assert seen == {"toml_alone": (0, "toml\n"), "toml_and_line": (0, "toml\n")}

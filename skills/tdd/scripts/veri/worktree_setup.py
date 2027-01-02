@@ -7,6 +7,7 @@ import sys
 import detect_test_command as detect
 import pinned_scripts
 import run_dir
+import setting
 
 MARKER = b"veri: setup:"
 
@@ -18,13 +19,15 @@ def main(argv):
     if len(argv) != 1:
         sys.stderr.write("usage: worktree-setup.sh <n>\n")
         return 2
-    if not os.path.isfile("CLAUDE.md"):
-        return 3
-    declared = detect.declared_in("CLAUDE.md", MARKER)
-    if declared is None:
-        return 3
+    command = setting.value_of(".", "commands", "setup")
+    if command is None:
+        if not os.path.isfile("CLAUDE.md"):
+            return 3
+        declared = detect.declared_in("CLAUDE.md", MARKER)
+        if declared is None:
+            return 3
+        command = declared.decode()
     done = run_dir.issue_file(".", argv[0], "-setup-done")
-    command = declared.decode()
     if os.path.exists(done) and open(done).read() == command:
         return 3
     code = subprocess.run(command, shell=True).returncode
