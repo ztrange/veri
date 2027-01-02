@@ -50,10 +50,13 @@ def test_every_suite_path_affected_suites_names_exists(fake_processes, run_cli, 
     py = "skills/tdd/scripts/tests/py/"
     real = [e.path.relative_to(SCRIPTS.parents[2]).as_posix() for e in tests_py_index if e.path.name.startswith("test_")]
     veri, prompt = SCRIPTS_REL + "veri/affected_suites.py", SCRIPTS_REL + "prompts/developer.md"
-    code, out, _ = affected_by(fake_processes, run_cli, affected, tmp_path, [veri, prompt],
+    test = py + "unit/test_affected_suites.py"
+    code, out, _ = affected_by(fake_processes, run_cli, affected, tmp_path, [veri, prompt, test],
                                {veri: "", prompt: "", **{p: "" for p in real}})
     assert (code, set(out.splitlines()) >= {
         py + "test_ruff_tree_audit_process.py", py + "unit/test_index_names_match_use.py",
+        py + "unit/test_local_stub_scripts.py",
+        py + "test_build_develop_prompt_process.py", py + "test_build_verify_prompt_process.py",
         py + "unit/test_build_develop_prompt.py", py + "unit/test_build_verify_prompt.py"}) == (0, True)
 
 
