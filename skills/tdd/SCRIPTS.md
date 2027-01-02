@@ -520,7 +520,7 @@ What each `make` target does.
   own marks nor the conductor and anything under it see it, and an exit 2 naming the table is never a run's. A script
   a person runs by hand outside a run checks only if they export this test-only variable. Without it the script
   writes the line as before.
-  Exit codes: 0 event written or already there; 2 refused arguments or a failed write
+  Exit codes: 0 event written or already there; 1 passed on from the `VERI_AWAKE_CLOCK` command; 2 refused arguments, a failed write or no answer from that command; 3 passed on from the `VERI_AWAKE_CLOCK` command
 - `$S/metrics.sh <n> [--json]` — the event log's **reader**: prints on stdout one markdown
   `### 📊 Metrics` report of what solving issue `<n>` cost — attempts, verdicts, kills,
   retries and budgets spent, per phase and per step. A non-empty pinned `.tdd/issue-<n>-skip-verify` adds the line
