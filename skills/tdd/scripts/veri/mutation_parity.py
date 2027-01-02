@@ -93,7 +93,11 @@ def named(name, failed):
 
 def suite_results(pair):
     if pair.suite.endswith("_test.go"):
-        return {pair.old} if node_fails(pair.old) else set(), 0, 0
+        outcome = node_fails(pair.old)
+        failed = {pair.old} if outcome else set()
+        if outcome == UNBUILT:
+            failed.add(UNBUILT)
+        return failed, 0, 0
     if not pair.suite.endswith(".py"):
         return failed_cases(pair.suite)
     return failed_nodes(pair.suite, pair.old if pair.fate == COVERED else pair.suite)
@@ -160,8 +164,9 @@ def check(pair):
         if failed_cases(pair.suite)[2] != 1:
             raise died
         return OWED
-    if caught == UNBUILT:
-        print(f"the package does not build under the patch: {pair.kept}", file=sys.stderr)
+    unbuilt = pair.old if UNBUILT in failed else pair.kept if caught == UNBUILT else None
+    if unbuilt:
+        print(f"the package does not build under the patch: {unbuilt}", file=sys.stderr)
         return UNPROVEN
     if named(pair.old, failed) and (passed > 0 or total == 1 or pair.fate == COVERED):
         if caught:
