@@ -704,8 +704,7 @@ def test_rerecord_earlier_keeps_the_helpers_digest_of_a_case_whose_helper_moved_
     repo = _based(tmp_path, fed_commits)
     (tmp_path / calc).write_text(check + "\n\n" + case)
     run_cli(tests_frozen, ["record", "--step", earlier, calc], cwd=tmp_path)
-    identity = importlib.import_module("case_identity")
-    held = "helpers: %s\ttest_h\t%s" % (calc, identity.helper_digest(check + "\n\n" + case, case))
+    held = "helpers: tests/test_calc.py\ttest_h\t4956b0839803de815cde5ed0c13a9ea98632a14ac6191cb333213b977c4141b8"
     (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
     record.write_text(record.read_text() + held + "\n")
     repo.add("tests")
