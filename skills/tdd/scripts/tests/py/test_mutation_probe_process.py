@@ -711,6 +711,16 @@ def group_still_running(group, seconds):
     return True
 
 
+def kill_command_group(group, started):
+    if group is None and started.exists() and started.read_text().strip().isdigit():
+        group = int(started.read_text())
+    if group is not None:
+        try:
+            os.killpg(group, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+
+
 SIGTERM_IN_THE_WINDOW = """
 import os, signal, subprocess, sys, time
 sys.path.insert(0, sys.argv[1])
@@ -762,13 +772,7 @@ def test_6790_a_sigterm_before_the_probe_waits_for_its_command_leaves_no_process
         running = group_still_running(group, 5)
         assert (probe.returncode, running) == (128 + signal.SIGTERM, False), log.read_text()
     finally:
-        if group is None and started.exists() and started.read_text().strip().isdigit():
-            group = int(started.read_text())
-        if group is not None:
-            try:
-                os.killpg(group, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
+        kill_command_group(group, started)
 
 
 SIGTERM_BEFORE_THE_KILL = """
@@ -828,13 +832,7 @@ def test_6790_a_sigterm_after_a_timeout_and_before_the_kill_leaves_no_process_of
         running = group_still_running(group, 2)
         assert (probe.poll(), running) == (128 + signal.SIGTERM, False), log.read_text()
     finally:
-        if group is None and started.exists() and started.read_text().strip().isdigit():
-            group = int(started.read_text())
-        if group is not None:
-            try:
-                os.killpg(group, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
+        kill_command_group(group, started)
         if probe is not None:
             if probe.poll() is None:
                 probe.kill()
