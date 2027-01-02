@@ -28,7 +28,10 @@ def issue_body_fetch_answers_empty(request, monkeypatch):
 
 @pytest.fixture(autouse=True)
 def state_label_clearing_answers_removed(request, monkeypatch):
-    """The launch's gh calls taking bailed and pr-ready off the issue answered as removed."""
+    """The launch's gh calls taking bailed and pr-ready off the issue answered as removed, and its naming of the
+    session on the pointer comment done as nothing."""
+    import pointer_comment
+    monkeypatch.setattr(pointer_comment, "name_session", lambda issue: None, raising=False)
     if "reaches_state_label_boundary" in request.fixturenames:
         return
     import github
