@@ -56,7 +56,7 @@ The conductor lands that refactoring as a step of its own, then starts this step
    part of a pattern that takes more than the test's example — the usual offenders for code
    no test requires. Copy the file beside itself (`cp <file> <file>.orig`, never in a shared
    directory), remove that code, and rerun the suite holding the target case as
-   `timeout -k 10 {{GUARD_PROBE_TIMEOUT}} <the command that runs the suite holding the target case>`.
+   `timeout -k 10 {{BREAK_TIMEOUT}} <the command that runs the suite holding the target case>`.
    Still green: the code was not required, so keep the removal and delete the copy — save for
    handling whose removal would leave a call's exit code discarded: restore that in the
    plainest form the codebase already uses. Red,
