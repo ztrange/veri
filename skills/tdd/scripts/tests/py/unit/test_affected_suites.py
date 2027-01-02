@@ -390,3 +390,15 @@ def test_a_changed_module_lists_the_process_files_running_a_shim_of_another_name
 
     assert selected_for(fake_processes, run_cli, affected, tmp_path, "skills/tdd/scripts/veri/prd_tally.py", files) == [
         PY + "test_tally_process.py"]
+
+
+def test_a_changed_module_lists_the_files_split_from_its_test_file_6883(
+        fake_processes, run_cli, affected, tmp_path):
+    split = '"""In-process cases for veri/foo.py."""\nimportlib.import_module("veri.foo")\n'
+    files = {PY + "test_foo.py": "", PY + "unit/test_foo.py": "", PY + "test_foo_groups.py": split,
+             PY + "test_foo_own_cases.py": split, PY + "unit/test_foo_refusals.py": split,
+             PY + "unit/test_foo_process.py": "", PY + "test_foobar.py": "", PY + "unit/test_foobar.py": ""}
+
+    assert selected_for(fake_processes, run_cli, affected, tmp_path, "skills/tdd/scripts/veri/foo.py", files) == [
+        PY + "test_foo.py", PY + "test_foo_groups.py", PY + "test_foo_own_cases.py", PY + "unit/test_foo.py",
+        PY + "unit/test_foo_refusals.py"]
