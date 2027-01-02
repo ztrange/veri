@@ -100,11 +100,9 @@ def test_node_id_rule_and_each_red_lead_and_cases_variant_are_read_from_their_pr
 
     default, replaces = render("step"), render("step ⟦replaces-case⟧")
 
-    assert [(code, [slot for slot in slots if b"PLANTED-" + slot.upper().encode() + b"]" in out or
-                    b"PLANTED-" + slot.upper().encode() + b"\n" in out])
-            for code, out, _ in (default, replaces)] == [
-        (0, ["node-id-rule", "red-lead", "red-cases"]),
-        (0, ["node-id-rule", "red-lead-replaces-case", "red-cases-replaces-case"]),
+    assert [(code, out) for code, out, _ in (default, replaces)] == [
+        (0, b"[PLANTED-RED-LEAD][PLANTED-RED-CASES][PLANTED-NODE-ID-RULE]\n"),
+        (0, b"[PLANTED-RED-LEAD-REPLACES-CASE][PLANTED-RED-CASES-REPLACES-CASE][PLANTED-NODE-ID-RULE]\n"),
     ]
 
 
