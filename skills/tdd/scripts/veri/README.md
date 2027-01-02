@@ -925,6 +925,12 @@ Choosing and running the suites of the project veri works on: finding its test c
 - `TREE_AUDITS`: the tree-wide audit files `affected-suites.sh` adds because a `.py` changed; `mutation-probe.sh` drops them from its control and mutated runs' `TESTS=`.
 - `unquoted(path)`: a path git printed quoted, with C escapes, as the name itself; any other path unchanged.
 
+## module_tests
+- `pytest_files_of(name)`: the test files of module `name`, which `affected-suites.sh` selects when it changes.
+- `suites(pattern)`, `existing(path)`, `basename(path, suffix="")`: the sorted glob matches; `[path]` when it is a file, else `[]`; the file name, less `suffix`.
+- `SCRIPTS`, `VERI_MODULES`, `PYTEST_DIRS`: veri's scripts directory, the pattern of its modules and its two pytest directories.
+- `TREES`: the per-directory index of names and imports, which `affected_suites.main` clears on each run.
+
 ## ci_on_pr
 - `runs_on_pull_requests()`: True when `declared` gives `"1"` or, `""`, a workflow of the current directory triggers on `pull_request` or was not read (`pull_request_trigger` gives None); ValueError carrying the refusal on a bad value.
 - `declared(root=".")`: `VERI_CI_ON_PR` as `"0"` or `"1"`; when it is unset or empty, the `veri: ci on pr:` line of `root`'s `CLAUDE.md` as `"0"` or `"1"`, else `""`; ValueError naming the variable or the line on any other value. `queued_merge` passes its worktree; the other callers read the directory they run in.

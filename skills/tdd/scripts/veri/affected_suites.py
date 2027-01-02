@@ -1,11 +1,8 @@
 """affected-suites.sh's computations, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
-import ast
 import contextlib
 import fnmatch
-import glob
 import io
-import os
 import re
 import subprocess
 import sys
@@ -16,12 +13,10 @@ import markdown_sections
 import run_line
 import stem_walk
 from git import git
+from module_tests import PYTEST_DIRS, SCRIPTS, TREES, VERI_MODULES, basename, existing, pytest_files_of, suites
 from paths import PY_TESTS
 
 USAGE = "usage: affected-suites.sh <base>..<head>"
-SCRIPTS = "skills/tdd/scripts"
-VERI_MODULES = SCRIPTS + "/veri/*.py"
-PYTEST_DIRS = (PY_TESTS, PY_TESTS + "/unit")
 PYFLAKES_GATE = PY_TESTS + "/test_ruff_tree_audit_process.py"
 INDEX_NAMES_AUDIT = PY_TESTS + "/unit/test_index_names_match_use.py"
 LOCAL_STUB_AUDIT = PY_TESTS + "/unit/test_local_stub_scripts.py"
@@ -39,10 +34,6 @@ class Unplaced(Exception):
     pass
 
 
-def suites(pattern):
-    return sorted(glob.glob(pattern))
-
-
 def has_line(path, pattern):
     text = stem_walk.read(path)
     return text is not None and any(pattern.search(line) for line in text.split(b"\n"))
@@ -51,17 +42,6 @@ def has_line(path, pattern):
 def sourcing(lib, tail=b""):
     return re.compile(
         rb"^" + SPACE + rb"*(source|\.)" + SPACE + rb".*lib/" + lib + rb"\"?" + SPACE + rb"*" + tail + rb"$")
-
-
-def basename(path, suffix=""):
-    name = os.path.basename(path)
-    if suffix and name.endswith(suffix) and name != suffix:
-        name = name[: -len(suffix)]
-    return name
-
-
-def existing(path):
-    return [path] if os.path.isfile(path) else []
 
 
 HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
@@ -172,83 +152,6 @@ def pytest_whole_readers():
 
 def pytest_skill_readers():
     return [p for p, text in pytest_texts() if b"SKILL.md" in text or re.search(SECTION_CALL, text)]
-
-
-def docstring_names(path, name):
-    docstring = ast.get_docstring(ast.parse(stem_walk.read(path))) or ""
-    return re.search(r"(?<!\w)veri/%s\.py(?!\w)" % name, docstring) is not None
-
-
-def text_names(path, name):
-    return re.search(rb"veri\.%s(?!\w)" % name.encode(), stem_walk.read(path)) is not None
-
-
-def split_of(path, name, longer):
-    fitting = [m for m in longer if basename(path).startswith(("test_%s.py" % m, "test_%s_" % m))]
-    try:
-        if not fitting or docstring_names(path, name):
-            return True
-    except SyntaxError:
-        return True
-    return text_names(path, name) and not any(docstring_names(path, m) or text_names(path, m) for m in fitting)
-
-
-def pytest_files_of(name):
-    """The test files of module <name>: test_<name>.py, unit/test_<name>.py, test_<name>_*.py in both directories but
-    unit/test_<name>_process.py and the files of a veri/ module whose name <name> prefixes (unless the file's docstring
-    names veri/<name>.py or does not parse, or names no such module and the text names veri.<name> and none of them),
-    and every process test file naming the module (#4425)."""
-    unsplit = "%s/test_%s_process.py" % (PYTEST_DIRS[1], name)
-    longer = [m for m in (basename(p, ".py") for p in suites(VERI_MODULES)) if m.startswith(name + "_")]
-    return [s for d in PYTEST_DIRS for s in existing("%s/test_%s.py" % (d, name))] + [
-        s for d in PYTEST_DIRS for s in suites("%s/test_%s_*.py" % (d, name))
-        if s != unsplit and split_of(s, name, longer)] + process_files_of(name)
-
-
-IMPORT = re.compile(rb"^[ \t]*(?:import|from)[ \t]+(\w+)", re.M)
-SHIM_EXEC = re.compile(rb"^[ \t]*exec[ \t][^\n]*\bveri/(\w+)\.py\b", re.M)
-TREES = {}
-
-
-def tree_index():
-    """Read once per working directory and run, since a range of modules asks again and again: the process test files'
-    texts (`-` read as `_`), the modules under veri/ and tests/leg/ importing each name, the shims whose exec line names
-    each module, and the answers given so far."""
-    cwd = os.getcwd()
-    if cwd not in TREES:
-        imports = {}
-        for p in suites(VERI_MODULES) + suites(SCRIPTS + "/tests/leg/*.py"):
-            for imported in dict.fromkeys(IMPORT.findall(stem_walk.read(p) or b"")):
-                imports.setdefault(imported.decode(), []).append(basename(p, ".py"))
-        shims = {}
-        for p in suites(SCRIPTS + "/*.sh"):
-            for module in dict.fromkeys(SHIM_EXEC.findall(stem_walk.read(p) or b"")):
-                shims.setdefault(module.decode(), []).append(stem_walk.stem(p))
-        TREES[cwd] = (stem_walk.texts(suites(PYTEST_DIRS[0] + "/test_*_process.py")), imports, shims, {})
-    return TREES[cwd]
-
-
-def process_files_naming(name):
-    """The tests/py/test_*_process.py files that import or run module <name> (`-` read as `_`) by name: `veri.<name>`,
-    `<name>.py`, `<name>.sh` or `<shim>.sh` for each shim whose exec line names `veri/<name>.py` (`report.sh` for
-    `prd_report`), as a whole word."""
-    processes, _, shims, found = tree_index()
-    if name not in found:
-        needles = ["veri." + name, name + ".py", name + ".sh"] + [shim + ".sh" for shim in shims.get(name, [])]
-        found[name] = stem_walk.naming_in(needles, processes)
-    return found[name]
-
-
-def importers(name):
-    """The modules under veri/ and tests/leg/ whose own line imports module <name> (`import <name>` or
-    `from <name> import`)."""
-    return [user for user in tree_index()[1].get(name, []) if user != name]
-
-
-def process_files_of(name):
-    """The process test files of module <name>: those naming it, or, when none does, those naming a module that imports
-    it directly, one hop and no further, so a helper with no process file of its own is still run (#4425)."""
-    return process_files_naming(name) or [p for user in importers(name) for p in process_files_naming(user)]
 
 
 def skill_suites(f, revisions):
