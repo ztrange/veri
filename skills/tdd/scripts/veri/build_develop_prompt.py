@@ -4,6 +4,7 @@ import os
 import re
 import shlex
 import sys
+from typing import NamedTuple
 
 import early_code
 import entry
@@ -84,7 +85,14 @@ class Fragments:
     __slots__ = ("template", "bug", "marked", "freeze", "inline", "repair", "replaces_red")
 
 
-def _diff_kind_fragment(phase, revised_phase, step):
+class _PhaseStep(NamedTuple):
+    phase: str
+    revised_phase: str
+    step: str
+
+
+def _diff_kind_fragment(phase_step):
+    phase, revised_phase, step = phase_step
     markers = trailing_markers(step)
     if extra_code.recognises(step):
         return "_develop-diff-extra-code.md"
@@ -99,12 +107,13 @@ def _diff_kind_fragment(phase, revised_phase, step):
     return None
 
 
-def _marker_fragments(phase, revised_phase, step, replaces_case):
+def _marker_fragments(phase_step, replaces_case):
+    phase, revised_phase, step = phase_step
     markers = trailing_markers(step)
     marked = {}
     freeze = []
     repair = False
-    diff_kind = _diff_kind_fragment(phase, revised_phase, step)
+    diff_kind = _diff_kind_fragment(phase_step)
     if diff_kind:
         marked[DIFF_KIND_SLOT] = diff_kind
     if phase == "red" and carries_mark(markers, "ci-repair"):
@@ -141,7 +150,7 @@ def fragments(phase, revised_phase, step, has_bug):
     chosen.template = f"develop-{'revise-diff' if revised_phase == 'diff' else phase}.md"
     chosen.bug = "_develop-red-bug.md" if has_bug else None
     replaces_case = is_replaces_case_step(step)
-    marked, freeze, repair = _marker_fragments(phase, revised_phase, step, replaces_case)
+    marked, freeze, repair = _marker_fragments(_PhaseStep(phase, revised_phase, step), replaces_case)
     replaces_red = "red" in (phase, revised_phase) and replaces_case
     inline = {"NODE_ID_RULE": "_develop-node-id-rule.md",
               "RED_LEAD": "_develop-red-lead-replaces-case.md" if replaces_red else "_develop-red-lead.md"}
