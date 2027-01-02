@@ -4,7 +4,7 @@ import subprocess
 
 import pytest
 
-from queued_merge_process_support import SCRIPTS
+from merge_queue_process_support import SCRIPTS
 from repo_builder import git
 from stub_script import write_stub
 

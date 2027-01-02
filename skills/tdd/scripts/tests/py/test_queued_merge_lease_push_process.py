@@ -5,7 +5,7 @@ import subprocess
 
 import pytest
 
-from queued_merge_process_support import FAKE_GH_GREEN, SCRIPTS, plant
+from merge_queue_process_support import FAKE_GH_GREEN, SCRIPTS, plant
 
 FAKE_GIT_PUSH_REFUSED = """#!/bin/sh
 echo "git $*" >> "$CALL_LOG"
