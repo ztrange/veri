@@ -745,6 +745,7 @@ What a leaf is told (the prompt builders) and what it answers (the `KEY: value` 
 - `red-divergence.sh`: read a red leaf's report on stdin.
 - `red-setup.sh`: record a verified Red's `SETUP:` count.
 - `refactor-owed.sh`: append, render and list refactor-owed items.
+- `rejection_reason`: what a revise or exhausted prompt makes of the rejection reason.
 - `refactor-triage.sh`: read a refactor leaf's candidates.
 - `seam-outcome.sh`: read a develop-seam leaf's report on stdin.
 - `report_formats`: the terminal report formats a develop prompt declares, parsed from its text.

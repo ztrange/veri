@@ -1,6 +1,8 @@
 """The green freeze slot fillers of build_develop_prompt.py are read from prompt fragments, not constants."""
 import importlib.util
 
+import pytest
+
 from conftest import SCRIPTS
 
 FREEZE = "_develop-green-freeze-rule.md"
@@ -187,3 +189,21 @@ def test_6441_a_green_or_refactor_revise_prompt_drops_the_covering_tests_line_an
     stripped = (b"OUTCOME: o\nREPORT-FORMAT revise | keys OUTCOME: AGAINST_UNMODIFIED: PREDICTED_FAILURE: "
                 b"PREDICTION: | suite exempt: x\n")
     assert (red, green, refactor) == ((0, template, b""), (0, stripped, b""), (0, stripped, b""))
+
+
+@pytest.mark.parametrize("revised_phase", ["green", ""], ids=["green revise", "exhausted"])
+def test_6725_worded_rewords_each_test_text_line_and_leaves_every_other_line_unchanged(revised_phase):
+    from veri import rejection_reason
+
+    reason = (b"REJECT\n"
+              b"TEST_TEXT: \t  tests/test_a.py:7 a stale name \n"
+              b"TEST_TEXT:tests/test_b.py:8\n"
+              b"  veri/prod.py:12 a value is untested\n"
+              b"the verifier wrote TEST_TEXT: tests/test_c.py:9\n")
+
+    assert rejection_reason.worded(reason, revised_phase) == (
+        b"REJECT\n"
+        b"Frozen test text, which you may not edit, so not yours to fix: tests/test_a.py:7 a stale name \n"
+        b"Frozen test text, which you may not edit, so not yours to fix: tests/test_b.py:8\n"
+        b"  veri/prod.py:12 a value is untested\n"
+        b"the verifier wrote TEST_TEXT: tests/test_c.py:9\n")
