@@ -15,3 +15,7 @@
 - test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_replacement_proof_shared_file.py`, the first case's `tree`, `listed` and `diff` helpers (lines 59-75) repeat those inside `feed_git_trees` (lines 92-108), so the first case could call `feed_git_trees`
 - test-only | Duplicated Code: Extract Function — in the same file, the repo, `.tdd` and ledger setup, the `commit` helper and the `develop-breaks.out` report writing repeat across the five cases, including the new JS pin case (lines 311-352)
 - test-only | Long Function: Extract Function — every case in that file has a body longer than 30 lines, so their shared setup could move into helpers
+### fix what verify-branch rejected: UNPINNED: the search for earlier groups stops at the open step, so the `[replacement]` steps of groups after the ready group add no cases to the proof ⟦branch-repair⟧ ⟦criterion 4⟧
+- test-only | Duplicated Code: Extract Function — in `test_replacement_proof_shared_file.py`, have the first `--files` case call `feed_git_trees` instead of its own copy of `tree`, `listed` and `diff`
+- test-only | Duplicated Code: Extract Function — in `test_replacement_proof_shared_file.py`, share the repo, ledger and `commit` setup, the break report and the case-recording `probe` that the cases repeat, including the new later-groups case
+- test-only | Large Module: Extract Class — `test_replacement_proof_shared_file.py` is 422 lines, over 400; move the shared fixtures and fakes into `replacement_proof_support`, or split the cases into two files
