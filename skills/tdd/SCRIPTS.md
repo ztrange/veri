@@ -589,7 +589,7 @@ What each `make` target does.
   cloud session (`CLAUDE_CODE_REMOTE=true`) the target is the branch `refs/heads/veri-sessions/<session_id>`, as
   `run_records._target` does for runs. It pushes nothing while a GitHub outage holds git operations and nothing from a
   directory with no `origin`; a failed push writes one stderr line and the exit stays **0**.
-  Exit codes: 0 always, failures included
+  Exit codes: 0 recorded or not, failures included; 2 unexpected argument
 - `$S/over-budget.sh <tier> <seconds> <usual>` — say whether one recorded test-command run
   was slow enough to be worth a word: **exit 0** = over budget, **exit 1** = not, **exit 2** =
   `VERI_UNIT_BUDGET` or `VERI_TIME_WARN_RATIO` cannot be read (the same misconfiguration
