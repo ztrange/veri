@@ -45,6 +45,7 @@ Directly under `tests/py/`, beside `conftest.py`; import them flat (`from repo_b
 
 - `case_size_guards.py`: the admission guards (autouse fixtures that fail a small case which starts git or a test runner, lists a repo directory, forces a failure through permission bits ...), their exemption tables, `register_markers` and the collection hook; conftest imports every name, so `conftest.<name>` works.
 - `diff_step_redundant_process_support.py`: the constants and `removal_repo` the `test_diff_step_redundant_*_process.py` files share.
+- `diff_step_support.py`: the `Fake` script stand-in, `make_diff` (the body of the `diff` fixture) and the constants the `unit/test_diff_step*.py` files share.
 - `dispatch_world.py`: `FakeWorld(*ticks, role_state=(), unreadable=False)`, a scripted in-memory adapter for `dispatch.World`; the keys a tick may carry are in its docstring.
 - `event_roster.py`: `emitted_events()` (every event name emitted under `skills/`, found by scanning for the shell and in-process emit calls) and `documented_events(text)`; behind `unit/test_journal_event_roster.py`.
 - `fast_tier_guard.py`: the fast tier's admission guard, `offences(root, exemptions, indexed)` names the lines of test files that start a process or wait; behind `test_fast_tier_guard.py`.
