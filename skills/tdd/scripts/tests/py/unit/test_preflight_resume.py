@@ -254,7 +254,7 @@ def test_4023_a_worktree_not_handed_back_runs_none_of_the_handed_back_calls(driv
 
 
 def test_5586_a_relaunch_with_restart_pending_makes_no_rebase_call_and_writes_no_resume_rebase_event(drive):
-    (drive.wt / ".tdd" / "restart-pending").write_text("")
+    (drive.wt / ".tdd" / "restart-pending").write_text("%d\n" % os.getpid())
 
     code, out, fake = drive(ledger=True, handed_back=True)
 
