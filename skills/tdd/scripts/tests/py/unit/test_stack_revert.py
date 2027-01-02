@@ -159,6 +159,10 @@ def test_reverts_every_commit_of_n_by_kt5_newest_first_as_one_commit_on_the_tip_
     assert world.pushed == [(REVERTED, "stack", sha(5))]
     added = [step for step in world.steps if step[0] == "add"]
     assert added == [("add", "%s%d" % (world.path, world_pid(world)), sha(5))]
+    own = added[0][1]
+    writes = [list(argv[1:4]) for argv in world.processes.argvs
+              if argv[0] == "git" and {"revert", "commit"} & set(argv[1:4])]
+    assert writes == [["-C", own, "revert"], ["-C", own, "commit"]]
 
 
 def world_pid(world):
