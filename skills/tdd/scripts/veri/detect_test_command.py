@@ -19,9 +19,12 @@ QUIET_TIER = "quiet test files"
 ONE_FILE_TIER = "one test file"
 BRANCH_CHECKS_TIER = "branch checks"
 ALL_TIER = "all"
-# The bytes of CLAUDE.md and veri.toml; one left None is read at the root.
-Texts = collections.namedtuple("Texts", "claude_md veri_toml", defaults=(None, None))
-UNREAD = Texts()
+# A root, with the bytes of its CLAUDE.md and veri.toml; one left None is read at the root.
+Project = collections.namedtuple("Project", "root claude_md veri_toml", defaults=(None, None))
+
+
+def project_of(root):
+    return root if isinstance(root, Project) else Project(root)
 
 
 class Answer(Exception):
@@ -192,14 +195,15 @@ def claude_md_of(root, path=None):
     return read(path) if text is None and os.path.isfile(path) else text
 
 
-def declared_command(tier, root, texts=UNREAD):
+def declared_command(tier, root):
+    project = project_of(root)
     toml_keys = {ONE_FILE_TIER: "one_file", QUIET_TIER: "quiet", BRANCH_CHECKS_TIER: "branch_checks"}
-    declared = toml_command(root, toml_keys.get(tier, tier), texts.veri_toml)
+    declared = toml_command(project.root, toml_keys.get(tier, tier), project.veri_toml)
     if declared is not None:
         return os.fsencode(declared)
     if not tier:
         return None
-    claude_md = claude_md_of(root) if texts.claude_md is None else texts.claude_md
+    claude_md = claude_md_of(project.root) if project.claude_md is None else project.claude_md
     if claude_md is None:
         return None
     # The tiers whose CLAUDE.md marker ends in a bare colon, `veri: <tier>: <command>`, not ` tests:`.
@@ -208,17 +212,19 @@ def declared_command(tier, root, texts=UNREAD):
     return declared_in_text(claude_md, b"veri: " + os.fsencode(tier) + suffix)
 
 
-def decide(tier, issue, root, texts=UNREAD):
+def decide(tier, issue, root):
+    project = project_of(root)
+    root = project.root
     if tier not in NEVER_FROM_ISSUE and issue and os.path.isfile(issue):
         try:
             answer_from_file(issue, b"Test command:")
         except Answer as found:
             if found.command != resolved("fast", issue, root) and not selects_subset(found.command, root):
                 raise
-    declared = declared_command(tier, root, texts)
+    declared = declared_command(tier, project)
     if declared is not None:
         raise Answer(declared)
-    if tier in DECLARED_ONLY or texts.claude_md is not None:
+    if tier in DECLARED_ONLY or project.claude_md is not None:
         return
     if tier == QUIET_TIER:
         if pytest_configured(root):
@@ -229,8 +235,8 @@ def decide(tier, issue, root, texts=UNREAD):
     infer(root)
 
 
-def resolved(tier, issue, root, texts=UNREAD):
-    return answered(decide, tier, issue, root, texts)
+def resolved(tier, issue, root):
+    return answered(decide, tier, issue, root)
 
 
 def issue_line(root):
