@@ -36,7 +36,7 @@ def test_probe_sent_sigterm_while_the_command_runs_restores_the_file_and_leaves_
     git("add", "target.txt")
     git("commit", "-q", "-m", "fixture")
     started = tmp_path.parent / (tmp_path.name + "-started")
-    probe = subprocess.Popen([str(PROBE), str(target), "alpha", "beta", "--", "sh", "-c", 'echo $$ > "$1"; exec sleep 20', "sh", str(started)],
+    probe = subprocess.Popen([str(PROBE), str(target), "alpha", "beta", "--", "sh", "-c", 'if grep -q beta "$2"; then echo $$ > "$1"; exec sleep 20; fi', "sh", str(started), str(target)],
                              cwd=tmp_path, stderr=subprocess.PIPE, text=True)
     try:
         deadline = time.monotonic() + 10
