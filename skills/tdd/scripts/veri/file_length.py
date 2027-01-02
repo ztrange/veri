@@ -70,6 +70,7 @@ def declared_limits():
 def main(argv):
     if argv[:1] == ["--idle"]:
         if len(argv) == 2 and argv[1].isdecimal() and int(argv[1]):
+            git.required_default_branch()
             return 0
         return entry.refuse(usage=USAGE)
     unrecorded = argv[:1] == ["--unrecorded"]
