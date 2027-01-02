@@ -173,6 +173,26 @@ def test_5778_the_setup_line_runs_in_the_scratch_worktree_before_the_case(tmp_pa
     assert result.returncode == 0, result.stderr
 
 
+@pytest.mark.process("fails-at-base.sh, git worktree and the veri.toml setup and one-test-file commands, all real, in a throwaway repository")
+def test_6840_the_veri_toml_setup_command_of_the_scratch_worktree_runs_ahead_of_its_claude_md_line(tmp_path):
+    claude = "veri: setup: exit 3\nveri: one test file: PYTHONPATH=. ./runner.sh \"$1\"\n"
+    toml = ("[commands]\n"
+            "setup = '''printf '#!/bin/sh\\nexec python3 \"$1\"\\n' > runner.sh && chmod +x runner.sh'''\n")
+    repo = new_repo(tmp_path / "repo")
+    base = commit_all(repo, "base", **{"calc.py": "def old():\n    return 1\n", "CLAUDE.md": claude,
+                                       "veri.toml": toml})
+    commit_all(repo, "run", **{"calc.py": "def old():\n    return 1\n\n\ndef new():\n    return 2\n",
+                               "veri.toml": "[commands]\nsetup = 'exit 4'\n",
+                               "tests/test_new.py": "import calc\nassert calc.new() == 2\n"})
+    (repo / ".tdd").mkdir()
+    (repo / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
+
+    result = subprocess.run([str(SCRIPTS / "fails-at-base.sh"), "7", "tests/test_new.py"], cwd=repo,
+                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+
+    assert result.returncode == 0, result.stderr
+
+
 @pytest.mark.process("fails-at-base.sh, git worktree and the setup command, all real, in a throwaway repository")
 def test_5778_a_setup_line_ending_non_zero_exits_2_naming_the_code_and_runs_no_case(tmp_path):
     marker = tmp_path / "ran"
