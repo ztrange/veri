@@ -45,9 +45,7 @@ def no_bytecode_env():
 
 
 def failed_cases(suite):
-    run = subprocess.run([os.path.join(".", suite)], capture_output=True, text=True,
-                         stdin=subprocess.DEVNULL,
-                         env=no_bytecode_env())
+    run = captured([os.path.join(".", suite)])
     lines = run.stdout.splitlines()
     failed = {line[len("FAIL - "):] for line in lines if line.startswith("FAIL - ")}
     count = COUNT_LINE.match(lines[-1]) if lines else None
