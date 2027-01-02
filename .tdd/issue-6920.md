@@ -1,0 +1,3 @@
+# Plan for #6920 — Runs stop proposing to move a module constant into a function
+
+- [ ] `skills/tdd/SMELLS.md` carries the SM67 row of this issue's Requirements and stays at most 60 lines; change: the Met when cell of the Leaky Scope row says the smell is met when a module-level name that is not a constant is used by 1 function only, or a variable lives wider than its uses, and says that a constant is a module-level name bound once and never changed afterwards, such as a usage text or a compiled pattern, and is never a Leaky Scope; the refactorings that answer the row, and every other row and rule, stay as they are ⟦skill-edit⟧ ⟦criterion 1⟧
