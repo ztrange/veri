@@ -183,7 +183,7 @@ Relaying = collections.namedtuple("Relaying", "start binary collectors")
 
 
 def prepare_environment(env, issue):
-    dev_session = env.get("CLAUDE_CODE_REMOTE_SESSION_ID")
+    dev_session = pointer_comment.remote_session_id(env)
     strip_session_env(env)
     if dev_session:
         env["VERI_DEV_SESSION"] = dev_session
