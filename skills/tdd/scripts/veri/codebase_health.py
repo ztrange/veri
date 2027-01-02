@@ -36,14 +36,6 @@ UNIT_SECONDS = "unit_seconds"
 RUN_KEYS = (UNIT_TESTS, UNIT_SECONDS, FUNCTIONS_TESTED)
 GO_UNDECLARING = re.compile(rb"""/\*.*?\*/|//[^\n]*|`[^`]*`|(["'])(?:\\.|[^\\])*?\1""", re.DOTALL)
 SOURCE_SUFFIXES = (PYTHON_SUFFIX, GO_SUFFIX, ".sh", ".js", ".css")
-KEEP_PROFILE = """#!/bin/sh
-"$@"
-status=$?
-for arg; do
-    case $arg in -test.coverprofile=*) cp "${{arg#*=}}" "$(mktemp {}.XXXXXX)" ;; esac
-done
-exit $status
-"""
 
 
 def is_test_file(name):
@@ -229,6 +221,14 @@ def go_dependencies(reasons):
 
 
 def keep_each_profile(scratch, profile):
+    KEEP_PROFILE = """#!/bin/sh
+"$@"
+status=$?
+for arg; do
+    case $arg in -test.coverprofile=*) cp "${{arg#*=}}" "$(mktemp {}.XXXXXX)" ;; esac
+done
+exit $status
+"""
     wrapper = os.path.join(scratch, "exec")
     with open(wrapper, "w") as script:
         script.write(KEEP_PROFILE.format(profile))
