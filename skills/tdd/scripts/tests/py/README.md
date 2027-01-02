@@ -59,6 +59,7 @@ Directly under `tests/py/`, beside `conftest.py`; import them flat (`from repo_b
 - `preflight_main_tree.py`: the autouse fixture `main_tree_from_the_listing`, which makes `run_dir.main_tree` answer the first worktree of a preflight case's `run_script` fake; a case file gets it by importing the name.
 - `process_fake_detection.py`: `installs_a_subprocess_fake(source)` (text or parsed nodes), which test source installs its own fake on `subprocess`; behind `unit/test_local_process_fakes.py`.
 - `process_fakes.py`: the `fake_processes` implementation (`installer`, `FakePopen`, `FakeProcesses`); its module docstring is the interface of the fake.
+- `queued_merge_process_support.py`: The fake gh and git and the planting helper that the queued-merge.sh process files share.
 - `rebase_onto_default_process_support.py`: the helper `_4922_table` the `test_rebase_onto_default_*_process.py` files share.
 - `replacement_proof_support.py`: The ledger lines and the fed-commits builder the test_replacement_proof*.py files share.
 - `repo_builder.py`: `new_repo(path, branch="main")`, `new_bare_repo(path, branch="main")` and `commit_all(repo, message, **files)`, throwaway real git repositories; the case carries `process("git ...")`. `new_repo` runs `git init` once per branch per worker and copies that template after (#3931): never `git init` in a case.
