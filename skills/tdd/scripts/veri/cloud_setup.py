@@ -29,7 +29,7 @@ def main(argv):
     code = _build(venv)
     if code:
         return code
-    for repo in [os.getcwd()] if git.ok("remote", "get-url", "origin") else [ROOT]:
+    for repo in [ROOT] + ([os.getcwd()] if git.ok("remote", "get-url", "origin") else []):
         if git.default_branch(cwd=repo, remote=False) is None:
             if git.network("remote", "set-head", "origin", "--auto", cwd=repo).returncode:
                 return entry.refuse("cloud-setup: could not set refs/remotes/origin/HEAD in " + repo)
