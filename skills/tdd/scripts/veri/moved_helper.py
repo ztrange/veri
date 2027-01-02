@@ -82,7 +82,12 @@ def helper_digests_moved(name, text, body):
         yield body_digest("\n".join(sorted(assertion_lines(first_named([text] + held, body)))))
 
 
-_DEFINITION = r"\b(?:(?:function|func|def)\s+(?:\([^)]*\)\s*)?|(?:const|let|var)\s+)(%s)\b"
+_UNNESTED = r"""[^()"'`]|"[^"]*"|'[^']*'|`[^`]*`"""
+_PARAMETERS = r"\((?:%s|\((?:%s|\((?:%s)*\))*\))*\)" % ((_UNNESTED,) * 3)
+_ARROW = r"(?:async\b\s*)?(?:[\w$]+|(?:<[^()]*>\s*)?" + _PARAMETERS + r"(?:\s*:[^=]*)?)\s*=>"
+_ASSIGNED_FUNCTION = r"\w+\s*(?::(?:=>|[^=\n])*)?=\s*(?:(?:async\s+)?function\b|" + _ARROW + ")"
+_DEFINITION = (r"\b(?:(?:function|func|def)\s+(?:\([^)]*\)\s*)?|(?:const|let|var)\s+(?=" + _ASSIGNED_FUNCTION
+               + r"))(%s)\b")
 _JS_SUFFIX = re.compile(r"\.[cm]?[jt]sx?$")
 
 
