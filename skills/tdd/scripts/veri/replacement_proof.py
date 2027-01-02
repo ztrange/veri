@@ -120,8 +120,8 @@ def component_files(group, n):
     """files_added of every ⟦replacement⟧ step of the plan, cut to what <group>'s own commits changed."""
     steps = ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(CHECKOUT, n)))
     built = [step.text for step in steps if ledger.has_kind(step.text, ledger.REPLACEMENT_MARK)]
-    changed = changed_by(group, n)
-    return [path for path in files_added(built, n) if path in changed]
+    changed, own = changed_by(group, n), files_added(group, n)
+    return [path for path in files_added(built, n) if path in changed and (path in own or not path.startswith(".tdd/"))]
 
 
 def with_earlier_groups(group, n):

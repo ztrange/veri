@@ -187,3 +187,43 @@ def test_6916_each_row_also_runs_the_cases_of_the_earlier_groups_that_added_or_c
 
     cases = [f"tests/test_{name}.py::test_{name}" for name in ("adder", "adder_more", "changer", "ready")]
     assert (code, err, ran) == (0, "", [cases] * 5)
+
+
+def test_6916_files_lists_no_record_under_tdd_as_a_file_the_ready_group_extended(
+    tmp_path, run_cli, fed_commits, fake_processes
+):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+    repo = fed_commits(branch="tdd/7-x")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    ledger = records / "issue-7.md"
+    lines = [
+        SEAM_DONE,
+        REPLACEMENT_DONE,
+        MIGRATE_DONE.replace("the callers", "the first callers"),
+        SEAM_DONE.replace("parse", "dump"),
+        REPLACEMENT_DONE.replace("reads", "writes"),
+        MIGRATE_OPEN,
+    ]
+    opened = [line.replace("[x]", "[ ]").split(" ⟂ ")[0].rstrip("\n") + "\n" for line in lines]
+    extended = ["component.py", ".tdd/issue-7-refactor-owed.md", ".tdd/issue-7-metrics.md"]
+
+    def commit(done, *written):
+        ledger.write_text("".join(lines[:done] + opened[done:]), encoding="utf-8")
+        for path in written:
+            (tmp_path / path).write_text(f"# {path} after {done}\n", encoding="utf-8")
+        repo.add(".tdd/issue-7.md", *written)
+        repo.commit(f"step {done}")
+
+    commit(0)
+    commit(1)
+    commit(2, *extended)
+    commit(3)
+    commit(4)
+    commit(5, *extended)
+    (records / "issue-7-preflight").write_text(f"worktree={tmp_path}\n", encoding="utf-8")
+    feed_git_trees(repo, fake_processes)
+
+    code, out, _ = run_cli(replacement_proof, ["7", "--files"], cwd=tmp_path)
+
+    assert (code, out.splitlines()) == (0, ["component.py"])
