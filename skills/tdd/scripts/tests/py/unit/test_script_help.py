@@ -264,12 +264,13 @@ def _sentences(entry):
     return [" ".join(entry[start:end].split()) for start, end in zip(starts, ends, strict=True)]
 
 
-def _last_stating_each_code(sentences):
-    last = {}
-    for index, sentence in enumerate(sentences):
-        if re.search(r"\b[Ee]xit(?:s|ed|ing)?\b", sentence):
-            last.update(dict.fromkeys(re.findall(r"(?<!\w)[0-3](?!\w|\.\d)", sentence), index))
-    return last
+def _is_exit_codes_line(line):
+    head = "  Exit codes: "
+    parts = [re.fullmatch(r"([0-3]) \S.*", part) for part in line.removeprefix(head).split("; ")]
+    if not line.startswith(head) or not all(parts):
+        return False
+    codes = [part[1] for part in parts]
+    return codes == sorted(set(codes))
 
 
 def _not_printed_in_order(text, labelled):
@@ -298,16 +299,12 @@ def test_main_without_full_prints_the_last_sentence_of_each_own_exit_code_of_eve
         code, out, _ = run_cli(script_help, [name])
         if name == "seam-settle.sh":
             out = out.partition("\nSeam contracts (")[0] + "\n"
-        sentences = _sentences(entry)
-        last = _last_stating_each_code(sentences)
-        wanted = [("first sentence" if index == 0 else
-                   "exit " + ",".join(sorted(c for c, at in last.items() if at == index)), sentences[index])
-                  for index in sorted({0, *last.values()})]
-        closing = out.rstrip("\n").rpartition("\n")[2]
-        alone = "\n".join([*(sentence for _, sentence in wanted), closing]) + "\n"
+        own = entry.splitlines()[-1]
+        if not _is_exit_codes_line(own):
+            failures[name] = (code, [f"no exit codes line, but {own!r}"])
+            continue
+        wanted = [("first sentence", _sentences(entry)[0]), ("exit codes line", " ".join(own.split()))]
         wrong = list(_not_printed_in_order(" ".join(out.split()), wanted))
-        if len(out) > 3000 and (name in named or len(alone) <= 3000):
-            wrong.append(f"{len(out)} characters")
         if code != 0 or wrong:
             failures[name] = (code, wrong)
 
@@ -318,7 +315,8 @@ def test_main_without_full_prints_the_last_sentence_holding_a_code_that_no_exit_
         run_cli, script_help, tmp_path, monkeypatch):
     earlier = "A 3 also means " + "very " * 700 + "late."
     after = [f"Exit 1 is case {number:03} of the run." for number in range(120)]
-    sentences = ["`$S/demo.sh` reads.", earlier, "A **3** means nothing to do.", "A 1 shows as `3` here.", *after]
+    sentences = ["`$S/demo.sh` reads.", *after, earlier, "A **3** means nothing to do.", "A 1 shows as `3` here.",
+                 "Exit codes: 1 a case of the run; 3 nothing to do"]
     (tmp_path / "SCRIPTS.md").write_text("- " + "\n  ".join(sentences) + "\n")
     monkeypatch.setattr(script_help, "__file__", str(tmp_path / "scripts" / "veri" / "script_help.py"))
 
@@ -331,7 +329,8 @@ def test_main_without_full_keeps_the_last_exit_word_sentence_of_a_code_over_a_la
         run_cli, script_help, tmp_path, monkeypatch):
     earlier, stated = "Exit 3 is an old case.", "With nothing left the exit is 3."
     after = [f"Exit 1 is case {number:03} of the run." for number in range(120)]
-    sentences = ["`$S/demo.sh` reads.", earlier, stated, "It retries 3 times.", *after]
+    sentences = ["`$S/demo.sh` reads.", earlier, *after, stated, "It retries 3 times.",
+                 "Exit codes: 1 a case of the run; 3 nothing left"]
     (tmp_path / "SCRIPTS.md").write_text("- " + "\n  ".join(sentences) + "\n")
     monkeypatch.setattr(script_help, "__file__", str(tmp_path / "scripts" / "veri" / "script_help.py"))
 
@@ -385,7 +384,8 @@ def test_main_without_full_never_cuts_the_exit_word_sentence_whose_code_sits_onl
     earlier, stated = "Exit `3` is an old case.", "With nothing left the exit is `3`."
     spanned, bare = "It ends with `exit 2`.", "It is non-zero for `3` files."
     after = [f"Exit 1 is case {number:03} of the run." for number in range(120)]
-    sentences = ["`$S/demo.sh` reads.", earlier, stated, spanned, bare, *after]
+    sentences = ["`$S/demo.sh` reads.", earlier, bare, *after, stated, spanned,
+                 "Exit codes: 1 a case of the run; 2 an end; 3 nothing left"]
     (tmp_path / "SCRIPTS.md").write_text("- " + "\n  ".join(sentences) + "\n")
     monkeypatch.setattr(script_help, "__file__", str(tmp_path / "scripts" / "veri" / "script_help.py"))
 
@@ -398,12 +398,12 @@ def test_main_without_full_never_cuts_the_exit_word_sentence_whose_code_sits_onl
 
 def test_main_without_full_keeps_the_closing_line_plain_when_the_uncuttable_sentences_pass_3000_6825(
         run_cli, script_help, tmp_path, monkeypatch):
-    stated = "Exit 2 means " + "very " * 700 + "late."
+    stated = "Exit codes: 2 " + "very " * 700 + "late"
     filler = ["It keeps a long cache of every step that it has read, so that a later call is quick."] * 3
     monkeypatch.setattr(script_help, "__file__", str(tmp_path / "scripts" / "veri" / "script_help.py"))
 
     def run(*earlier):
-        sentences = ["`$S/huge.sh` reads.", *earlier, stated, *filler]
+        sentences = ["`$S/huge.sh` reads.", *earlier, *filler, stated]
         (tmp_path / "SCRIPTS.md").write_text("- " + "\n  ".join(sentences) + "\n")
         return run_cli(script_help, ["huge.sh"])[1].splitlines()
 
@@ -420,7 +420,8 @@ def test_main_without_full_keeps_a_codes_own_sentence_over_a_later_regex_digit_o
     later = ["A sha that is not `^[0-9a-f]{7,40}$` exits 2.",
              "A `VERI_CI_ON_PR` other than `1` or empty is an **exit 2**."]
     after = [f"Exit 2 is case {number:03} of the run." for number in range(120)]
-    sentences = ["`$S/demo.sh` reads.", *own, *later, *after]
+    sentences = ["`$S/demo.sh` reads.", *after, *own, *later,
+                 "Exit codes: 0 PASS; 1 REJECT; 2 bad sha, bad setting or a case of the run"]
     (tmp_path / "SCRIPTS.md").write_text("- " + "\n  ".join(sentences) + "\n")
     monkeypatch.setattr(script_help, "__file__", str(tmp_path / "scripts" / "veri" / "script_help.py"))
 
