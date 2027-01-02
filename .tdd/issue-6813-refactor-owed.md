@@ -15,3 +15,4 @@
 taken | Data Clumps: Introduce Parameter Object — `name, text, body` travel together in the signatures of `helper_digest_beside` and `helper_digest_imported` in `skills/tdd/scripts/veri/case_identity.py`
 not-done | transform-rejected | Data Clumps: Introduce Parameter Object — `name, text, body` travel together in the signatures of `helper_digest_beside` and `helper_digest_imported` in `skills/tdd/scripts/veri/case_identity.py`
 not-done | no-progress | Data Clumps: Introduce Parameter Object — `name, text, body` travel together in the signatures of `helper_digest_beside`, `helper_digest_imported` and `helper_digests_moved` in `skills/tdd/scripts/veri/case_identity.py`
+taken | Large Module: Move Function — `skills/tdd/scripts/veri/case_identity.py` is 404 lines (limit 400); move the moved-helper lookup (`_helper_block`, `_python_def_lines`, `_paths_holding`, `_held_in_a_file`, `helper_digests_moved`, `helper_unheld`, `_helper_digests_at`) into its own module
