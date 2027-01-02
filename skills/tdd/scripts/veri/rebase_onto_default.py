@@ -18,6 +18,10 @@ import stack_branch
 from git import git
 
 USAGE = "usage: rebase-onto-default.sh [--graded-only] | --resolved <onto-sha>"
+MERGE_BASE = "merge-base"
+IS_ANCESTOR = "--is-ancestor"
+FETCH_ATTEMPTS = 3
+NOTHING_TO_DO = 3
 refuse = functools.partial(entry.refuse, prefix="rebase-onto-default: ")
 
 
@@ -91,10 +95,10 @@ def branch_base(onto):
         recorded = recorded_base()
     except OSError:
         recorded = ""
-    if recorded and git("merge-base", "--is-ancestor", recorded, "HEAD", text=True,
-                        stderr=subprocess.DEVNULL).returncode == 0:
+    if recorded and git(MERGE_BASE, IS_ANCESTOR, recorded, "HEAD", text=True,
+                    stderr=subprocess.DEVNULL).returncode == 0:
         return recorded
-    return output("merge-base", "HEAD", onto)
+    return output(MERGE_BASE, "HEAD", onto)
 
 
 def renumber_requirement_ids(onto):
@@ -136,7 +140,7 @@ def record_branch_base(onto, done, doing=None):
         try:
             run_pins.write_branch_base(main, issue, onto)
         except OSError as error:
-            doing = doing or f"{'up to date with' if done == 3 else 'rebased onto'} {onto}, but"
+            doing = doing or f"{'up to date with' if done == NOTHING_TO_DO else 'rebased onto'} {onto}, but"
             return refuse(f"{doing} could not re-record"
                           f" the branch base {record}: {error.strerror}")
     return done
@@ -160,7 +164,7 @@ def resolved(args):
     onto = args[0]
     if not re.fullmatch(r"[0-9a-f]{7,40}", onto):
         return refuse(f"--resolved {onto} is not a hex commit name")
-    if git("merge-base", "--is-ancestor", onto, "HEAD", text=True).returncode != 0:
+    if git(MERGE_BASE, IS_ANCESTOR, onto, "HEAD", text=True).returncode != 0:
         return refuse(f"HEAD does not contain {onto}; nothing to re-record")
     # The replaced base, printed so a reset to the pre-rebase sha can put it back.
     try:
@@ -218,16 +222,19 @@ def resolve_onto():
         return None, refuse("refs/remotes/origin/HEAD is not set — no default branch to rebase onto")
     if down:
         onto = output("rev-parse", default)
-    elif git("fetch", "-q", "origin", text=True,
-           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
-        return None, refuse("git fetch of origin failed")
     else:
-        remote = git("ls-remote", "origin", f"refs/heads/{default}", text=True,
-                     stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-        if remote.returncode != 0:
-            return None, refuse(f"git ls-remote of refs/heads/{default} on origin failed")
-        onto = output("rev-parse", f"origin/{default}")
-        if onto != re.match(r"\S*", remote.stdout).group():
+        for attempt in range(FETCH_ATTEMPTS):
+            if git("fetch", "-q", "origin", text=True,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0 and attempt == 0:
+                return None, refuse("git fetch of origin failed")
+            remote = git("ls-remote", "origin", f"refs/heads/{default}", text=True,
+                         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+            if remote.returncode != 0 and attempt == 0:
+                return None, refuse(f"git ls-remote of refs/heads/{default} on origin failed")
+            onto = output("rev-parse", f"origin/{default}")
+            if onto == re.match(r"\S*", remote.stdout).group():
+                break
+        else:
             return None, refuse(f"origin/{default} is stale — it is not the sha origin reports")
     return onto, 0
 
@@ -306,9 +313,9 @@ def rebase(argv):
     refused = reapply_set_aside(saved)
     if refused:
         return refused
-    if git("merge-base", "--is-ancestor", onto, "HEAD", text=True).returncode == 0:
+    if git(MERGE_BASE, IS_ANCESTOR, onto, "HEAD", text=True).returncode == 0:
         # Up to date still re-records: a rebase whose record write failed must not leave the old base behind.
-        return record_branch_base(onto, 3)
+        return record_branch_base(onto, NOTHING_TO_DO)
     pre = output("rev-parse", "HEAD")
     held = held_duplicates(pre, branch_base(onto))
     if held:
