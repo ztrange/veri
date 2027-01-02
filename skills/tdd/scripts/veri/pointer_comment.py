@@ -79,15 +79,24 @@ def held_comments(issue):
             if (c.get("body") or "").startswith(HEADING) and (c.get("user") or {}).get("login") == login]
 
 
+def say_no_answer(issue, failed):
+    said = " ".join(failed.detail.split())
+    sys.stderr.write("pointer-comment: no answer from gh writing #%s's pointer comment%s\n"
+                     % (issue, ": " + said if said else ""))
+
+
 def name_session(issue):
     """Have the held comment's `session:` line name this session; nothing when the environment names none."""
     session = session_id()
     if not session:
         return
-    for comment in held_comments(issue):
-        body = "\n".join(SESSION + session if line.startswith(SESSION) else line
-                         for line in comment["body"].split("\n"))
-        github.gh_comment_edit(comment["id"], github.published(body))
+    try:
+        for comment in held_comments(issue):
+            body = "\n".join(SESSION + session if line.startswith(SESSION) else line
+                             for line in comment["body"].split("\n"))
+            github.gh_comment_edit(comment["id"], github.published(body))
+    except github.NoAnswer as failed:
+        say_no_answer(issue, failed)
 
 
 def render(issue, pushed_at):
@@ -146,9 +155,7 @@ def write(issue, pushed_at=None):
                 return 0
         remember(remembered, written_id)
     except github.NoAnswer as failed:
-        said = " ".join(failed.detail.split())
-        sys.stderr.write("pointer-comment: no answer from gh writing #%s's pointer comment%s\n"
-                         % (issue, ": " + said if said else ""))
+        say_no_answer(issue, failed)
         return 2
     return 0
 

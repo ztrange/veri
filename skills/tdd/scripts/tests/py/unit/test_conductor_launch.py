@@ -16,7 +16,7 @@ import time
 import types
 
 import pytest
-from test_pointer_comment import FakeIssue
+from test_pointer_comment import FakeIssue, FakeIssueRefusingEdits
 
 SCRIPTS = pathlib.Path(__file__).resolve().parents[3]
 for path in (SCRIPTS, SCRIPTS / "veri"):
@@ -853,3 +853,25 @@ def test_6802_a_launch_names_the_launching_session_in_the_pointer_comment_before
 
     expected = [line if not line.startswith("session: ") else "session: " + named for line in held]
     assert (code, seen) == (0, [[expected]])
+
+
+@pytest.mark.parametrize("refused", ["read", "edit"])
+def test_6802_a_launch_whose_pointer_comment_update_gets_no_answer_still_runs_claude_and_says_so_in_one_line(
+        launching, main_tree, monkeypatch, capsys, fake_processes, hub, signals_restored, refused):
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE_SESSION_ID", "cse_6802new")
+    (main_tree / "SKILL.md").write_text("# skill\n")
+    started = []
+
+    def claude(line, **kwargs):
+        started.append(True)
+        return 7, "", ""
+
+    issue = FakeIssueRefusingEdits(fake_processes, comments=["### 📍 Run state\n\nsession: cse_6802dead\n"],
+                                   branch="main", extra={"claude": claude, "git": (0, "", "")})
+    issue.fail_comments = refused == "read"
+    issue.refusing = refused == "edit"
+
+    code = launching.launch(str(main_tree), "4242", None)
+
+    said = capsys.readouterr().err.splitlines()
+    assert (code, started, len(said), "#4242" in "".join(said)) == (7, [True], 1, True)
