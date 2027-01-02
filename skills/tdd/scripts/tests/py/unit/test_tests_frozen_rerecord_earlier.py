@@ -996,3 +996,53 @@ def test_check_earlier_accepts_a_moved_helper_beside_a_different_definition_in_a
     code = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=tmp_path)[0]
 
     assert (rerecorded, unchanged, code) == (0, (0, ""), 1)
+
+
+def test_check_earlier_reads_revisions_back_to_the_oldest_one_whose_helpers_match_the_recorded_digest_6813(
+        tmp_path, run_cli, tests_frozen, fed_commits):
+    earlier, edit, later = STEPS
+    calc, helpers = "tests/test_calc.py", "tests/helpers.py"
+    other, other_helpers = "tests/test_other.py", "tests/other_helpers.py"
+    prepare = "def prepare(x):\n    assert x > 0\n    return x\n"
+    build = "def build(x):\n    return x\n"
+    verify = "def verify(x):\n    assert x == 2\n"
+    case, other_case = "def test_h():\n    check(prepare(1))\n", "def test_g():\n    verify(build(2))\n"
+    repo = _based(tmp_path, fed_commits)
+    text, other_text = (PY_CHECK + "\n\n" + prepare + "\n\n" + case,
+                        verify + "\n\n" + build + "\n\n" + other_case)
+    (tmp_path / calc).write_text(text)
+    (tmp_path / other).write_text(other_text)
+    run_cli(tests_frozen, ["record", "--step", earlier, calc, other], cwd=tmp_path)
+    identity = importlib.import_module("case_identity")
+    held, other_held = ("helpers: %s\t%s\t%s" % (name, test, identity.helper_digest(
+        source, identity.bodies_of(source, test)[0]))
+        for name, test, source in ((calc, "test_h", text), (other, "test_g", other_text)))
+    (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
+    lines = record.read_text()
+    record.write_text(lines + held + "\n" + other_held + "\n")
+    repo.add(calc, other)
+    repo.commit("red")
+    ledger = tmp_path / LEDGER
+    ledger.write_text("- [x] %s\n- [x] %s\n- [ ] %s\n" % STEPS)
+    repo.add(LEDGER)
+    repo.commit("ledger")
+    (tmp_path / helpers).write_text("def prepare(x):\n    return x\n")
+    text = "from helpers import prepare\n\n\n" + PY_CHECK + "\n\n" + case
+    (tmp_path / calc).write_text(text)
+    (tmp_path / other_helpers).write_text(build.replace("return x", "return x + 1"))
+    (tmp_path / other).write_text("from other_helpers import build\n\n\n" + verify + "\n\n" + other_case)
+    rerecord = "helpers: %s\ttest_h\t%s" % (calc, identity.helper_digest(text, identity.bodies_of(text, "test_h")[0]))
+    record.write_text(lines + rerecord + "\n" + other_held + "\n")
+    repo.add(calc, helpers, other, other_helpers)
+    repo.commit("change the other helpers, re-recording the digest that changes")
+    (tmp_path / helpers).write_text("def prepare(x):\n    return x\n\n\n" + PY_CHECK)
+    (tmp_path / calc).write_text("from helpers import check, prepare\n\n\n" + case)
+    (tmp_path / other_helpers).write_text(build.replace("return x", "return x + 1") + "\n\n" + verify)
+    (tmp_path / other).write_text("from other_helpers import build, verify\n\n\n" + other_case)
+    repo.add(calc, helpers, other, other_helpers)
+    repo.commit("move the remaining helpers, unchanged")
+
+    rerecorded = run_cli(tests_frozen, ["rerecord-earlier", str(ledger), "--step", edit], cwd=tmp_path)[0]
+    checked = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=tmp_path)[:2]
+
+    assert (rerecorded, checked) == (0, (1, "test_g (%s)\n" % earlier))
