@@ -133,3 +133,29 @@ def test_6801_in_a_cloud_session_run_from_a_repository_whose_origin_names_no_def
     assert (code, out, len(lines)) == (2, "", 1), err
     assert "refs/remotes/origin/HEAD" in lines[0]
     assert str(target) in lines[0]
+
+
+@pytest.mark.process("real git: a target repository whose only remote is upstream, and a second repository standing in for veri's")
+def test_6801_in_a_cloud_session_run_from_a_repository_with_no_origin_remote_it_exits_0_leaving_it_alone(
+        tmp_path, run_cli, monkeypatch):
+    cloud_setup = importlib.import_module("veri.cloud_setup")
+    upstream, target = new_repo(tmp_path / "upstream", "trunk"), new_repo(tmp_path / "target")
+    veri, venv = new_repo(tmp_path / "veri"), tmp_path / "venv"
+    commit_all(upstream, "base", allow_empty=True)
+    commit_all(target, "base", allow_empty=True)
+    git(target, "remote", "add", "upstream", str(upstream))
+    lock = "pytest\n"
+    commit_all(veri, "lock", **{"requirements-dev.txt": lock})
+    origin_head_at(veri)
+    venv.mkdir()
+    (venv / ".veri-lock-sha256").write_text(hashlib.sha256(lock.encode()).hexdigest())
+    monkeypatch.setattr(cloud_setup, "ROOT", str(veri))
+    monkeypatch.setattr(os, "geteuid", lambda: 1000)
+    monkeypatch.delenv("CLAUDE_ENV_FILE", raising=False)
+    before = (git(target, "for-each-ref"), (target / ".git" / "config").read_text())
+
+    code, out, err = run_cli(cloud_setup, [], env={"CLAUDE_CODE_REMOTE": "true", "VERI_VENV": str(venv)},
+                             cwd=target)
+
+    assert (code, out, err) == (0, "", "")
+    assert (git(target, "for-each-ref"), (target / ".git" / "config").read_text()) == before
