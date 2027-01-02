@@ -80,6 +80,7 @@ DECLARED_ONLY = ("one test file", "lint", "branch checks")
 COLON_MARKED = DECLARED_ONLY + (QUIET_TIER,)
 # The tiers an issue's `Test command:` never answers.
 NEVER_FROM_ISSUE = ("fast", QUIET_TIER) + DECLARED_ONLY
+TOML_KEYS = {"one test file": "one_file", QUIET_TIER: "quiet", "branch checks": "branch_checks"}
 
 
 def at(root, name):
@@ -124,7 +125,7 @@ def decide(tier, issue, root, claude_md=None):
             if found.command != resolved("fast", issue, root) and not selects_subset(found.command, root):
                 raise
     declared_only = tier in DECLARED_ONLY or claude_md is not None
-    declared = setting.value_of(root, "commands", tier)
+    declared = setting.value_of(root, "commands", TOML_KEYS.get(tier, tier))
     if declared is not None:
         raise Answer(os.fsencode(declared))
     if tier and claude_md is None and has(root, CLAUDE_MD):

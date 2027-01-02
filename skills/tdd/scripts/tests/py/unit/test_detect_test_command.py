@@ -619,3 +619,30 @@ def test_cli_each_tier_takes_its_command_from_veri_toml_then_claude_md_then_infe
     (repo / "veri.toml").write_text(toml + "all = 'bin/toml-all'\n")
 
     assert answers(None) == [(0, "pytest -q\n", "")]
+
+
+def test_cli_veri_toml_gives_the_all_one_test_file_quiet_lint_and_branch_checks_tiers_ahead_of_claude_md_and_the_issue_still_leads_all(
+        tmp_path, run_cli, detect):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "CLAUDE.md").write_text("# notes\n\nveri: all tests: `bin/md-all`\nveri: one test file: `bin/md-one \"$1\"`\n"
+                                    "veri: quiet test files: `bin/md-quiet`\nveri: lint: `bin/md-lint`\n"
+                                    "veri: branch checks: `bin/md-branch`\n")
+    (repo / "veri.toml").write_text("[commands]\nall = 'bin/toml-all'\none_file = 'bin/toml-one \"$1\"'\n"
+                                    "quiet = 'bin/toml-quiet'\nlint = 'bin/toml-lint'\n"
+                                    "branch_checks = 'bin/toml-branch'\n")
+    body = tmp_path / "body.md"
+    body.write_text("## Notes\n\nTest command: bin/issue-suite\n")
+    tiers = ("all", "one test file", "quiet test files", "lint", "branch checks")
+
+    got = {tier: cli(run_cli, detect, "--tier", tier, str(repo)) for tier in tiers}
+    got["all, with an issue"] = cli(run_cli, detect, "--tier", "all", "--issue", str(body), str(repo))
+
+    assert got == {
+        "all": (0, "bin/toml-all\n", ""),
+        "one test file": (0, 'bin/toml-one "$1"\n', ""),
+        "quiet test files": (0, "bin/toml-quiet\n", ""),
+        "lint": (0, "bin/toml-lint\n", ""),
+        "branch checks": (0, "bin/toml-branch\n", ""),
+        "all, with an issue": (0, "bin/issue-suite\n", ""),
+    }
