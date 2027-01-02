@@ -117,3 +117,31 @@ def test_main_given_idle_exits_2_saying_the_clone_is_shallow_only_when_its_histo
     assert (code, out) == (2, ""), err
     assert "shallow" in err and "usage:" not in err, err
     assert run_cli(file_length, ["--idle", "7"], cwd=str(tmp_path / "deep"))[:2] == (1, "idle.py 401 400\n")
+
+
+@pytest.mark.process("file-length --idle's git calls in a repository built by repo_builder, its commits and merges dated")
+def test_main_given_idle_takes_a_file_a_merge_within_those_days_brought_a_change_of_as_changed_however_old_the_commit(
+        tmp_path, run_cli, monkeypatch):
+    file_length = importlib.import_module("veri.file_length")
+    repo = repo_builder.new_repo(tmp_path / "repo")
+
+    def dated(days_ago):
+        for variable in ("GIT_AUTHOR_DATE", "GIT_COMMITTER_DATE"):
+            monkeypatch.setenv(variable, f"@{int(time.time()) - days_ago * 86400} +0000")
+
+    long = "x\n" * 401
+    dated(30)
+    repo_builder.commit_all(repo, "base", **{"idle.py": long, "merged.py": long})
+    for days_ago, branch, name in ((25, "late", "merged.py"), (22, "early", "idle.py")):
+        dated(days_ago)
+        repo_builder.git(repo, "checkout", "-q", "-b", branch, "main")
+        repo_builder.commit_all(repo, "on a branch", **{name: long + "y\n"})
+    repo_builder.git(repo, "checkout", "-q", "main")
+    for days_ago, branch in ((20, "early"), (2, "late")):
+        dated(days_ago)
+        repo_builder.git(repo, "merge", "-q", "--no-ff", "-m", "merge", branch)
+    repo_builder.origin_head_at(repo)
+
+    code, out, err = run_cli(file_length, ["--idle", "7"], cwd=str(repo))
+
+    assert (code, out) == (1, "idle.py 402 400\n"), err
