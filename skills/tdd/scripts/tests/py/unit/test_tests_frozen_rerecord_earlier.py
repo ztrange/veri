@@ -140,9 +140,15 @@ def test_rerecord_earlier_derives_the_step_base_from_its_own_commits_when_an_ear
         before = record.read_bytes()
         code = run_cli(tests_frozen, ["rerecord-earlier", str(ledger), "--step", edit], cwd=root,
                        env={"VERI_ISSUE": "9"})[0]
-        results.append((code, record.read_bytes() != before))
+        held = [line for line in record.read_text().splitlines() if line.startswith(("case: ", "body: "))]
+        results.append((code, record.read_bytes() != before, held))
 
-    assert results == [(0, True), (0, False)]
+    after_readd = "48248f046b3259915da6b80013776de97d209f60542d43e4bc2fd9c809f10b79"
+    untouched = "727c9750ea98541e9276d9768e1b0a63f5853f1c14ddb3e0675bbac5ce39b175"
+
+    assert results == [
+        (0, True, ["case: test_pinned_3468", "body: %s\ttest_pinned_3468\t%s" % (SUITE, after_readd)]),
+        (0, False, ["case: test_pinned_3468", "body: %s\ttest_pinned_3468\t%s" % (SUITE, untouched)])]
 
 
 def test_rerecord_earlier_keeps_the_record_of_a_case_edited_in_a_commit_before_the_step_base_and_check_earlier_names_it_2199(
