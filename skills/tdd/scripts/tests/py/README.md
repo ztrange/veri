@@ -58,6 +58,7 @@ Directly under `tests/py/`, beside `conftest.py`; import them flat (`from repo_b
 - `process_fakes.py`: the `fake_processes` implementation (`installer`, `FakePopen`, `FakeProcesses`); its module docstring is the interface of the fake.
 - `rebase_onto_default_process_support.py`: the helper `_4922_table` the `test_rebase_onto_default_*_process.py` files share.
 - `repo_builder.py`: `new_repo(path, branch="main")`, `new_bare_repo(path, branch="main")` and `commit_all(repo, message, **files)`, throwaway real git repositories; the case carries `process("git ...")`. `new_repo` runs `git init` once per branch per worker and copies that template after (#3931): never `git init` in a case.
+- `run_leaf_process_support.py`: Helpers shared by the `test_run_leaf_*_process.py` files: the workspace, the fake leaf and the stub claude.
 - `shim_audit.py`: `shim_problems`, `entry_bypass_problems`, `shim_source_problems` over `skills/tdd/scripts`; behind `test_shims.py`.
 - `skill_leaf_env_support.py`: the `Probe`, the stage of linked scripts (`stage_recorder`) and the recorders the `test_skill_leaf_env*.py` files share.
 - `skill_sections.py`: `section(skill, heading)`, `heading_window`, `plain`, `has` ... read a heading's slice of SKILL.md-like prose with markup stripped.
