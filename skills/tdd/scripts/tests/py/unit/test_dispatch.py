@@ -2146,10 +2146,11 @@ def test_5027_main_names_only_the_overlap_prs_in_queue_blocked_when_the_rest_of_
 
 
 def _lsof_answering(directory, stdout):
-    """A fake of lsof's runner: the process boundary only. It answers <stdout>'s pids for `lsof -t +D <directory>` and as `p<pid>` field lines for `lsof -F pc +D <directory>`."""
+    """A fake of lsof's runner: the process boundary only. It answers <stdout>'s pids for `lsof -t +D <directory>` and as `p<pid>` field lines for `lsof -F pc +D <directory>`, with or without `-w`."""
     def run(argv, **kwargs):
-        assert argv in (["lsof", "-t", "+D", directory], ["lsof", "-F", "pc", "+D", directory])
-        if argv[1] == "-F":
+        assert argv in (["lsof", "-t", "+D", directory], ["lsof", "-F", "pc", "+D", directory],
+                        ["lsof", "-w", "-F", "pc", "+D", directory])
+        if "-F" in argv:
             stdout_for_call = "".join(f"p{pid}\n" for pid in stdout.split())
         else:
             stdout_for_call = stdout
