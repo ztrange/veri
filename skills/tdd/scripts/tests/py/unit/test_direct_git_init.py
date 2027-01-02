@@ -14,6 +14,7 @@ import ast
 # repo_builder.new_repo and delete its line: unit/test_shared_test_file_rules.py fails on a listed file that no longer runs
 # it. Entries may be removed, NEVER added; it also fails on a file not listed that runs it. One line per file keeps
 # parallel migrations from conflicting. A file whose only sites are `--bare` stays: new_repo has no bare form yet.
+# A file made by splitting a listed file (PRD 072) may be listed when the cases moved into it already did this.
 FILES_RUNNING_GIT_INIT = (
     "test_add_ledger_step_process.py",
     "test_branch_gate_process.py",
@@ -55,7 +56,12 @@ FILES_RUNNING_GIT_INIT = (
     "test_queued_merge_process.py",
     "test_ready_check_process.py",
     "test_rebase_graded_only_process.py",
+    "test_rebase_onto_default_appends_not_reapplied_process.py",
+    "test_rebase_onto_default_kept_appends_process.py",
+    "test_rebase_onto_default_ownership_process.py",
     "test_rebase_onto_default_process.py",
+    "test_rebase_onto_default_row_ids_process.py",
+    "test_rebase_onto_default_set_aside_process.py",
     "test_replan_process.py",
     "test_report_process.py",
     "test_requirements_tracked_process.py",
