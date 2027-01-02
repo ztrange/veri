@@ -84,3 +84,23 @@ def test_6849_the_break_timeout_slot_from_a_preflight_record_is_never_under_120(
     code, out, err = run_cli(module, ["legacy", str(spec), "make test", str(ledger)], cwd=tmp_path)
 
     assert (code, out.split()) == (0, ["120", "shared"]), err
+
+
+def test_6849_the_break_timeout_slot_from_a_preflight_record_is_never_over_600(tmp_path, monkeypatch, run_cli):
+    module = importlib.import_module("veri.build_develop_prompt")
+    prompts = tmp_path / "prompts"
+    prompts.mkdir()
+    (prompts / "develop-legacy.md").write_text("{{BREAK_TIMEOUT}}\n{{SHARED}}\n")
+    (prompts / "_develop-shared.md").write_text("shared\n")
+    monkeypatch.setattr(module, "PROMPTS", str(prompts))
+    monkeypatch.delenv("VERI_MUTATION_PROBE_TIMEOUT", raising=False)
+    monkeypatch.delenv("VERI_ISSUE", raising=False)
+    spec = tmp_path / "issue-12-spec.md"
+    spec.write_text("the spec\n")
+    (tmp_path / "issue-12-preflight").write_text("baseline=92\nfull=492\n")
+    ledger = tmp_path / "issue-12.md"
+    ledger.write_text("# Plan for #12\n")
+
+    code, out, err = run_cli(module, ["legacy", str(spec), "make test", str(ledger)], cwd=tmp_path)
+
+    assert (code, out.split()) == (0, ["600", "shared"]), err
