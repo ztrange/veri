@@ -96,9 +96,10 @@ def _files_defining(helper, language):
 
 
 def _reaches(case_text, block):
-    head = re.match(_DEFINITION % r"\w+", block)
+    unindented = block.lstrip()
+    head = re.match(_DEFINITION % r"\w+", unindented)
     return bool(head) and any(_files_holding(block)) and not any(
-        other != block
+        other != unindented
         for path in _files_defining(head.group(1), _language(case_text.name))
         for other in _definitions(tree_text(path), head.group(1)))
 
