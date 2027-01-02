@@ -602,6 +602,30 @@ def test_functions_tested_counts_only_the_called_function_when_a_default_on_its_
     assert (code, printed.get("functions"), printed.get("functions_tested")) == (0, 2, 1), err
 
 
+@pytest.mark.process("git ls-files and a real pytest run by the fast command, importing defaults that end on a body line")
+def test_functions_tested_counts_only_the_called_function_when_a_default_begun_above_ends_on_its_body_line_6694(
+        tmp_path, run_cli, monkeypatch, request):
+    monkeypatch.setitem(STARTS_PYTEST_EXEMPT, f"test_codebase_health_process.py::{request.node.name}",
+                        "codebase_health.py runs the measured repository's tests with pytest")
+    codebase_health = importlib.import_module("veri.codebase_health")
+    repo = new_repo(tmp_path / "repo")
+    (repo / "CLAUDE.md").write_text("veri: fast tests: `python3 -m pytest`\n")
+    (repo / "shapes.py").write_text(
+        "# below line 1\n"
+        "def never(a=(lambda:\n"
+        "        0)()): return a\n"
+        "def called(a=(lambda:\n"
+        "        0)()): return a\n")
+    (repo / "test_cases.py").write_text(
+        "import shapes\n\n\ndef test_calls_one():\n    assert shapes.called() == 0\n")
+    commit_all(repo, "cases")
+
+    code, out, err = run_cli(codebase_health, [], cwd=repo)
+
+    printed = json.loads(out or "{}")
+    assert (code, printed.get("functions"), printed.get("functions_tested")) == (0, 2, 1), err
+
+
 def environment_with_pytest_and_no_coverage(path):
     venv.EnvBuilder(with_pip=False, symlinks=True).create(path)
     site = next(path.glob("lib/python*/site-packages"))
