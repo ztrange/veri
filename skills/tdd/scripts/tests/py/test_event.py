@@ -9,6 +9,7 @@ import sys
 import pytest
 
 from repo_builder import new_repo
+from stub_script import write_stub
 
 SCRIPTS = pathlib.Path(__file__).resolve().parents[2]
 for path in (SCRIPTS, SCRIPTS / "veri"):
@@ -191,17 +192,17 @@ def test_main_runs_veri_awake_clock_as_one_argv_word_on_path_writing_its_stdout_
     (tmp_path / "notexec").mkdir()
     log = tmp_path / "starts"
     clocks = {
-        bin_dir / "myclock": '#!/bin/sh\nread line\necho "$line" >> "$LOG"\necho clock-err >&2\nprintf \'abc\\n\\n\'\n',
-        spaced / "empty": '#!/bin/sh\necho start >> "$LOG"\n',
-        bin_dir / "noshebang": "printf '9\\n'\n",
-        bin_dir / "fails": "#!/bin/sh\necho 5\nexit 1\n",
-        bin_dir / "nothing": "#!/bin/sh\necho 5\nexit 3\n",
-        bin_dir / "outofrange": "#!/bin/sh\necho 5\nexit 4\n",
-        bin_dir / "killed": "#!/bin/sh\necho 5\nkill -TERM $$\n",
+        bin_dir / "myclock": 'read line\necho "$line" >> "$LOG"\necho clock-err >&2\nprintf \'abc\\n\\n\'\n',
+        spaced / "empty": 'echo start >> "$LOG"\n',
+        bin_dir / "fails": "echo 5\nexit 1\n",
+        bin_dir / "nothing": "echo 5\nexit 3\n",
+        bin_dir / "outofrange": "echo 5\nexit 4\n",
+        bin_dir / "killed": "echo 5\nkill -TERM $$\n",
     }
     for path, text in clocks.items():
-        path.write_text(text)
-        path.chmod(0o755)
+        write_stub(path, text)
+    (bin_dir / "noshebang").write_text("printf '9\\n'\n")
+    (bin_dir / "noshebang").chmod(0o755)
     monkeypatch.setenv("PATH", f"{bin_dir}:{os.environ['PATH']}")
     monkeypatch.setenv("LOG", str(log))
 
@@ -411,8 +412,7 @@ def test_event_run_through_a_symlink_to_the_scripts_directory_appends_to_the_wor
     (tmp_path / "linked-scripts").symlink_to(SCRIPTS)
     (tmp_path / "run").mkdir()
     clock = tmp_path / "awake-clock"
-    clock.write_text("#!/bin/sh\necho 7\n")
-    clock.chmod(0o755)
+    write_stub(clock, "echo 7\n")
     before = sorted(os.listdir(SCRIPTS))
 
     done = subprocess.run([str(tmp_path / "linked-scripts" / "event.sh"), "symlinked-mark"],
@@ -429,8 +429,7 @@ def test_event_suite_repair_retired_exits_0_and_appends_one_line_naming_the_suit
         tmp_path, run_cli, event):
     step = "⟦suite-repair⟧ the full suite is red"
     clock = tmp_path / "awake-clock"
-    clock.write_text("#!/bin/sh\necho 7\n")
-    clock.chmod(0o755)
+    write_stub(clock, "echo 7\n")
 
     code, out, err = run_cli(event, ["suite-repair-retired"], cwd=tmp_path, env={
         "VERI_AWAKE_CLOCK": str(clock), "VERI_STEP": step})

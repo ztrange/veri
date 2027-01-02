@@ -8,6 +8,7 @@ import pytest
 
 from conftest import INTERPRETER_VENV
 from repo_builder import new_bare_repo, new_repo
+from stub_script import write_stub
 
 SCRIPTS = Path(__file__).resolve().parents[2]
 BASE = "The widget is blue.\nIt is round.\nIt stays silent.\n"
@@ -20,8 +21,7 @@ REQUIREMENTS = """## guide/unit.md
 | A1 | The widget is blue. | because |
 | A2 | The widget never hums. | because |
 """
-PASS_STUB = """#!/bin/sh
-cat > /dev/null
+PASS_STUB = """cat > /dev/null
 printf '%s\\n' '{"type":"result","subtype":"success","is_error":false,"result":"BEGIN GRADES\\nA1: PASS - ok\\nA2: PASS - ok\\nVERDICT: PASS\\nEND GRADES"}'
 """
 
@@ -67,8 +67,7 @@ def test_2575_a_graded_conflict_resolved_with_the_branch_side_is_re_signed_by_th
     git("add", "guide/GRADED")
     git("rebase", "--continue")
     claude = tmp_path / "claude"
-    claude.write_text(PASS_STUB)
-    claude.chmod(0o755)
+    write_stub(claude, PASS_STUB)
     regrade = subprocess.run(["bash", "-c", block], cwd=work, capture_output=True, text=True,
                              env={**env, "S": str(SCRIPTS), "CLAUDE_BIN": str(claude)})
     owed = subprocess.run([str(SCRIPTS / "prose-owed.sh"), str(work)], env=env, capture_output=True, text=True)
@@ -115,8 +114,7 @@ def test_4429_the_regrade_block_regrades_branch_signed_heading_units_decoded_and
         + "skills/tdd/SKILL.md#100%25%20sure " + "b" * 64 + " 2026-01-01 id prefix\n" + main_line)
     git("commit", "-q", "-am", "branch signs two heading units, and a resolution duplicates main's line")
     claude = tmp_path / "claude"
-    claude.write_text(PASS_STUB)
-    claude.chmod(0o755)
+    write_stub(claude, PASS_STUB)
 
     regrade = subprocess.run(["bash", "-c", block], cwd=work, capture_output=True, text=True, stdin=subprocess.DEVNULL,
                              env={**env, "S": str(SCRIPTS), "CLAUDE_BIN": str(claude)})

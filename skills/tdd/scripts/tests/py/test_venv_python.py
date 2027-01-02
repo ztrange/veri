@@ -5,6 +5,8 @@ import subprocess
 
 import pytest
 
+from stub_script import write_stub
+
 SCRIPTS = pathlib.Path(__file__).resolve().parents[2]
 
 PROBES = r'''
@@ -25,8 +27,7 @@ def test_venv_dir_is_veri_venv_or_home_default_and_venv_python_is_its_executable
         directory.mkdir(parents=True)
     stubs = (path / "python3", venv / "bin" / "python3", default / "bin" / "python3")
     for stub in stubs:
-        stub.write_text("#!/bin/sh\n")
-        stub.chmod(0o755)
+        write_stub(stub, "")
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "HOME": str(home), "PATH": str(path), "LIB": str(SCRIPTS / "lib" / "venv-python.sh"),
            "VENV": str(venv), "ABSENT": str(absent)}
@@ -45,8 +46,7 @@ def test_2623_venv_python_refuses_a_dangling_venv_interpreter_instead_of_falling
     for directory in (path, venv / "bin"):
         directory.mkdir(parents=True)
     fallback = path / "python3"
-    fallback.write_text("#!/bin/sh\n")
-    fallback.chmod(0o755)
+    write_stub(fallback, "")
     interpreter = venv / "bin" / "python3"
     interpreter.symlink_to(tmp_path / "gone")
     env = {"VERI_HOME": os.environ["VERI_HOME"],
@@ -68,8 +68,7 @@ def test_2623_venv_python_refuses_a_venv_interpreter_that_is_a_regular_file_with
     for directory in (path, venv / "bin"):
         directory.mkdir(parents=True)
     fallback = path / "python3"
-    fallback.write_text("#!/bin/sh\n")
-    fallback.chmod(0o755)
+    write_stub(fallback, "")
     interpreter = venv / "bin" / "python3"
     interpreter.write_text("#!/bin/sh\n")
     interpreter.chmod(0o644)

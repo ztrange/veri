@@ -7,6 +7,7 @@ import subprocess
 import pytest
 
 from conftest import SCRIPTS
+from stub_script import write_stub
 
 UNIT = SCRIPTS / "tests" / "py" / "unit" / "test_emitted_text.py"
 
@@ -31,8 +32,7 @@ def test_3368_reproducing_command_of_a_mismatched_pin_prints_the_cksum_the_test_
 
 def _interleaving_pin_reproduce_command(monkeypatch, run_cli, tmp_path):
     stub = tmp_path / "interleave.sh"
-    stub.write_text("#!/bin/sh\necho out1\necho err1 >&2\necho out2\nexit 2\n")
-    stub.chmod(0o755)
+    write_stub(stub, "echo out1\necho err1 >&2\necho out2\nexit 2\n")
     name = os.path.relpath(stub, SCRIPTS)
     spec = importlib.util.spec_from_file_location("emitted_text_pins_under_test", UNIT)
     pins = importlib.util.module_from_spec(spec)
@@ -65,8 +65,7 @@ def test_3408_reproducing_command_prints_the_pin_cksum_and_leaves_no_temp_files_
     shims = tmp_path / "shims"
     shims.mkdir()
     shim = shims / "mktemp"
-    shim.write_text('#!/bin/sh\nexec %s "%s/f.XXXXXX"\n' % (shutil.which("mktemp"), scratch))
-    shim.chmod(0o755)
+    write_stub(shim, 'exec %s "%s/f.XXXXXX"\n' % (shutil.which("mktemp"), scratch))
     ran = subprocess.run(["bash", "-c", command], cwd=SCRIPTS.parents[2], stdin=subprocess.DEVNULL,
                          capture_output=True, text=True, env={**os.environ, "PATH": "%s:%s" % (shims, os.environ["PATH"])})
     assert (ran.stdout.strip(), sorted(p.name for p in scratch.iterdir())) == (pins.cksum(b"exit 2\nout1\nout2\nerr1\n"), [])
@@ -77,8 +76,7 @@ def test_3408_reproducing_command_passes_every_argument_to_the_script_verbatim(m
     argv = ["a b", "it's", 'say "hi"', "$HOME", "`id`", "x;y", "*", ""]
     record = tmp_path / "argv.bin"
     stub = tmp_path / "echo-argv.sh"
-    stub.write_text('#!/bin/sh\nprintf \'%%s\\0\' "$@" > "%s"\nexit 2\n' % record)
-    stub.chmod(0o755)
+    write_stub(stub, 'printf \'%%s\\0\' "$@" > "%s"\nexit 2\n' % record)
     name = os.path.relpath(stub, SCRIPTS)
     spec = importlib.util.spec_from_file_location("emitted_text_pins_under_test", UNIT)
     pins = importlib.util.module_from_spec(spec)

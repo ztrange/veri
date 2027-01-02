@@ -8,6 +8,7 @@ import pytest
 
 from rebase_onto_default_process_support import _4922_table
 from repo_builder import new_bare_repo, new_repo
+from stub_script import write_stub
 
 
 @pytest.fixture
@@ -189,8 +190,7 @@ def test_main_hands_every_tracked_file_it_rewrote_in_a_cloud_root_run_worktree_t
            "feat: another run merged (#2)")
     git(seed, "push", "-q", str(origin), "main")
     hook = clone / ".git" / "hooks" / "pre-commit"
-    hook.write_text("#!/bin/sh\nexit 1\n")
-    hook.chmod(0o755)
+    write_stub(hook, "exit 1\n")
     ledger = checkout / ".tdd" / "issue-1.md"
     ledger.write_text(ledger.read_text() + "- [ ] step two\n")
 

@@ -6,6 +6,7 @@ import sys
 import pytest
 
 from conftest import ROOT, SCRIPTS
+from stub_script import write_stub
 
 REQUIREMENT = "needs bash 5 or newer"
 FLOOR = next(line.split("=", 1)[1] for line in (SCRIPTS / "lib" / "venv-python.sh").read_text().splitlines()
@@ -22,9 +23,8 @@ def run(argv, cwd, **env):
 
 def claude_stub(tmp_path):
     stub = tmp_path / "claude"
-    stub.write_text('#!/bin/sh\n: > "$LAUNCHED"\n'
+    write_stub(stub, ': > "$LAUNCHED"\n'
                     'if [ "$1" = auth ]; then echo \'{"loggedIn": true}\'; exit 0; fi\necho "2.1.0 (Claude Code)"\n')
-    stub.chmod(0o755)
     return stub
 
 
@@ -32,8 +32,7 @@ def fake_venv(tmp_path, name, body):
     venv = tmp_path / name
     (venv / "bin").mkdir(parents=True)
     python = venv / "bin" / "python3"
-    python.write_text('#!/bin/sh\ncase "$1" in *.py) : > "$(dirname "$0")/../used"; exec "%s" "$@" ;; esac\n' % sys.executable + body)
-    python.chmod(0o755)
+    write_stub(python, 'case "$1" in *.py) : > "$(dirname "$0")/../used"; exec "%s" "$@" ;; esac\n' % sys.executable + body)
     return venv
 
 

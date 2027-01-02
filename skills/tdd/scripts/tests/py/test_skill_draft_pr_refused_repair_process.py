@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pytest
 
+from stub_script import write_stub
+
 SKILL = Path(__file__).resolve().parents[3] / "DRAFT-PR.md"
 ANCHOR = re.compile(r"^\$S/add-ledger-step\.sh .*⟦suite-repair⟧")
 
@@ -27,14 +29,13 @@ def _run_refused_block(tmp_path, adjudicate_left_exit):
     assert block.strip(), "no add-ledger-step.sh ⟦suite-repair⟧ block in DRAFT-PR.md — nothing could be run"
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
-    stubs = {"add-ledger-step.sh": "#!/bin/sh\nexit 2\n",
-             "adjudicate.sh": f"#!/bin/sh\nexit {adjudicate_left_exit}\n",
-             "ledger-steps.sh": "#!/bin/sh\necho step-one\n",
-             "classify-bail.sh": '#!/bin/sh\necho "$1"\n',
-             "event.sh": '#!/bin/sh\necho "$*" >> "$PWD/events.log"\n'}
+    stubs = {"add-ledger-step.sh": "exit 2\n",
+             "adjudicate.sh": f"exit {adjudicate_left_exit}\n",
+             "ledger-steps.sh": "echo step-one\n",
+             "classify-bail.sh": 'echo "$1"\n',
+             "event.sh": 'echo "$*" >> "$PWD/events.log"\n'}
     for name, body in stubs.items():
-        (bin_dir / name).write_text(body)
-        (bin_dir / name).chmod(0o755)
+        write_stub(bin_dir / name, body)
     work = tmp_path / "work"
     (work / ".tdd").mkdir(parents=True)
     env = {"VERI_HOME": os.environ["VERI_HOME"],

@@ -8,6 +8,7 @@ import pytest
 
 from conftest import SCRIPTS
 from repo_builder import new_repo
+from stub_script import write_stub
 
 GIT_ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 
@@ -84,9 +85,8 @@ def test_issue_2579_restore_production_names_a_partial_restore_when_clean_fails_
     (repo / "src" / "added.py").write_text("EXTRA = 1\n")
     shim = tmp_path / "bin"
     shim.mkdir()
-    (shim / "git").write_text('#!/bin/sh\n[ "$1" = clean ] && { echo "fatal: clean refused" >&2; exit 128; }\n'
+    write_stub(shim / "git", '[ "$1" = clean ] && { echo "fatal: clean refused" >&2; exit 128; }\n'
                               'exec "%s" "$@"\n' % shutil.which("git"))
-    (shim / "git").chmod(0o755)
 
     ran = subprocess.run(["sh", str(SCRIPTS / "restore-production.sh"), "test_new.py"], cwd=repo,
                          capture_output=True, text=True,
@@ -271,10 +271,8 @@ def _git_failing_on(tmp_path, subcommand):
     stub = tmp_path / "stub-bin"
     stub.mkdir()
     real = shutil.which("git")
-    (stub / "git").write_text(
-        '#!/bin/sh\nif [ "$1" = "%s" ]; then echo "fatal: stubbed %s failure" >&2; exit 128; fi\nexec %s "$@"\n'
+    write_stub(stub / "git", 'if [ "$1" = "%s" ]; then echo "fatal: stubbed %s failure" >&2; exit 128; fi\nexec %s "$@"\n'
         % (subcommand, subcommand, real))
-    (stub / "git").chmod(0o755)
     return str(stub)
 
 

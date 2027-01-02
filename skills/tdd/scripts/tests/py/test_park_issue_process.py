@@ -8,9 +8,9 @@ from pathlib import Path
 import pytest
 
 from conftest import SCRIPTS
+from stub_script import write_stub
 
-GH_STUB = """#!/bin/sh
-{
+GH_STUB = """{
   echo "ARGS: $*"
   for a in "$@"; do [ -f "$a" ] && cat "$a"; done
   [ -t 0 ] || cat
@@ -22,8 +22,7 @@ echo '{}'
 def run(tmp_path, *argv, cwd=None):
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
-    (bin_dir / "gh").write_text(GH_STUB)
-    (bin_dir / "gh").chmod(0o755)
+    write_stub(bin_dir / "gh", GH_STUB)
     ran = subprocess.run([str(SCRIPTS / "park-issue.sh"), *argv], cwd=cwd or tmp_path, capture_output=True, text=True,
                          stdin=subprocess.DEVNULL,
                          env={"VERI_HOME": os.environ["VERI_HOME"],
@@ -58,8 +57,7 @@ def test_help_prints_the_modules_usage_on_stdout_and_exits_0(tmp_path):
     assert run(tmp_path, "--help") == (0, usage(), "")
 
 
-URL_REFUSING_GH_STUB = """#!/bin/sh
-echo "ARGS: $*" >> "$GH_LOG"
+URL_REFUSING_GH_STUB = """echo "ARGS: $*" >> "$GH_LOG"
 for a in "$@"; do
   case "$a" in
     */issues/http*) echo "gh: Not Found (HTTP 404)" >&2; exit 1 ;;
@@ -74,8 +72,7 @@ def test_park_issue_labels_the_pr_parked_through_the_number_path_when_given_a_pr
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     gh = bin_dir / "gh"
-    gh.write_text(URL_REFUSING_GH_STUB)
-    gh.chmod(0o755)
+    write_stub(gh, URL_REFUSING_GH_STUB)
     log = tmp_path / "gh.log"
     log.write_text("")
     repo = tmp_path / "repo"
@@ -100,8 +97,7 @@ def test_park_issue_with_a_pr_url_for_another_repository_exits_2_with_usage_and_
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     gh = bin_dir / "gh"
-    gh.write_text(GH_STUB)
-    gh.chmod(0o755)
+    write_stub(gh, GH_STUB)
     log = tmp_path / "gh.log"
     log.write_text("")
     repo = tmp_path / "repo"
@@ -127,8 +123,7 @@ def test_park_issue_with_a_pr_url_where_no_origin_can_be_read_exits_2_with_usage
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     gh = bin_dir / "gh"
-    gh.write_text(GH_STUB)
-    gh.chmod(0o755)
+    write_stub(gh, GH_STUB)
     log = tmp_path / "gh.log"
     log.write_text("")
     bare = tmp_path / "no-repo"
@@ -152,8 +147,7 @@ def test_park_issue_labels_the_pr_parked_when_the_origin_names_the_same_reposito
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     gh = bin_dir / "gh"
-    gh.write_text(GH_STUB)
-    gh.chmod(0o755)
+    write_stub(gh, GH_STUB)
     log = tmp_path / "gh.log"
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": "%s:/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin" % bin_dir,
@@ -180,8 +174,7 @@ def test_park_issue_with_a_pr_of_0_or_with_leading_zeros_exits_2_with_usage_and_
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     gh = bin_dir / "gh"
-    gh.write_text(GH_STUB)
-    gh.chmod(0o755)
+    write_stub(gh, GH_STUB)
     log = tmp_path / "gh.log"
     log.write_text("")
     repo = tmp_path / "repo"
@@ -207,8 +200,7 @@ def test_park_issue_labels_the_pr_parked_and_records_its_url_when_given_a_pr_url
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     gh = bin_dir / "gh"
-    gh.write_text(GH_STUB)
-    gh.chmod(0o755)
+    write_stub(gh, GH_STUB)
     log = tmp_path / "gh.log"
     repo = tmp_path / "repo"
     repo.mkdir()

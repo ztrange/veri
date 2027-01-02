@@ -5,6 +5,7 @@ import subprocess
 import pytest
 
 from conftest import INTERPRETER_VENV, SCRIPTS
+from stub_script import write_stub
 
 
 @pytest.mark.process("parse-verdict.sh started for real, once without a usable venv and once with one")
@@ -13,8 +14,7 @@ def test_2550_the_guard_fails_a_case_launching_a_shim_with_no_venv_and_only_a_3_
     for path in (fake, tools, home):
         path.mkdir()
     python = fake / "python3"
-    python.write_text('#!/bin/sh\ncase "$1" in -c) echo 3.9.6 ;; *) echo "Python 3.9.6" ;; esac\n')
-    python.chmod(0o755)
+    write_stub(python, 'case "$1" in -c) echo 3.9.6 ;; *) echo "Python 3.9.6" ;; esac\n')
     for name in ("dirname", "id"):
         (tools / name).symlink_to(next(p for p in ("/usr/bin/" + name, "/bin/" + name) if os.path.exists(p)))
     bare = {k: v for k, v in os.environ.items() if k != "VERI_VENV"}

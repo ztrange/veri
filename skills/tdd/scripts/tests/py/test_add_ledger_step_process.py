@@ -7,6 +7,7 @@ import pytest
 
 from conftest import SCRIPTS
 from repo_builder import new_repo
+from stub_script import write_stub
 
 # add-ledger-step.sh reads the verified plan's size from the newest plan commit, so each repository's seed is one.
 PLAN_SUBJECT = "plan: scope #42 into 3 steps (#42)"
@@ -147,8 +148,7 @@ def test_cli_3618_stderr_says_not_durable_and_makes_no_durable_claim_when_the_co
     git("commit", "-q", "-m", PLAN_SUBJECT)
     hook = wt / ".git" / "hooks" / "pre-commit"
     hook.parent.mkdir(exist_ok=True)
-    hook.write_text("#!/bin/sh\nexit 1\n")
-    hook.chmod(0o755)
+    write_stub(hook, "exit 1\n")
     seeded = git("rev-parse", "HEAD").strip()
 
     conductor = subprocess.Popen(["sleep", "30"])

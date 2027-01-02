@@ -7,6 +7,7 @@ import subprocess
 import pytest
 
 from conftest import ROOT, SCRIPTS
+from stub_script import write_stub
 
 PLANTED_CONFTEST = '''import pytest
 
@@ -45,7 +46,7 @@ def test_small():
     with open(os.environ["PLANTED_RAN_LOG"], "a") as log:
         log.write("workers %s registered %s lock held %s\\n" % (os.environ.get("PYTEST_XDIST_WORKER_COUNT", "1"), entries, held))
 '''
-BASH_TRIPWIRE = '#!/bin/sh\nprintf "bash suite\\n" >> "$PLANTED_RAN_LOG"\necho "1 passed, 0 failed"\n'
+BASH_TRIPWIRE = 'printf "bash suite\\n" >> "$PLANTED_RAN_LOG"\necho "1 passed, 0 failed"\n'
 
 
 def planted_tree(tmp_path, small=None):
@@ -65,8 +66,7 @@ def planted_tree(tmp_path, small=None):
     (py / "test_planted_medium.py").write_text(PLANTED_CASES.replace("def test_small", "def test_other_small"))
     for suite in (scripts / "tests" / "planted.test.sh", scripts / "tests" / "unit" / "planted-unit.test.sh"):
         suite.parent.mkdir(exist_ok=True)
-        suite.write_text(BASH_TRIPWIRE)
-        suite.chmod(0o755)
+        write_stub(suite, BASH_TRIPWIRE)
     return tree
 
 

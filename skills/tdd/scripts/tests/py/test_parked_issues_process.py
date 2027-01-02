@@ -7,9 +7,9 @@ import subprocess
 import pytest
 
 from conftest import SCRIPTS
+from stub_script import write_stub
 
-ONE_PARKED_GH_STUB = """#!/bin/sh
-for a in "$@"; do
+ONE_PARKED_GH_STUB = """for a in "$@"; do
   case "$a" in
     *page=[2-9]*) echo '[]'; exit 0 ;;
     */issues/7/comments*)
@@ -24,11 +24,10 @@ echo '[]'
 """
 
 
-def run(tmp_path, *argv, gh="#!/bin/sh\necho '[]'\n"):
+def run(tmp_path, *argv, gh="echo '[]'\n"):
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
-    (bin_dir / "gh").write_text(gh)
-    (bin_dir / "gh").chmod(0o755)
+    write_stub(bin_dir / "gh", gh)
     ran = subprocess.run([str(SCRIPTS / "parked-issues.sh"), *argv], cwd=tmp_path, capture_output=True, text=True,
                          stdin=subprocess.DEVNULL,
                          env={"VERI_HOME": os.environ["VERI_HOME"],

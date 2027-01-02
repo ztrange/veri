@@ -9,6 +9,7 @@ import sys
 import pytest
 
 from conftest import SCRIPTS
+from stub_script import write_stub
 
 LEDGER = "# Plan for #42\n\n- [ ] collapse non-alphanumerics to a single hyphen\n"
 STALE_LEDGER_MODULE = (
@@ -229,8 +230,7 @@ def test_shim_run_loads_the_standard_library_from_its_own_bytecode_and_veri_modu
         "print(probe_helper.ANSWER)\n"
         "print(os.path.dirname(json.__spec__.cached) == os.path.join(os.path.dirname(json.__file__), '__pycache__'))\n")
     shim = scripts / "probe.sh"
-    shim.write_text('#!/bin/sh\n. "$(dirname "$0")/lib/shim-python.sh"\nexec "$py" "$(dirname "$0")/veri/probe.py"\n')
-    shim.chmod(0o755)
+    write_stub(shim, '. "$(dirname "$0")/lib/shim-python.sh"\nexec "$py" "$(dirname "$0")/veri/probe.py"\n')
     env = {k: v for k, v in os.environ.items()
            if k not in ("PYTHONPYCACHEPREFIX", "PYTHONDONTWRITEBYTECODE")}
     env["VERI_PYCACHE"] = str(root / "pycache")

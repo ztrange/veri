@@ -8,6 +8,7 @@ import subprocess
 import pytest
 
 from repo_builder import new_bare_repo, new_repo
+from stub_script import write_stub
 
 
 @pytest.fixture
@@ -52,9 +53,7 @@ def test_main_after_a_kill_mid_rebase_the_next_resume_reapplies_the_set_aside_ap
 
     shim = tmp_path / "bin"
     shim.mkdir()
-    (shim / "git").write_text(
-        f'#!/bin/sh\n[ "$1" = rebase ] && {{ kill -KILL $PPID; sleep 5; exit 1; }}\nexec {real_git} "$@"\n')
-    (shim / "git").chmod(0o755)
+    write_stub(shim / "git", f'[ "$1" = rebase ] && {{ kill -KILL $PPID; sleep 5; exit 1; }}\nexec {real_git} "$@"\n')
     killed = subprocess.run([str(scripts / "rebase-onto-default.sh")], cwd=clone, stdin=subprocess.DEVNULL,
                             env={**os.environ, "PATH": f"{shim}:{os.environ['PATH']}"},
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -71,8 +70,7 @@ def test_main_after_a_kill_mid_rebase_the_next_resume_reapplies_the_set_aside_ap
 def _failing_apply_env_1611(tmp_path):
     shim = tmp_path / "bin"
     shim.mkdir()
-    (shim / "git").write_text(f'#!/bin/sh\n[ "$1" = apply ] && exit 1\nexec {shutil.which("git")} "$@"\n')
-    (shim / "git").chmod(0o755)
+    write_stub(shim / "git", f'[ "$1" = apply ] && exit 1\nexec {shutil.which("git")} "$@"\n')
     return {**os.environ, "PATH": f"{shim}:{os.environ['PATH']}"}
 
 

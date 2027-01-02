@@ -7,12 +7,12 @@ import pytest
 
 from conftest import SCRIPTS
 from repo_builder import git, new_repo
+from stub_script import write_stub
 
 ROOT = SCRIPTS.parents[2]
 LIB = SCRIPTS / "lib" / "watch.sh"
-SLEEP_STOP_AFTER_RECORDING = '#!/bin/sh\nprintf \'%s\\n\' "$1" >> "$SLEEP_LOG"\nkill -TERM "$PPID"\n'
-SLEEP_WITH_CHANGES = """#!/bin/sh
-n=$(( $(cat "$WATCH_COUNT") + 1 ))
+SLEEP_STOP_AFTER_RECORDING = 'printf \'%s\\n\' "$1" >> "$SLEEP_LOG"\nkill -TERM "$PPID"\n'
+SLEEP_WITH_CHANGES = """n=$(( $(cat "$WATCH_COUNT") + 1 ))
 echo "$n" > "$WATCH_COUNT"
 case " $WATCH_CHANGE_AT " in
   *" $n "*) printf 'change %s\\n' "$n" > "$WATCH_FIXTURE/tracked.txt"
@@ -21,12 +21,11 @@ esac
 [ "$n" = "$WATCH_STOP_AT" ] && kill -TERM "$PPID"
 exit 0
 """
-MAKE_LOGGING_GOALS = '#!/bin/sh\nprintf \'%s %s\\n\' "$(cat "$WATCH_COUNT")" "$*" >> "$MAKE_LOG"\n'
+MAKE_LOGGING_GOALS = 'printf \'%s %s\\n\' "$(cat "$WATCH_COUNT")" "$*" >> "$MAKE_LOG"\n'
 
 
 def stub(path, text):
-    path.write_text(text)
-    path.chmod(0o755)
+    write_stub(path, text)
 
 
 def init_and_add(repo):

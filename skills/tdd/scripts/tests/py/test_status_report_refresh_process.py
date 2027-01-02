@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from repo_builder import new_repo
+from stub_script import write_stub
 
 SCRIPTS = Path(__file__).resolve().parents[2]
 WAIT = 5
@@ -67,8 +68,7 @@ def report_beside_a_blocked_refresh(tmp_path, hold=None):
     os.mkfifo(fifo)
     stub = scripts / "report-cache.sh"
     held = 'while [ ! -e "%s" ]; do sleep 0.05; done\n' % hold if hold else ""
-    stub.write_text('#!/bin/sh\necho $$ > "%s"\n%sread line < "%s"\n' % (started, held, fifo))
-    stub.chmod(0o755)
+    write_stub(stub, 'echo $$ > "%s"\n%sread line < "%s"\n' % (started, held, fifo))
     repo = tmp_path / "repo"
     (repo / ".tdd").mkdir(parents=True)
     (repo / ".tdd" / "report-cache.json").write_text('{"cache_format": 2, "fetched_at": "2000-01-01T00:00:00Z", "issues": []}')

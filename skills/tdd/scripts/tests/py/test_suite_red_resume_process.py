@@ -6,6 +6,7 @@ import pytest
 
 from conftest import SCRIPTS
 from repo_builder import new_bare_repo, new_repo
+from stub_script import write_stub
 
 
 def git(repo, *args):
@@ -213,8 +214,7 @@ def test_3113_test_only_exits_0_when_the_tree_differs_from_base_in_test_files_on
     base = git(repo, "rev-parse", "HEAD").strip()
     (repo / "tests" / "test_a.py").write_text("SHA = '" + "a" * 40 + "'\n")
     alone = tmp_path / "alone.sh"
-    alone.write_text("#!/bin/sh\nexit 0\n")
-    alone.chmod(0o755)
+    write_stub(alone, "exit 0\n")
 
     ran = script("suite-red-resume.sh", "test-only", base, str(alone), "tests/test_a.py", cwd=repo)
 
@@ -255,8 +255,7 @@ def test_3113_test_only_exits_1_naming_the_suite_on_stderr_when_a_named_suite_is
     base = git(repo, "rev-parse", "HEAD").strip()
     (repo / "tests" / "test_a.py").write_text("SHA = '" + "a" * 40 + "'\n")
     alone = tmp_path / "alone.sh"
-    alone.write_text("#!/bin/sh\nexit 1\n")
-    alone.chmod(0o755)
+    write_stub(alone, "exit 1\n")
 
     ran = script("suite-red-resume.sh", "test-only", base, str(alone), "tests/test_a.py", cwd=repo)
 
@@ -277,8 +276,7 @@ def test_3113_test_only_exits_1_naming_the_case_on_stderr_when_the_diff_deletes_
     base = git(repo, "rev-parse", "HEAD").strip()
     (repo / "tests" / "test_a.py").write_text("def test_keeps():\n    assert True\n")
     alone = tmp_path / "alone.sh"
-    alone.write_text("#!/bin/sh\nexit 0\n")
-    alone.chmod(0o755)
+    write_stub(alone, "exit 0\n")
 
     ran = script("suite-red-resume.sh", "test-only", base, str(alone), "tests/test_a.py", cwd=repo)
 
@@ -300,8 +298,7 @@ def test_3113_test_only_exits_0_when_the_diff_moves_a_case_base_holds(tmp_path):
     (repo / "tests" / "test_a.py").write_text(
         "def test_moved_case():\n    assert True\n\n\ndef test_first():\n    assert True\n")
     alone = tmp_path / "alone.sh"
-    alone.write_text("#!/bin/sh\nexit 0\n")
-    alone.chmod(0o755)
+    write_stub(alone, "exit 0\n")
 
     ran = script("suite-red-resume.sh", "test-only", base, str(alone), "tests/test_a.py", cwd=repo)
 
@@ -322,8 +319,7 @@ def test_3113_test_only_exits_1_naming_the_case_on_stderr_when_the_diff_removes_
     base = git(repo, "rev-parse", "HEAD").strip()
     (repo / "tests" / "test_a.py").write_text("def test_weakened_case():\n    assert VALUE == 1\n")
     alone = tmp_path / "alone.sh"
-    alone.write_text("#!/bin/sh\nexit 0\n")
-    alone.chmod(0o755)
+    write_stub(alone, "exit 0\n")
 
     ran = script("suite-red-resume.sh", "test-only", base, str(alone), "tests/test_a.py", cwd=repo)
 
@@ -345,8 +341,7 @@ def test_3113_test_only_exits_1_naming_the_production_file_on_stderr_when_the_di
     (repo / "prod.py").write_text("VALUE = 2\n")
     (repo / "tests" / "test_a.py").write_text("SHA = '" + "a" * 40 + "'\n")
     alone = tmp_path / "alone.sh"
-    alone.write_text("#!/bin/sh\nexit 0\n")
-    alone.chmod(0o755)
+    write_stub(alone, "exit 0\n")
 
     ran = script("suite-red-resume.sh", "test-only", base, str(alone), "tests/test_a.py", cwd=repo)
 
@@ -366,8 +361,7 @@ def test_3113_test_only_exits_1_naming_a_deleted_case_that_holds_no_assert_line(
     base = git(repo, "rev-parse", "HEAD").strip()
     (repo / "tests" / "test_a.py").write_text("def test_keeps():\n    pass\n")
     alone = tmp_path / "alone.sh"
-    alone.write_text("#!/bin/sh\nexit 0\n")
-    alone.chmod(0o755)
+    write_stub(alone, "exit 0\n")
 
     ran = script("suite-red-resume.sh", "test-only", base, str(alone), "tests/test_a.py", cwd=repo)
 
@@ -384,8 +378,7 @@ def test_3113_test_only_exits_2_with_one_stderr_line_when_the_base_sha_does_not_
     git(repo, "add", ".")
     git(repo, "commit", "-q", "-m", "base")
     alone = tmp_path / "alone.sh"
-    alone.write_text("#!/bin/sh\nexit 0\n")
-    alone.chmod(0o755)
+    write_stub(alone, "exit 0\n")
 
     ran = script("suite-red-resume.sh", "test-only", "deadbeef", str(alone), "tests/test_a.py", cwd=repo)
 
@@ -405,8 +398,7 @@ def test_3113_test_only_exits_1_naming_an_untracked_production_file(tmp_path):
     (repo / "tests" / "test_a.py").write_text("SHA = '" + "a" * 40 + "'\n")
     (repo / "newprod.py").write_text("VALUE = 1\n")
     alone = tmp_path / "alone.sh"
-    alone.write_text("#!/bin/sh\nexit 0\n")
-    alone.chmod(0o755)
+    write_stub(alone, "exit 0\n")
 
     ran = script("suite-red-resume.sh", "test-only", base, str(alone), "tests/test_a.py", cwd=repo)
 
@@ -425,8 +417,7 @@ def test_3113_test_only_exits_0_for_an_untracked_test_file(tmp_path):
     base = git(repo, "rev-parse", "HEAD").strip()
     (repo / "tests" / "test_new.py").write_text("def test_new():\n    assert True\n")
     alone = tmp_path / "alone.sh"
-    alone.write_text("#!/bin/sh\nexit 0\n")
-    alone.chmod(0o755)
+    write_stub(alone, "exit 0\n")
 
     ran = script("suite-red-resume.sh", "test-only", base, str(alone), "tests/test_new.py", cwd=repo)
 

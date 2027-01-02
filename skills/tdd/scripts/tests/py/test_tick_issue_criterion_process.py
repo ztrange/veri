@@ -4,6 +4,8 @@ import subprocess
 
 import pytest
 
+from stub_script import write_stub
+
 AC = "## Acceptance criteria\n\n"
 
 
@@ -12,14 +14,12 @@ def test_cli_run_through_a_symlink_to_the_skill_directory_from_another_directory
     scripts = os.path.realpath(os.path.join(os.path.dirname(__file__), "..", ".."))
     stub = tmp_path / "stub"
     stub.mkdir()
-    (stub / "gh").write_text(
-        '#!/bin/sh\n'
+    write_stub(stub / "gh", ''
         'if [ "$1" = "issue" ] && [ "$2" = "view" ]; then\n'
         '  printf \'%s\' "$FAKE_BODY"\n'
         'elif [ "$1" = "api" ]; then\n'
         '  for a in "$@"; do case "$a" in body=@*) cp "${a#body=@}" "$FAKE_OUT" ;; esac; done\n'
         'fi\n')
-    (stub / "gh").chmod(0o755)
     (tmp_path / "linked-skill").symlink_to(os.path.dirname(scripts))
     (tmp_path / "elsewhere").mkdir()
     body = AC + "- [ ] alpha criterion\n- [ ] beta criterion"

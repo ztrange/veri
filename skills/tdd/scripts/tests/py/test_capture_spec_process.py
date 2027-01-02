@@ -5,6 +5,8 @@ import subprocess
 
 import pytest
 
+from stub_script import write_stub
+
 BUG_BODY = """## What happened
 tick-ledger.sh ticked the same step twice.
 
@@ -30,8 +32,7 @@ def test_the_shim_run_through_a_symlink_to_the_skill_directory_from_another_cwd_
     bin_dir.mkdir()
     (tmp_path / "body.md").write_text(BUG_BODY)
     gh = bin_dir / "gh"
-    gh.write_text('#!/bin/sh\ncase "$*" in\n  *labels*) echo bug; echo refactor ;;\n  *body*) cat "$FIXTURE" ;;\n  *) exit 1 ;;\nesac\n')
-    gh.chmod(0o755)
+    write_stub(gh, 'case "$*" in\n  *labels*) echo bug; echo refactor ;;\n  *body*) cat "$FIXTURE" ;;\n  *) exit 1 ;;\nesac\n')
     (tmp_path / "linked-skill").symlink_to(scripts.parent, target_is_directory=True)
     (tmp_path / "elsewhere").mkdir()
     env = dict(os.environ, VERI_GH_DRIVER="auto", PATH="%s:%s" % (bin_dir, os.environ["PATH"]), FIXTURE=str(tmp_path / "body.md"))
