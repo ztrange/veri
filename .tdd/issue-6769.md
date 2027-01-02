@@ -18,4 +18,8 @@
 - [x] fix what verify-branch rejected: UNPINNED: a record names a file by the whole path before ` | `, so a path containing a space is matched (`line.split(" ")[0]` stays green) ⟦branch-repair⟧ ⟦criterion 2⟧
 - [x] fix what verify-branch rejected: UNPINNED: only a record in the `.tdd/` directory counts; a look-alike such as `xtdd/issue-1-file-length` does not (unescaping the `.` in `\.tdd` stays green) ⟦branch-repair⟧ ⟦criterion 2⟧
 - [x] fix what verify-branch rejected: UNPINNED: `--unrecorded` is taken only as the leading argument; `<base> --unrecorded` is a usage error with exit 2 (accepting it anywhere stays green) ⟦branch-repair⟧ ⟦criterion 2⟧
-- [ ] delete the extra code of what verify-branch rejected: UNPINNED: the `file length` step takes the merge base with the repository's default branch, whatever its name; hardcoding `origin/main` in `.github/workflows/ci.yml` stays green (FZ10) ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 2⟧
+- [x] delete the extra code of what verify-branch rejected: UNPINNED: the `file length` step takes the merge base with the repository's default branch, whatever its name; hardcoding `origin/main` in `.github/workflows/ci.yml` stays green (FZ10) ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 2⟧
+
+## Extra code this run removed
+
+- the `file length` step takes the merge base with the repository's default branch, whatever its name; hardcoding `origin/main` in `.github/workflows/ci.yml` stays green (FZ10) | FZ10 asks only for the merge base with the default branch of veri's own repository, which is `main` and which `ci.yml` already names in its push trigger and cache-save condition; no goal, criterion, spec row or written rule asks for it to work under any other name, and `origin/main` still meets FZ10
