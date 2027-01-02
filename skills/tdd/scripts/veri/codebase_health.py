@@ -327,8 +327,8 @@ def repository_figures(names):
         figures.update(package_count(DEPENDENCIES_DIRECT, reasons, names))
         figures.update(build_bytes(names, reasons))
     else:
-        figures.update(with_fast_command(reasons, go_fast_run.go_fast_run_figures, go_unit_tests,
-                                         go_code_files, timed_run))
+        figures.update(with_fast_command(reasons, go_fast_run.go_fast_run_figures,
+                                         go_fast_run.GoSources(go_unit_tests, go_code_files), timed_run))
         figures.setdefault(TOTAL_TESTS, 0)
         figures.update(go_dependencies(reasons))
         figures.update(go_build_bytes(reasons))
