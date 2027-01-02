@@ -5,6 +5,7 @@ import os
 import shutil
 import subprocess
 import sys
+import sysconfig
 import venv
 from pathlib import Path
 
@@ -624,6 +625,42 @@ def test_functions_tested_counts_only_the_called_function_when_a_default_begun_a
 
     printed = json.loads(out or "{}")
     assert (code, printed.get("functions"), printed.get("functions_tested")) == (0, 2, 1), err
+
+
+def environment_without_sys_monitoring(path):
+    venv.EnvBuilder(with_pip=False, symlinks=True).create(path)
+    site = next(path.glob("lib/python*/site-packages"))
+    (site / "0_remove.pth").write_text("import sys; vars(sys).pop('monitoring', None)\n")
+    (site / "1_test_tools.pth").write_text(
+        f"import site; site.addsitedir({sysconfig.get_path('purelib')!r})\n")
+    return path / "bin"
+
+
+@pytest.mark.process("git ls-files and a real pytest run by the python3 of an environment that has no sys.monitoring")
+def test_without_sys_monitoring_functions_tested_is_left_out_naming_python_3_12_when_a_default_needs_it_6694(
+        tmp_path, run_cli, monkeypatch, request):
+    monkeypatch.setitem(STARTS_PYTEST_EXEMPT, f"test_codebase_health_process.py::{request.node.name}",
+                        "codebase_health.py runs the measured repository's tests with pytest")
+    codebase_health = importlib.import_module("veri.codebase_health")
+    bin_folder = environment_without_sys_monitoring(tmp_path / "env")
+    monkeypatch.setenv("PATH", f"{bin_folder}{os.pathsep}{os.environ['PATH']}")
+    probe = "import sys, coverage, pytest; sys.exit(hasattr(sys, 'monitoring'))"
+    assert subprocess.run(["python3", "-c", probe], capture_output=True).returncode == 0
+    repo = new_repo(tmp_path / "repo")
+    (repo / "CLAUDE.md").write_text("veri: fast tests: `python3 -m pytest`\n")
+    (repo / "shapes.py").write_text("# below line 1\ndef called(a=(lambda: 0)()): return a\n")
+    (repo / "test_cases.py").write_text(
+        "import shapes\n\n\ndef test_calls_one():\n    assert shapes.called() == 0\n")
+    commit_all(repo, "cases")
+
+    code, out, err = run_cli(codebase_health, [], cwd=repo)
+
+    printed = json.loads(out or "{}")
+    reasons = [line.partition("functions_tested left out: ")[2]
+               for line in err.splitlines() if "functions_tested" in line]
+    assert (code, printed.get("unit_tests"), "unit_seconds" in printed, "functions_tested" in printed,
+            ["Python 3.12" in reason for reason in reasons]) == (0, 1, True, False, [True]), err
+    assert "coverage did not start" not in reasons[0]
 
 
 def environment_with_pytest_and_no_coverage(path):

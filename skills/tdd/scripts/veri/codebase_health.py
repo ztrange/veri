@@ -143,6 +143,7 @@ def coverage_data(scratch, recorders, reasons):
                     line_1_calls = python_coverage.recorded_line_1_calls(scratch)
                 if python_coverage.DEFAULTS_PLUGIN in recorders:
                     entries = python_coverage.recorded_entries(scratch)
+                    unread = python_coverage.unmonitored_reason(scratch)
             except FileNotFoundError:
                 unread = "coverage did not start in the fast run"
     return arcs, line_1_calls, entries, unread
