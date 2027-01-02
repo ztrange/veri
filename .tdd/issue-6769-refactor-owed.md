@@ -41,3 +41,4 @@ not-done | step-failed | Leaky Scope: Move Statements into Function — move the
 - test-only | Magic Literal: Replace Magic Literal — in `test_file_length_process.py`, name the `process` marker string "file-length's git calls in a repository built by repo_builder", written out on every case
 - test-only | Long Function: Extract Function — in `test_file_length_process.py`, shorten the changed-existing-files case and the main `--unrecorded` case, both over 30 lines, keeping expected values literal and assertion lines unchanged
 taken | Leaky Scope: Move Statements into Function — move the module-level `USAGE` in `skills/tdd/scripts/veri/file_length.py`, used only by `main`, into `main`
+not-done | transform-rejected | Leaky Scope: Move Statements into Function — move the module-level `USAGE` in `skills/tdd/scripts/veri/file_length.py`, used only by `main`, into `main`
