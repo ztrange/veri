@@ -3,6 +3,8 @@ import shutil
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
+
 from shim_audit import shim_problems
 
 SCRIPTS = Path(__file__).resolve().parents[3]
@@ -31,3 +33,16 @@ def test_common_dir_of_an_exit_0_answer_is_the_path_git_printed_without_its_newl
     answer = SimpleNamespace(returncode=0, stdout="/srv/my repo/.git\n")
 
     assert link_exclude.common_dir(answer, "/srv/linked worktree") == "/srv/my repo/.git"
+
+
+def test_common_dir_of_a_non_zero_answer_says_the_root_is_no_git_repository_and_exits_2(capsys):
+    from veri import link_exclude
+
+    for returncode in (128, 1):
+        answer = SimpleNamespace(returncode=returncode, stdout="")
+
+        with pytest.raises(SystemExit) as refused:
+            link_exclude.common_dir(answer, "/srv/no repo")
+
+        assert refused.value.code == 2
+        assert capsys.readouterr() == ("", "install-links: not a git repository: /srv/no repo\n")
