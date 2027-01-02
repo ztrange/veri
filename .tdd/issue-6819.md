@@ -13,6 +13,7 @@
 - [x] delete the extra code of what verify-branch rejected: UNPINNED: `link_exclude.list_entries` given dropped entries that `info/exclude` does not list leaves the existing text byte for byte (no rewrite) ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
 - [x] fix what verify-branch rejected: UNPINNED: `link_exclude.list_entries` given dropped entries that `info/exclude` does not list leaves the existing text byte for byte (no rewrite) ⟦branch-repair⟧ ⟦criterion 1⟧
 - [ ] delete the extra code of what verify-branch rejected: UNPINNED: `link_exclude.list_entries`, when it drops an entry and the last kept line has no final newline, ends that line with a newline before appending the wanted entries; UNPINNED: `link_exclude.list_entries`, when it drops an entry from a file with CRLF line endings, rewrites the kept lines with LF endings ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
+- [ ] fix what verify-branch rejected: UNPINNED: `link_exclude.list_entries`, when it drops an entry and the last kept line has no final newline, ends that line with a newline before appending the wanted entries ⟦branch-repair⟧ ⟦criterion 1⟧
 
 ## Odd behaviour kept
 
