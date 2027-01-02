@@ -242,3 +242,12 @@ def test_6725_edit_grant_is_empty_for_a_refactor_whose_reason_names_no_case(reas
     from veri import rejection_reason
 
     assert rejection_reason.edit_grant(reason, "refactor") == b""
+
+
+@pytest.mark.parametrize("revised_phase", ["red", "green", "", "diff"], ids=["red", "green", "exhausted", "diff"])
+def test_6725_edit_grant_is_empty_outside_a_refactor_though_a_line_names_a_case(revised_phase):
+    from veri import rejection_reason
+
+    reason = b"a check was lost\nTEST_CHANGE: tests/test_a.py::test_a\n"
+
+    assert rejection_reason.edit_grant(reason, revised_phase) == b""
