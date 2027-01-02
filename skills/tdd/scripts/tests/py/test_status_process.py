@@ -19,6 +19,7 @@ from conftest import (
     serve_listing,
     started_for_real,
 )
+from repo_builder import new_repo
 
 
 @pytest.fixture(autouse=True)
@@ -707,7 +708,7 @@ def test_main_resolves_the_main_working_tree_as_the_first_worktree_git_lists_as_
 def test_status_sh_run_through_a_symlink_to_the_skill_directory_and_from_another_working_directory_answers_as_in_place(tmp_path):
     repo = tmp_path / "repo"
     for path, branch in ((repo, "main"), (repo / ".tdd" / "wt" / "7", "tdd/7-widgets-spin")):
-        subprocess.run(["git", "init", "-q", "-b", branch, str(path)], check=True)
+        new_repo(path, branch)
     (repo / ".tdd" / "wt" / "7" / ".tdd").mkdir()
     (repo / ".tdd" / "wt" / "7" / ".tdd" / "issue-7.md").write_text(
         "# Plan for #7 \u2014 widgets spin\n\n- [x] a widget exists\n- [ ] a clicked widget spins\n")

@@ -7,6 +7,7 @@ import subprocess
 import pytest
 
 from conftest import SCRIPTS
+from repo_builder import new_repo
 
 GIT_ENV = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
 
@@ -20,7 +21,7 @@ def git(repo, *args):
 def test_issue_2495_restore_production_drops_a_rejected_greens_edits_and_keeps_the_reds_test(tmp_path):
     repo = tmp_path / "repo"
     (repo / "src").mkdir(parents=True)
-    git(repo, "init", "-q")
+    new_repo(repo)
     (repo / "src" / "prod.py").write_text("VALUE = 1\n")
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", "base")
@@ -41,7 +42,7 @@ def test_issue_2495_restore_production_drops_a_rejected_greens_edits_and_keeps_t
 def test_issue_2495_restore_production_keeps_a_tracked_test_the_red_changed(tmp_path):
     repo = tmp_path / "repo"
     (repo / "src").mkdir(parents=True)
-    git(repo, "init", "-q")
+    new_repo(repo)
     (repo / "src" / "prod.py").write_text("VALUE = 1\n")
     (repo / "test_old.py").write_text("def test_old():\n    assert True\n")
     git(repo, "add", "-A")
@@ -75,7 +76,7 @@ def test_issue_2579_restore_production_exits_2_with_gits_stderr_when_git_refuses
 def test_issue_2579_restore_production_names_a_partial_restore_when_clean_fails_after_checkout(tmp_path):
     repo = tmp_path / "repo"
     (repo / "src").mkdir(parents=True)
-    git(repo, "init", "-q")
+    new_repo(repo)
     (repo / "src" / "prod.py").write_text("VALUE = 1\n")
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", "base")
@@ -102,7 +103,7 @@ def test_issue_2579_restore_production_names_a_partial_restore_when_clean_fails_
 def test_issue_2579_restore_production_does_not_claim_a_partial_restore_when_checkout_fails(tmp_path):
     repo = tmp_path / "repo"
     (repo / "src").mkdir(parents=True)
-    git(repo, "init", "-q")
+    new_repo(repo)
     (repo / "src" / "prod.py").write_text("VALUE = 1\n")
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", "base")
@@ -123,7 +124,7 @@ def test_issue_2579_restore_production_leaves_a_dirty_ledger_and_graded_untouche
     repo = tmp_path / "repo"
     (repo / ".tdd").mkdir(parents=True)
     (repo / "skills" / "tdd").mkdir(parents=True)
-    git(repo, "init", "-q")
+    new_repo(repo)
     (repo / ".tdd" / "issue-7.md").write_text("- [ ] step\n")
     (repo / "skills" / "tdd" / "GRADED").write_text("sig-1\n")
     (repo / "prod.py").write_text("VALUE = 1\n")
@@ -146,7 +147,7 @@ def test_issue_2579_restore_production_leaves_a_dirty_ledger_and_graded_untouche
 def test_issue_2579_restore_production_refuses_a_pytest_node_id_with_exit_2_and_restores_nothing(tmp_path):
     repo = tmp_path / "repo"
     (repo / "src").mkdir(parents=True)
-    git(repo, "init", "-q")
+    new_repo(repo)
     (repo / "src" / "prod.py").write_text("VALUE = 1\n")
     (repo / "test_old.py").write_text("def test_old():\n    assert True\n")
     git(repo, "add", "-A")
@@ -168,7 +169,7 @@ def test_issue_2579_restore_production_refuses_a_pytest_node_id_with_exit_2_and_
 def test_issue_2579_restore_production_refuses_a_pathspec_magic_prefix_with_exit_2_and_restores_nothing(tmp_path):
     repo = tmp_path / "repo"
     (repo / "src").mkdir(parents=True)
-    git(repo, "init", "-q")
+    new_repo(repo)
     (repo / "src" / "prod.py").write_text("VALUE = 1\n")
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", "base")
@@ -188,7 +189,7 @@ def test_issue_2579_restore_production_from_a_subdirectory_restores_the_whole_wo
     repo = tmp_path / "repo"
     (repo / "src").mkdir(parents=True)
     (repo / "other").mkdir()
-    git(repo, "init", "-q")
+    new_repo(repo)
     (repo / "src" / "prod.py").write_text("VALUE = 1\n")
     (repo / "other" / "prod.py").write_text("VALUE = 1\n")
     git(repo, "add", "-A")
@@ -208,7 +209,7 @@ def test_issue_2579_restore_production_keeps_an_untracked_test_file_the_red_wrot
     repo = tmp_path / "repo"
     (repo / "src").mkdir(parents=True)
     (repo / "tests").mkdir()
-    git(repo, "init", "-q")
+    new_repo(repo)
     (repo / "src" / "prod.py").write_text("VALUE = 1\n")
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", "base")
@@ -229,7 +230,7 @@ def test_issue_2579_restore_production_keeps_a_tracked_test_file_the_red_edited_
     repo = tmp_path / "repo"
     (repo / "src").mkdir(parents=True)
     (repo / "tests").mkdir()
-    git(repo, "init", "-q")
+    new_repo(repo)
     (repo / "src" / "prod.py").write_text("VALUE = 1\n")
     (repo / "tests" / "test_named.py").write_text("def test_named():\n    assert True\n")
     (repo / "tests" / "test_other.py").write_text("def test_other():\n    assert True\n")
@@ -251,7 +252,7 @@ def test_issue_2579_restore_production_keeps_a_tracked_test_file_the_red_edited_
 def test_issue_2579_restore_production_keeps_an_untracked_js_test_beside_source(tmp_path):
     repo = tmp_path / "repo"
     (repo / "src").mkdir(parents=True)
-    git(repo, "init", "-q")
+    new_repo(repo)
     (repo / "src" / "foo.js").write_text("exports.v = 1\n")
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", "base")
@@ -281,7 +282,7 @@ def _git_failing_on(tmp_path, subcommand):
 def test_issue_2579_restore_production_exits_2_touching_nothing_when_git_cannot_list_the_test_files(tmp_path):
     repo = tmp_path / "repo"
     (repo / "src").mkdir(parents=True)
-    git(repo, "init", "-q")
+    new_repo(repo)
     (repo / "src" / "prod.py").write_text("VALUE = 1\n")
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", "base")
@@ -303,7 +304,7 @@ def test_issue_2579_restore_production_exits_2_touching_nothing_when_git_cannot_
 def test_issue_2579_restore_production_exits_2_touching_nothing_when_git_ls_files_fails(tmp_path):
     repo = tmp_path / "repo"
     (repo / "src").mkdir(parents=True)
-    git(repo, "init", "-q")
+    new_repo(repo)
     (repo / "src" / "prod.py").write_text("VALUE = 1\n")
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", "base")
@@ -327,7 +328,7 @@ def test_issue_6179_restore_production_hands_a_reverted_file_to_the_leaf_user_in
     repo = tmp_path / "repo"
     (repo / "tests").mkdir(parents=True)
     (repo / "src").mkdir()
-    git(repo, "init", "-q")
+    new_repo(repo)
     (repo / "app.py").write_text("VALUE = 1\n")
     (repo / "src" / "lib.py").write_text("LIMIT = 1\n")
     (repo / "tests" / "test_app.py").write_text("def test_app():\n    assert True\n")
@@ -359,7 +360,7 @@ def test_issue_6179_restore_production_changes_no_ownership_outside_a_cloud_root
         tmp_path, monkeypatch, run_cli, euid, remote):
     repo = tmp_path / "repo"
     (repo / "tests").mkdir(parents=True)
-    git(repo, "init", "-q")
+    new_repo(repo)
     (repo / "app.py").write_text("VALUE = 1\n")
     (repo / "tests" / "test_app.py").write_text("def test_app():\n    assert True\n")
     git(repo, "add", "-A")
@@ -387,7 +388,7 @@ def test_issue_6179_restore_production_hands_over_a_reverted_symlink_itself_with
     (outside / "dir").mkdir(parents=True)
     (outside / "file.txt").write_text("outside\n")
     (outside / "dir" / "inner.txt").write_text("outside\n")
-    git(repo, "init", "-q")
+    new_repo(repo)
     links = {"aa_dangling": "../outside/missing", "ab_to_file": "../outside/file.txt", "ac_to_dir": "../outside/dir"}
     for name, target in links.items():
         (repo / name).symlink_to(target)
@@ -425,7 +426,7 @@ def test_issue_6179_restore_production_hands_a_recreated_deleted_or_renamed_away
     repo = tmp_path / "repo"
     (repo / "tests").mkdir(parents=True)
     (repo / "src").mkdir()
-    git(repo, "init", "-q")
+    new_repo(repo)
     (repo / "app.py").write_text("VALUE = 1\n")
     (repo / "src" / "lib.py").write_text("LIMIT = 1\n")
     (repo / "tests" / "test_app.py").write_text("def test_app():\n    assert True\n")
@@ -457,7 +458,7 @@ def test_issue_6179_restore_production_hands_over_every_reverted_file_when_a_fil
     repo = tmp_path / "repo"
     (repo / "tests").mkdir(parents=True)
     (repo / "src").mkdir()
-    git(repo, "init", "-q")
+    new_repo(repo)
     (repo / "app.py").write_text("VALUE = 1\n")
     (repo / "src" / "lib.py").write_text("LIMIT = 1\n")
     (repo / "tests" / "test_app.py").write_text("def test_app():\n    assert True\n")

@@ -6,6 +6,7 @@ import subprocess
 import pytest
 
 from conftest import SCRIPTS
+from repo_builder import new_repo
 
 FROZEN = SCRIPTS / "tests-frozen.sh"
 
@@ -79,7 +80,7 @@ def test_rerecord_refactored_rewrites_the_record_of_a_step_whose_ledger_line_is_
     suite = tmp_path / "test_suite.py"
     suite.write_text("def test_base():\n    assert 0\n")
     ledger.write_text("- [ ] %s\n" % step)
-    _git(tmp_path, "init", "-q")
+    new_repo(tmp_path)
     _git(tmp_path, "add", "test_suite.py", ".tdd/issue-9.md")
     _git(tmp_path, "commit", "-q", "-m", "plan")
     suite.write_text(suite.read_text() + "\n\ndef test_one():\n    x = 1\n    assert x\n")
@@ -110,7 +111,7 @@ def test_rerecord_refactored_rewrites_the_record_of_a_step_whose_ledger_line_is_
     suite = tmp_path / "test_suite.py"
     suite.write_text("def test_base():\n    assert 0\n")
     ledger.write_text("- [ ] %s\n" % step)
-    _git(tmp_path, "init", "-q")
+    new_repo(tmp_path)
     _git(tmp_path, "add", "test_suite.py", ".tdd/issue-9.md")
     _git(tmp_path, "commit", "-q", "-m", "plan")
     suite.write_text(suite.read_text() + "\n\ndef test_one():\n    x = 1\n    assert x\n")
@@ -141,7 +142,7 @@ def test_check_earlier_on_the_next_step_exit_0_after_rerecord_of_a_refactor_pend
     suite = tmp_path / "test_suite.py"
     suite.write_text("def test_base():\n    assert 0\n")
     ledger.write_text("- [ ] %s\n- [ ] step B\n" % step)
-    _git(tmp_path, "init", "-q")
+    new_repo(tmp_path)
     _git(tmp_path, "add", "test_suite.py", ".tdd/issue-9.md")
     _git(tmp_path, "commit", "-q", "-m", "plan")
     suite.write_text(suite.read_text() + "\n\ndef test_one():\n    x = 1\n    assert x\n")
@@ -167,7 +168,7 @@ def test_pass_marker_current_is_false_for_a_marker_at_the_steps_path_whose_step_
     frozen_record = importlib.import_module("frozen_record")
     monkeypatch.chdir(tmp_path)
     (tmp_path / "a.txt").write_text("one\n")
-    _git(tmp_path, "init", "-q")
+    new_repo(tmp_path)
     _git(tmp_path, "add", "a.txt")
     _git(tmp_path, "commit", "-q", "-m", "base")
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=tmp_path, check=True, capture_output=True,

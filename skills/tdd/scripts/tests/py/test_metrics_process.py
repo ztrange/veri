@@ -4,6 +4,8 @@ import json
 
 import pytest
 
+from repo_builder import new_bare_repo
+
 
 @pytest.fixture
 def metrics():
@@ -65,7 +67,7 @@ def test_main_with_no_local_events_for_the_issue_reports_from_the_events_in_orig
     run_records = importlib.import_module("veri.run_records")
     origin = tmp_path / "origin.git"
     origin.mkdir()
-    git(origin, "init", "-q", "--bare", "-b", "main")
+    new_bare_repo(origin)
     events = (conductor("s", 30000, "step-start") + leaf("s", 30010, "developer", "green", 1, 90)
               + conductor("s", 30200, "step-done"))
     first, second = tmp_path / "first", tmp_path / "second"

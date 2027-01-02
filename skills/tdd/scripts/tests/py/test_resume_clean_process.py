@@ -5,6 +5,8 @@ import subprocess
 
 import pytest
 
+from repo_builder import new_repo
+
 
 def git(repo, *args):
     return subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
@@ -17,7 +19,7 @@ def test_main_discards_an_untracked_file_and_a_modified_tracked_file_listing_eac
     resume_clean = importlib.import_module("veri.resume_clean")
     repo = tmp_path / "repo"
     repo.mkdir()
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / ".gitignore").write_text(".tdd/*.log\n")
     (repo / "file.txt").write_text("one\n")
     git(repo, "add", ".")
@@ -44,7 +46,7 @@ def test_main_reapplies_uncommitted_tdd_appends_byte_for_byte_while_still_discar
     resume_clean = importlib.import_module("veri.resume_clean")
     repo = tmp_path / "repo"
     (repo / ".tdd").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / "file.txt").write_text("one\n")
     (repo / ".tdd" / "issue-7.md").write_text("- [ ] step\n")
     (repo / ".tdd" / "events.log").write_text("start\n")
@@ -70,7 +72,7 @@ def test_main_unticks_working_ticks_the_committed_ledger_does_not_hold_counted_a
     resume_clean = importlib.import_module("veri.resume_clean")
     repo = tmp_path / "repo"
     (repo / ".tdd").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / ".tdd" / "issue-7.md").write_text("# plan\n- [x] one\n- [ ] two\n- [ ] three\n")
     (repo / ".tdd" / "issue-8.md").write_text("- [x] kept ⟂ refactor pending\n- [ ] next\n")
     (repo / ".tdd" / "notes.md").write_text("- [ ] zzz\n")
@@ -95,7 +97,7 @@ def test_main_keeps_a_working_tick_among_equal_step_texts_only_at_the_position_t
     resume_clean = importlib.import_module("veri.resume_clean")
     repo = tmp_path / "repo"
     (repo / ".tdd").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / ".tdd" / "issue-7.md").write_text("- [ ] same\n- [x] same\n")
     git(repo, "add", "-f", ".")
     git(repo, "commit", "-q", "-m", "base")
@@ -113,7 +115,7 @@ def test_main_keeps_appends_it_cannot_reapply_in_the_git_dir_and_exits_2_with_on
     resume_clean = importlib.import_module("veri.resume_clean")
     repo = tmp_path / "repo"
     repo.mkdir()
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / "file.txt").write_text("one\n")
     git(repo, "add", ".")
     git(repo, "commit", "-q", "-m", "base")
@@ -140,7 +142,7 @@ def test_main_keeps_appends_at_a_suffixed_name_when_kept_file_exists_leaving_it_
     resume_clean = importlib.import_module("veri.resume_clean")
     repo = tmp_path / "repo"
     repo.mkdir()
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / "file.txt").write_text("one\n")
     git(repo, "add", ".")
     git(repo, "commit", "-q", "-m", "base")
@@ -170,7 +172,7 @@ def test_main_exits_2_with_one_stderr_line_naming_the_failed_git_command_and_run
     resume_clean = importlib.import_module("veri.resume_clean")
     repo = tmp_path / "repo"
     (repo / ".tdd").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / ".tdd" / "issue-7.md").write_text("- [ ] one\n")
     git(repo, "add", "-f", ".")
     git(repo, "commit", "-q", "-m", "base")
@@ -193,7 +195,7 @@ def test_main_says_the_appends_were_saved_naming_the_kept_file_and_the_stray_pat
     resume_clean = importlib.import_module("veri.resume_clean")
     repo = tmp_path / "repo"
     (repo / ".tdd").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / ".tdd" / "issue-7.md").write_text("- [ ] one\n")
     git(repo, "add", "-f", ".")
     git(repo, "commit", "-q", "-m", "base")
@@ -217,7 +219,7 @@ def test_main_keeps_captured_tdd_appends_when_git_clean_fails_on_an_untracked_pa
     resume_clean = importlib.import_module("veri.resume_clean")
     repo = tmp_path / "repo"
     (repo / ".tdd").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / ".tdd" / "issue-7.md").write_text("- [ ] one\n")
     git(repo, "add", "-f", ".")
     git(repo, "commit", "-q", "-m", "base")
@@ -245,7 +247,7 @@ def test_main_leaves_a_crlf_ledger_byte_identical_when_there_is_no_tick_to_chang
     resume_clean = importlib.import_module("veri.resume_clean")
     repo = tmp_path / "repo"
     (repo / ".tdd").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     ledger = repo / ".tdd" / "issue-7.md"
     ledger.write_bytes(b"# plan\r\n- [x] one\r\n- [ ] two\r\n")
     git(repo, "add", "-f", ".")
@@ -264,7 +266,7 @@ def test_main_unticks_a_ledger_on_disk_that_head_does_not_hold_ignored_or_not_60
     resume_clean = importlib.import_module("veri.resume_clean")
     repo = tmp_path / "repo"
     (repo / ".tdd").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / ".gitignore").write_text(ignore)
     git(repo, "add", ".")
     git(repo, "commit", "-q", "-m", "base")
@@ -283,7 +285,7 @@ def test_main_reads_heads_copy_of_only_the_ledger_that_differs_and_still_unticks
     resume_clean = importlib.import_module("veri.resume_clean")
     repo = tmp_path / "repo"
     (repo / ".tdd").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     for n in (7, 8, 9):
         (repo / ".tdd" / f"issue-{n}.md").write_text("- [x] one\n- [ ] two\n")
     git(repo, "add", "-f", ".")

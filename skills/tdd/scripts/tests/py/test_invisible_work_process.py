@@ -6,6 +6,8 @@ import subprocess
 
 import pytest
 
+from repo_builder import new_bare_repo, new_repo
+
 
 def run_git(repo, *args):
     done = subprocess.run(
@@ -22,9 +24,9 @@ def ref_state(clone, origin):
 
 
 def seed_origin(src, origin):
-    subprocess.run(["git", "init", "-q", "-b", "main", str(src)], check=True)
+    new_repo(src)
     run_git(src, "commit", "-q", "--allow-empty", "-m", "initial")
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(origin)], check=True)
+    new_bare_repo(origin)
     run_git(src, "remote", "add", "origin", str(origin))
     run_git(src, "push", "-q", "-u", "origin", "main")
 

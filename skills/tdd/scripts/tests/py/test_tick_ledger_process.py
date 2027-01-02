@@ -7,6 +7,7 @@ import subprocess
 import pytest
 
 from conftest import SCRIPTS
+from repo_builder import new_repo
 
 
 @pytest.mark.process("tick-ledger.sh run through a symlink to the skill directory from another working directory")
@@ -43,7 +44,7 @@ def test_ticking_a_diff_checked_step_rerecords_the_earlier_frozen_case_it_change
     (tmp_path / "tests").mkdir()
     (tmp_path / ".tdd").mkdir()
     (tmp_path / "tests/test_suite.py").write_text("def test_older_case():\n    assert True\n")
-    git(tmp_path, "init", "-q")
+    new_repo(tmp_path)
     git(tmp_path, "add", "tests")
     git(tmp_path, "commit", "-q", "-m", "base")
     earlier, edit, later = "step one adds a case", "step two ⟦diff-checked⟧ ⟦criterion 1⟧", "step three adds another"
@@ -75,7 +76,7 @@ def test_ticking_an_ordinary_step_that_only_mentions_the_diff_checked_tag_rereco
     (tmp_path / "tests").mkdir()
     (tmp_path / ".tdd").mkdir()
     (tmp_path / "tests/test_suite.py").write_text("def test_older_case():\n    assert True\n")
-    git(tmp_path, "init", "-q")
+    new_repo(tmp_path)
     git(tmp_path, "add", "tests")
     git(tmp_path, "commit", "-q", "-m", "base")
     earlier, edit, later = "step one adds a case", "step two mentions ⟦diff-checked⟧ in prose ⟦criterion 5⟧", "step three adds another"
@@ -108,7 +109,7 @@ def test_ticking_an_ordinary_step_that_quotes_the_diff_checked_tag_ahead_of_a_cr
     (tmp_path / "tests").mkdir()
     (tmp_path / ".tdd").mkdir()
     (tmp_path / "tests/test_suite.py").write_text("def test_older_case():\n    assert True\n")
-    git(tmp_path, "init", "-q")
+    new_repo(tmp_path)
     git(tmp_path, "add", "tests")
     git(tmp_path, "commit", "-q", "-m", "base")
     earlier, edit, later = (
@@ -151,7 +152,7 @@ def test_the_diff_checked_tick_digests_the_rerecorded_case_with_the_snapshot_tes
     (repo / "tests").mkdir()
     (repo / ".tdd").mkdir()
     (repo / "tests/test_suite.py").write_text("def test_older_case():\n    assert True\n")
-    git(repo, "init", "-q")
+    new_repo(repo)
     git(repo, "add", "tests")
     git(repo, "commit", "-q", "-m", "base")
     earlier, edit, later = "step one adds a case", "step two ⟦diff-checked⟧ ⟦criterion 4⟧", "step three adds another"
@@ -189,7 +190,7 @@ def test_committing_the_ledger_after_a_diff_checked_tick_leaves_the_tree_clean_2
     (tmp_path / ".tdd").mkdir()
     (tmp_path / ".gitignore").write_text(".tdd/*\n!.tdd/issue-*.md\n")
     (tmp_path / "tests/test_suite.py").write_text("def test_older_case():\n    assert True\n")
-    git(tmp_path, "init", "-q")
+    new_repo(tmp_path)
     git(tmp_path, "add", ".gitignore", "tests")
     git(tmp_path, "commit", "-q", "-m", "base")
     earlier, edit = "step one adds a case", "step two ⟦diff-checked⟧ ⟦criterion 8⟧"
@@ -223,7 +224,7 @@ def test_ticking_a_step_refactor_pending_records_a_case_renamed_after_its_freeze
     (tmp_path / "tests").mkdir()
     (tmp_path / ".tdd").mkdir()
     (tmp_path / "tests/test_suite.py").write_text("def test_older_case():\n    assert True\n")
-    git(tmp_path, "init", "-q")
+    new_repo(tmp_path)
     git(tmp_path, "add", "tests")
     git(tmp_path, "commit", "-q", "-m", "base")
     step = "step adds a case"
@@ -253,7 +254,7 @@ def test_ticking_refactor_pending_leaves_a_record_unwritten_when_a_recorded_case
     (tmp_path / ".tdd").mkdir()
     suite = tmp_path / "tests/test_suite.py"
     suite.write_text("def test_older_case():\n    assert True\n")
-    git(tmp_path, "init", "-q")
+    new_repo(tmp_path)
     git(tmp_path, "add", "tests")
     git(tmp_path, "commit", "-q", "-m", "base")
     step = "step adds a case"
@@ -284,7 +285,7 @@ def test_ticking_a_step_refactor_pending_records_a_case_renamed_only_in_the_work
     (tmp_path / ".tdd").mkdir()
     suite = tmp_path / "tests/test_suite.py"
     suite.write_text("def test_older_case():\n    assert True\n")
-    git(tmp_path, "init", "-q")
+    new_repo(tmp_path)
     git(tmp_path, "add", "tests")
     git(tmp_path, "commit", "-q", "-m", "base")
     step = "step adds a case"
@@ -311,7 +312,7 @@ def test_ticking_refactor_pending_from_a_subdirectory_records_a_work_tree_rename
     (tmp_path / "nested").mkdir()
     suite = tmp_path / "tests/test_suite.py"
     suite.write_text("def test_older_case():\n    assert True\n")
-    git(tmp_path, "init", "-q")
+    new_repo(tmp_path)
     git(tmp_path, "add", "tests")
     git(tmp_path, "commit", "-q", "-m", "base")
     step = "step adds a case"
@@ -342,7 +343,7 @@ def test_ticking_refactor_pending_from_a_subdirectory_and_from_the_root_leaves_b
         (repo / "nested").mkdir()
         suite = repo / "tests/test_suite.py"
         suite.write_text("def test_older_case():\n    assert True\n")
-        git(repo, "init", "-q")
+        new_repo(repo)
         git(repo, "add", "tests")
         git(repo, "commit", "-q", "-m", "base")
         ledger = repo / ".tdd/ledger.md"
@@ -370,7 +371,7 @@ def test_ticking_pairs_each_work_tree_renamed_case_with_its_missing_title_by_bod
     (tmp_path / ".tdd").mkdir()
     suite = tmp_path / "tests/test_suite.py"
     suite.write_text("def test_older_case():\n    assert True\n")
-    git(tmp_path, "init", "-q")
+    new_repo(tmp_path)
     git(tmp_path, "add", "tests")
     git(tmp_path, "commit", "-q", "-m", "base")
     step = "step adds two cases"
@@ -399,7 +400,7 @@ def test_ticking_does_not_pair_a_missing_title_with_a_case_already_committed_in_
     (tmp_path / ".tdd").mkdir()
     suite = tmp_path / "tests/test_suite.py"
     suite.write_text("def test_older_case():\n    assert True\n")
-    git(tmp_path, "init", "-q")
+    new_repo(tmp_path)
     git(tmp_path, "add", "tests")
     git(tmp_path, "commit", "-q", "-m", "base")
     suite.write_text("def test_older_case():\n    assert True\n\n\ndef test_committed_2825():\n    assert 5 == 6\n")
@@ -429,7 +430,7 @@ def test_ticking_refactor_pending_refuses_to_pair_two_renamed_cases_by_file_posi
     (tmp_path / ".tdd").mkdir()
     suite = tmp_path / "tests/test_suite.py"
     suite.write_text("def test_older_case():\n    assert True\n")
-    git(tmp_path, "init", "-q")
+    new_repo(tmp_path)
     git(tmp_path, "add", "tests")
     git(tmp_path, "commit", "-q", "-m", "base")
     step = "step adds two cases"
@@ -462,7 +463,7 @@ def go_red_repo(tmp_path):
     repo = tmp_path / "repo"
     (repo / ".tdd").mkdir(parents=True)
     (repo / "README").write_text("seed\n")
-    git(repo, "init", "-q")
+    new_repo(repo)
     git(repo, "add", "README")
     git(repo, "commit", "-q", "-m", "seed")
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, check=True, capture_output=True,

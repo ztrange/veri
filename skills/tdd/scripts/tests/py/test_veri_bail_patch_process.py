@@ -4,6 +4,8 @@ import subprocess
 
 import pytest
 
+from repo_builder import new_repo
+
 
 def git(repo, *words):
     return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *words], cwd=repo,
@@ -14,7 +16,7 @@ def git(repo, *words):
 def test_a_saved_binary_patch_restores_a_tracked_and_an_untracked_binary_edit_with_matching_hashes_2205(tmp_path):
     repo = tmp_path / "wt"
     repo.mkdir()
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / ".gitignore").write_text(".tdd/\n")
     (repo / "tracked.bin").write_bytes(bytes(range(256)))
     git(repo, "add", "-A")

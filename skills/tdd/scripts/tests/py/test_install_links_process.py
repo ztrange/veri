@@ -26,7 +26,7 @@ def _clone(tmp_path):
     shutil.copy(SCRIPTS / "install-links.sh", scripts)
     for name in LINKED:
         (clone / "skills" / name).mkdir()
-    subprocess.run(["git", "-C", str(clone), "init", "-q", "-b", "main"], check=True)
+    new_repo(clone)
     return clone, scripts / "install-links.sh"
 
 
@@ -50,7 +50,7 @@ def test_install_links_sh_links_exactly_the_five_skills_into_the_main_tree_and_i
 
 @pytest.mark.process("git init of a scratch repository, then install-links.sh run as the /bin/sh shim it is")
 def test_install_links_sh_turns_an_unexpected_os_error_into_a_one_line_refusal_and_exit_2_not_a_traceback(tmp_path):
-    subprocess.run(["git", "-C", str(tmp_path), "init", "-q", "-b", "main"], check=True)
+    new_repo(tmp_path)
     (tmp_path / ".claude").write_text("not a directory\n")
     done = subprocess.run(["/bin/sh", str(SCRIPTS / "install-links.sh"), str(tmp_path)], stdin=subprocess.DEVNULL,
                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
@@ -67,7 +67,7 @@ def test_install_links_sh_refuses_a_directory_outside_git_naming_it_and_with_no_
                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     repo = tmp_path / "repo"
     repo.mkdir()
-    subprocess.run(["git", "-C", str(repo), "init", "-q", "-b", "main"], check=True)
+    new_repo(repo)
     (repo / ".claude" / "skills").mkdir(parents=True)
     done = subprocess.run(["/bin/sh", str(SCRIPTS / "install-links.sh")], cwd=repo, stdin=subprocess.DEVNULL,
                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
@@ -92,7 +92,7 @@ def test_install_links_sh_with_no_argument_installs_into_the_repository_holding_
     repo = tmp_path / "repo"
     deep = repo / "src" / "deep"
     deep.mkdir(parents=True)
-    subprocess.run(["git", "-C", str(repo), "init", "-q", "-b", "main"], check=True)
+    new_repo(repo)
     done = subprocess.run(["/bin/sh", str(SCRIPTS / "install-links.sh")], cwd=deep, stdin=subprocess.DEVNULL,
                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     entries = sorted(p.name for p in (repo / ".claude" / "skills").iterdir()) if (repo / ".claude").is_dir() else []
@@ -143,7 +143,7 @@ def test_install_links_sh_run_against_a_linked_worktree_of_a_project_installs_in
     project = (tmp_path / "project").resolve()
     project.mkdir()
     git = ["git", "-C", str(project), "-c", "user.name=t", "-c", "user.email=t@t"]
-    subprocess.run(git + ["init", "-q", "-b", "main"], check=True)
+    new_repo(project)
     subprocess.run(git + ["commit", "-q", "--allow-empty", "-m", "init"], check=True)
     wt = (tmp_path / "project-wt").resolve()
     subprocess.run(git + ["worktree", "add", "-q", "--detach", str(wt)], check=True)
@@ -161,7 +161,7 @@ def test_install_links_sh_lists_each_link_once_in_the_common_dir_exclude_file_an
     project = (tmp_path / "project").resolve()
     project.mkdir()
     git = ["git", "-C", str(project), "-c", "user.name=t", "-c", "user.email=t@t"]
-    subprocess.run(git + ["init", "-q", "-b", "main"], check=True)
+    new_repo(project)
     subprocess.run(git + ["commit", "-q", "--allow-empty", "-m", "init"], check=True)
     done = subprocess.run(["/bin/sh", str(shim), str(project)], stdin=subprocess.DEVNULL,
                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
@@ -178,8 +178,7 @@ def test_install_links_sh_does_not_list_again_a_link_path_the_exclude_file_alrea
     _, shim = _clone(tmp_path)
     project = (tmp_path / "project").resolve()
     project.mkdir()
-    git = ["git", "-C", str(project), "-c", "user.name=t", "-c", "user.email=t@t"]
-    subprocess.run(git + ["init", "-q", "-b", "main"], check=True)
+    new_repo(project)
     exclude = project / ".git" / "info" / "exclude"
     exclude.parent.mkdir(exist_ok=True)
     with exclude.open("a") as out:
@@ -197,8 +196,7 @@ def test_install_links_sh_second_run_changes_no_link_and_not_the_exclude_file_an
     _, shim = _clone(tmp_path)
     project = (tmp_path / "project").resolve()
     project.mkdir()
-    git = ["git", "-C", str(project), "-c", "user.name=t", "-c", "user.email=t@t"]
-    subprocess.run(git + ["init", "-q", "-b", "main"], check=True)
+    new_repo(project)
     skills = project / ".claude" / "skills"
     exclude = project / ".git" / "info" / "exclude"
 
@@ -222,7 +220,7 @@ def test_install_links_sh_repairs_a_dangling_veri_link_so_it_resolves_again_unde
     clone, shim = _clone(tmp_path)
     project = (tmp_path / "project").resolve()
     project.mkdir()
-    subprocess.run(["git", "-C", str(project), "init", "-q", "-b", "main"], check=True)
+    new_repo(project)
     skills = project / ".claude" / "skills"
     skills.mkdir(parents=True)
     os.symlink(clone / "skills" / "vdev-renamed-away", skills / "vdev")
@@ -238,7 +236,7 @@ def test_install_links_sh_leaves_a_non_veri_path_untouched_and_exits_2_naming_it
     _, shim = _clone(tmp_path)
     project = (tmp_path / "project").resolve()
     project.mkdir()
-    subprocess.run(["git", "-C", str(project), "init", "-q", "-b", "main"], check=True)
+    new_repo(project)
     skills = project / ".claude" / "skills"
     skills.mkdir(parents=True)
     (skills / LINKED[-1]).write_text("mine\n")
@@ -256,7 +254,7 @@ def test_install_links_sh_leaves_a_symlink_elsewhere_untouched_and_exits_2_namin
     _, shim = _clone(tmp_path)
     project = (tmp_path / "project").resolve()
     project.mkdir()
-    subprocess.run(["git", "-C", str(project), "init", "-q", "-b", "main"], check=True)
+    new_repo(project)
     elsewhere = tmp_path / "elsewhere"
     elsewhere.mkdir()
     skills = project / ".claude" / "skills"
@@ -276,7 +274,7 @@ def test_install_links_sh_leaves_a_lone_dangling_symlink_elsewhere_untouched_and
     _, shim = _clone(tmp_path)
     project = (tmp_path / "project").resolve()
     project.mkdir()
-    subprocess.run(["git", "-C", str(project), "init", "-q", "-b", "main"], check=True)
+    new_repo(project)
     skills = project / ".claude" / "skills"
     skills.mkdir(parents=True)
     (skills / LINKED[-1]).symlink_to(tmp_path / "nowhere")
@@ -321,7 +319,7 @@ def test_install_links_sh_on_a_repo_with_none_of_the_links_prints_one_stdout_lin
     _, shim = _clone(tmp_path)
     project = (tmp_path / "project").resolve()
     project.mkdir()
-    subprocess.run(["git", "-C", str(project), "init", "-q", "-b", "main"], check=True)
+    new_repo(project)
     done = subprocess.run(["/bin/sh", str(shim), str(project)], stdin=subprocess.DEVNULL,
                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     reported = done.stdout.splitlines()
@@ -336,7 +334,7 @@ def test_install_links_sh_second_run_on_a_repo_already_holding_all_five_links_pr
     _, shim = _clone(tmp_path)
     project = (tmp_path / "project").resolve()
     project.mkdir()
-    subprocess.run(["git", "-C", str(project), "init", "-q", "-b", "main"], check=True)
+    new_repo(project)
 
     def run():
         return subprocess.run(["/bin/sh", str(shim), str(project)], stdin=subprocess.DEVNULL,
@@ -353,7 +351,7 @@ def test_install_links_sh_after_one_veri_link_is_left_dangling_prints_one_stdout
     clone, shim = _clone(tmp_path)
     project = (tmp_path / "project").resolve()
     project.mkdir()
-    subprocess.run(["git", "-C", str(project), "init", "-q", "-b", "main"], check=True)
+    new_repo(project)
     skills = project / ".claude" / "skills"
 
     def run():
@@ -377,7 +375,7 @@ def test_install_links_sh_invoked_through_a_skill_symlink_dotdot_path_links_the_
     (home / "vinstall").symlink_to(clone / "skills" / "vdev")
     project = (tmp_path / "project").resolve()
     project.mkdir()
-    subprocess.run(["git", "-C", str(project), "init", "-q", "-b", "main"], check=True)
+    new_repo(project)
     through = str(home / "vinstall") + "/../tdd/scripts/install-links.sh"
     done = subprocess.run(["/bin/sh", through, str(project)], stdin=subprocess.DEVNULL,
                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
@@ -392,7 +390,7 @@ def test_install_links_sh_on_a_fresh_repo_links_and_excludes_exactly_the_five_op
     _, shim = _clone(tmp_path)
     project = (tmp_path / "project").resolve()
     project.mkdir()
-    subprocess.run(["git", "-C", str(project), "init", "-q", "-b", "main"], check=True)
+    new_repo(project)
     done = subprocess.run(["/bin/sh", str(shim), str(project)], stdin=subprocess.DEVNULL,
                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     skills = project / ".claude" / "skills"
@@ -410,7 +408,7 @@ def test_install_links_sh_removes_the_retired_veri_links_names_each_and_drops_th
     clone, shim = _clone(tmp_path)
     project = (tmp_path / "project").resolve()
     project.mkdir()
-    subprocess.run(["git", "-C", str(project), "init", "-q", "-b", "main"], check=True)
+    new_repo(project)
     retired = ["vready", "vreport", "vstatus", "vstop"]
     skills = project / ".claude" / "skills"
     skills.mkdir(parents=True)
@@ -434,7 +432,7 @@ def test_install_links_sh_leaves_a_non_veri_entry_at_a_retired_name_untouched_37
     _, shim = _clone(tmp_path)
     project = (tmp_path / "project").resolve()
     project.mkdir()
-    subprocess.run(["git", "-C", str(project), "init", "-q", "-b", "main"], check=True)
+    new_repo(project)
     skills = project / ".claude" / "skills"
     (skills / "vstatus").mkdir(parents=True)
     (skills / "vstatus" / "SKILL.md").write_text("mine\n")
@@ -456,7 +454,7 @@ def test_install_links_sh_leaves_no_vish_link_in_a_project_as_for_vinstall_4201(
         (clone / "skills" / name).mkdir()
     project = (tmp_path / "project").resolve()
     project.mkdir()
-    subprocess.run(["git", "-C", str(project), "init", "-q", "-b", "main"], check=True)
+    new_repo(project)
     done = subprocess.run(["/bin/sh", str(shim), str(project)], stdin=subprocess.DEVNULL,
                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     skills = project / ".claude" / "skills"
@@ -471,7 +469,7 @@ def test_install_links_sh_removes_an_existing_veri_vcoord_link_names_it_and_link
     (clone / "skills" / "vcoord").mkdir(exist_ok=True)
     project = (tmp_path / "project").resolve()
     project.mkdir()
-    subprocess.run(["git", "-C", str(project), "init", "-q", "-b", "main"], check=True)
+    new_repo(project)
     skills = project / ".claude" / "skills"
     skills.mkdir(parents=True)
     os.symlink(clone / "skills" / "vcoord", skills / "vcoord")

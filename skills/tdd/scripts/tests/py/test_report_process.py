@@ -4,6 +4,7 @@ import subprocess
 import pytest
 
 from conftest import SCRIPTS
+from repo_builder import new_repo
 
 
 @pytest.mark.process("report.sh run as a real /bin/sh shim with no argument")
@@ -28,7 +29,7 @@ def test_report_with_gh_refusing_and_a_snapshot_present_exits_0_and_prints_the_r
     (bin_dir / "gh").chmod(0o755)
     work = tmp_path / "work"
     (work / ".tdd").mkdir(parents=True)
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True, stdin=subprocess.DEVNULL)
+    new_repo(work)
     fetched = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=3, minutes=10)
 
     def issue(number, title, state, labels):

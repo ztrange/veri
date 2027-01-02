@@ -6,6 +6,8 @@ import subprocess
 
 import pytest
 
+from repo_builder import new_repo
+
 
 @pytest.mark.process("git started for real over a scratch repository holding annotated tags cut at set dates")
 def test_2750_report_landed_leaves_out_a_tag_cut_before_the_time_in_status_last(tmp_path, run_cli):
@@ -15,7 +17,7 @@ def test_2750_report_landed_leaves_out_a_tag_cut_before_the_time_in_status_last(
         env = {**os.environ, **({"GIT_COMMITTER_DATE": date} if date else {})}
         subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *words],
                        cwd=tmp_path, check=True, capture_output=True, env=env)
-    git("init", "-q")
+    new_repo(tmp_path)
     git("commit", "-q", "--allow-empty", "-m", "first")
     git("tag", "-a", "v0.1", "-m", "Old capability", date="2026-01-01T00:00:00Z")
     git("tag", "-a", "v0.2", "-m", "New capability", date="2026-09-01T00:00:00Z")

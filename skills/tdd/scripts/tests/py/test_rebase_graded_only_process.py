@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from conftest import INTERPRETER_VENV
+from repo_builder import new_bare_repo, new_repo
 
 SCRIPTS = Path(__file__).resolve().parents[2]
 
@@ -27,9 +28,9 @@ def test_2706_graded_only_with_a_conflict_in_a_graded_file_and_another_path_abor
         git("add", ".")
         git("commit", "-q", "-m", message)
 
-    git("init", "-q", "-b", "main")
+    new_repo(work)
     commit("guide/a.md " + "0" * 64 + " 2026-01-01 base\n", "base\n", "base")
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(tmp_path / "origin.git")], cwd=tmp_path, env=env, check=True)
+    new_bare_repo(tmp_path / "origin.git")
     git("remote", "add", "origin", str(tmp_path / "origin.git"))
     git("push", "-q", "origin", "main")
     git("fetch", "-q", "origin")
@@ -63,9 +64,9 @@ def test_2706_without_the_flag_a_conflict_only_in_a_graded_file_aborts_exits_1_a
         git("add", ".")
         git("commit", "-q", "-m", message)
 
-    git("init", "-q", "-b", "main")
+    new_repo(work)
     commit("guide/a.md " + "0" * 64 + " 2026-01-01 base\n", "base")
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(tmp_path / "origin.git")], cwd=tmp_path, env=env, check=True)
+    new_bare_repo(tmp_path / "origin.git")
     git("remote", "add", "origin", str(tmp_path / "origin.git"))
     git("push", "-q", "origin", "main")
     git("fetch", "-q", "origin")
@@ -103,9 +104,9 @@ def test_2706_graded_only_with_a_graded_conflict_of_adjacent_units_rebases_exits
         git("add", ".")
         git("commit", "-q", "-m", message)
 
-    git("init", "-q", "-b", "main")
+    new_repo(work)
     commit(line("a", "0") + line("z", "0"), "base")
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(tmp_path / "origin.git")], cwd=tmp_path, env=env, check=True)
+    new_bare_repo(tmp_path / "origin.git")
     git("remote", "add", "origin", str(tmp_path / "origin.git"))
     git("push", "-q", "origin", "main")
     git("fetch", "-q", "origin")
@@ -146,9 +147,9 @@ def test_2706_graded_only_with_one_hunk_changed_on_both_sides_keeps_the_branch_l
         git("add", ".")
         git("commit", "-q", "-m", message)
 
-    git("init", "-q", "-b", "main")
+    new_repo(work)
     commit(line("a", "0") + line("x", "0") + line("z", "0"), "base")
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(tmp_path / "origin.git")], cwd=tmp_path, env=env, check=True)
+    new_bare_repo(tmp_path / "origin.git")
     git("remote", "add", "origin", str(tmp_path / "origin.git"))
     git("push", "-q", "origin", "main")
     git("fetch", "-q", "origin")
@@ -187,9 +188,9 @@ def test_2706_graded_only_with_two_commits_that_each_conflict_only_in_a_graded_f
         git("add", ".")
         git("commit", "-q", "-m", message)
 
-    git("init", "-q", "-b", "main")
+    new_repo(work)
     commit(line("a", "0") + line("z", "0"), "base")
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(tmp_path / "origin.git")], cwd=tmp_path, env=env, check=True)
+    new_bare_repo(tmp_path / "origin.git")
     git("remote", "add", "origin", str(tmp_path / "origin.git"))
     git("push", "-q", "origin", "main")
     git("fetch", "-q", "origin")
@@ -227,9 +228,9 @@ def test_2706_graded_only_with_a_rebase_that_stops_without_a_conflicted_path_abo
         git("add", ".")
         git("commit", "-q", "-m", message)
 
-    git("init", "-q", "-b", "main")
+    new_repo(work)
     commit(line("a", "0") + line("z", "0"), "base")
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(tmp_path / "origin.git")], cwd=tmp_path, env=env, check=True)
+    new_bare_repo(tmp_path / "origin.git")
     git("remote", "add", "origin", str(tmp_path / "origin.git"))
     git("push", "-q", "origin", "main")
     git("fetch", "-q", "origin")
@@ -273,9 +274,9 @@ def test_3025_graded_only_keeps_the_branch_row_of_a_unit_whose_file_the_branch_c
         git("add", ".")
         git("commit", "-q", "-m", message)
 
-    git("init", "-q", "-b", "main")
+    new_repo(work)
     commit(line("a", "0") + line("u", "0") + line("z", "0"), "base", ("u",))
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(tmp_path / "origin.git")], cwd=tmp_path, env=env, check=True)
+    new_bare_repo(tmp_path / "origin.git")
     git("remote", "add", "origin", str(tmp_path / "origin.git"))
     git("push", "-q", "origin", "main")
     git("fetch", "-q", "origin")
@@ -314,9 +315,9 @@ def test_3025_graded_only_takes_the_main_row_of_a_unit_whose_file_the_branch_nev
         git("add", ".")
         git("commit", "-q", "-m", message)
 
-    git("init", "-q", "-b", "main")
+    new_repo(work)
     commit(line("a", "0") + line("u", "0") + line("z", "0"), "base", ("u",))
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(tmp_path / "origin.git")], cwd=tmp_path, env=env, check=True)
+    new_bare_repo(tmp_path / "origin.git")
     git("remote", "add", "origin", str(tmp_path / "origin.git"))
     git("push", "-q", "origin", "main")
     git("fetch", "-q", "origin")
@@ -364,9 +365,9 @@ def test_3571_graded_only_with_each_side_re_signing_a_different_unit_rebases_exi
         git("add", ".")
         git("commit", "-q", "-m", message)
 
-    git("init", "-q", "-b", "main")
+    new_repo(work)
     commit({"a": "A base.\n", "b": "B base.\n"}, "ab", "base")
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(tmp_path / "origin.git")], cwd=tmp_path, env=env, check=True)
+    new_bare_repo(tmp_path / "origin.git")
     git("remote", "add", "origin", str(tmp_path / "origin.git"))
     git("push", "-q", "origin", "main")
     git("fetch", "-q", "origin")
@@ -415,9 +416,9 @@ def test_3571_graded_only_with_both_sides_re_signing_the_same_unit_after_disjoin
         git("add", ".")
         git("commit", "-q", "-m", message)
 
-    git("init", "-q", "-b", "main")
+    new_repo(work)
     commit("first", "last", "ab", "base")
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(tmp_path / "origin.git")], cwd=tmp_path, env=env, check=True)
+    new_bare_repo(tmp_path / "origin.git")
     git("remote", "add", "origin", str(tmp_path / "origin.git"))
     git("push", "-q", "origin", "main")
     git("fetch", "-q", "origin")
@@ -472,9 +473,9 @@ def test_3571_regrading_the_one_unit_owed_after_a_both_sides_rebase_makes_it_cur
         git("add", ".")
         git("commit", "-q", "-m", message)
 
-    git("init", "-q", "-b", "main")
+    new_repo(work)
     commit("first", "last", "ab", "base")
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(tmp_path / "origin.git")], cwd=tmp_path, env=env, check=True)
+    new_bare_repo(tmp_path / "origin.git")
     git("remote", "add", "origin", str(tmp_path / "origin.git"))
     git("push", "-q", "origin", "main")
     git("fetch", "-q", "origin")
@@ -521,9 +522,9 @@ def test_4924_graded_only_keeps_the_branch_row_of_a_heading_unit_whose_file_the_
         git("add", ".")
         git("commit", "-q", "-m", message)
 
-    git("init", "-q", "-b", "main")
+    new_repo(work)
     commit("intro", "other", "2026-01-01", "base")
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(tmp_path / "origin.git")], cwd=tmp_path, env=env, check=True)
+    new_bare_repo(tmp_path / "origin.git")
     git("remote", "add", "origin", str(tmp_path / "origin.git"))
     git("push", "-q", "origin", "main")
     git("fetch", "-q", "origin")
@@ -563,9 +564,9 @@ def test_4924_graded_only_takes_the_main_row_of_a_heading_unit_whose_file_the_br
         git("add", ".")
         git("commit", "-q", "-m", message)
 
-    git("init", "-q", "-b", "main")
+    new_repo(work)
     commit(line("0"), "base", "# Top\n\n## The Intro\n\nintro\n")
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(tmp_path / "origin.git")], cwd=tmp_path, env=env, check=True)
+    new_bare_repo(tmp_path / "origin.git")
     git("remote", "add", "origin", str(tmp_path / "origin.git"))
     git("push", "-q", "origin", "main")
     git("fetch", "-q", "origin")

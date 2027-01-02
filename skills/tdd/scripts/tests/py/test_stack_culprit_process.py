@@ -7,7 +7,7 @@ import subprocess
 
 import pytest
 
-from repo_builder import git
+from repo_builder import git, new_bare_repo, new_repo
 from stub_script import write_stub
 
 SHIM = os.path.realpath(os.path.join(os.path.dirname(__file__), "..", "..", "stack-culprit.sh"))
@@ -28,8 +28,8 @@ def culprit_clone(tmp_path):
     """A clone whose stack holds three commits on trunk: #11 adds the case green, #12 turns it red, #13 touches another
     file; their shas, oldest first."""
     origin, seed, work = tmp_path / "origin.git", tmp_path / "seed", tmp_path / "work"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "trunk", str(origin)], cwd=str(tmp_path), check=True)
-    subprocess.run(["git", "init", "-q", "-b", "trunk", str(seed)], cwd=str(tmp_path), check=True)
+    new_bare_repo(origin, "trunk")
+    new_repo(seed, "trunk")
     (seed / "CLAUDE.md").write_text('veri: stack branch: stack\nveri: one test file: sh run.sh "$1"\n')
     (seed / "run.sh").write_text(RUNNER)
     (seed / ".gitignore").write_text(".tdd/\n")

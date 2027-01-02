@@ -4,6 +4,8 @@ import importlib
 import pytest
 from report_cache_support import _graphql_driver  # noqa: F401
 
+from repo_builder import new_repo
+
 
 def test_no_subcommand_or_an_unknown_one_exits_2_with_the_usage_on_stderr(run_cli):
     report_cache = importlib.import_module("veri.report_cache")
@@ -56,7 +58,7 @@ def test_refresh_from_a_linked_worktree_writes_the_cache_under_the_main_working_
     linked = tmp_path / "linked"
     main.mkdir()
     git = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
-    real_run(git + ["init", "-q"], cwd=main, check=True)
+    new_repo(main)
     real_run(git + ["commit", "-q", "--allow-empty", "-m", "base"], cwd=main, check=True)
     real_run(git + ["worktree", "add", "-q", "--detach", str(linked)], cwd=main, check=True)
     issues = [{"number": 7, "title": "open one", "state": "OPEN", "labels": [],
@@ -212,7 +214,7 @@ def test_refresh_records_the_landed_tags_cut_since_status_last_with_name_date_an
         env = {**os.environ, **({"GIT_COMMITTER_DATE": date} if date else {})}
         return real_run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *words], cwd=tmp_path,
                         check=True, capture_output=True, text=True, env=env).stdout
-    git("init", "-q")
+    new_repo(tmp_path)
     git("commit", "-q", "--allow-empty", "-m", "first")
     git("tag", "-a", "v0.1", "-m", "Old capability", date="2026-01-01T00:00:00Z")
     git("tag", "-a", "v0.2", "-m", "New capability", date="2026-09-01T00:00:00Z")
@@ -273,7 +275,7 @@ def test_refresh_records_the_since_time_of_status_last_and_the_no_cut_default_0_
 
     report_cache = importlib.import_module("veri.report_cache")
     real_run = subprocess.run
-    real_run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "init", "-q"], cwd=tmp_path, check=True)
+    new_repo(tmp_path)
     real_run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "first"],
              cwd=tmp_path, check=True)
     real_run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "tag", "-a", "v0.1", "-m", "Old"],

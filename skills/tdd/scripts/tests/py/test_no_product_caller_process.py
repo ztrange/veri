@@ -4,6 +4,7 @@ import subprocess
 import pytest
 
 from conftest import SCRIPTS
+from repo_builder import new_repo
 
 CHECK = SCRIPTS / "no-product-caller.sh"
 HOOKS = "docs/hooks"
@@ -23,7 +24,7 @@ def put(repo, path, content):
 
 
 def repo_with(tmp_path, files, commit=True):
-    git(tmp_path, "init", "-q", "-b", "main")
+    new_repo(tmp_path)
     for path, content in files.items():
         put(tmp_path, path, content)
     if commit:

@@ -9,7 +9,7 @@ import subprocess
 
 import pytest
 
-from repo_builder import git
+from repo_builder import git, new_bare_repo, new_repo
 from stub_script import write_stub
 
 SHIM = os.path.realpath(os.path.join(os.path.dirname(__file__), "..", "..", "stack-carry.sh"))
@@ -44,8 +44,8 @@ def world(tmp_path, move):
     """A main clone (`work`) of a bare origin, the stack's ten commits, and trunk with the slice (the first six) landed
     after <move>: (work, author clone, the stack's shas)."""
     origin, author, work = tmp_path / "origin.git", tmp_path / "author", tmp_path / "work"
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "trunk", str(origin)], cwd=str(tmp_path), check=True)
-    subprocess.run(["git", "init", "-q", "-b", "trunk", str(author)], cwd=str(tmp_path), check=True)
+    new_bare_repo(origin, "trunk")
+    new_repo(author, "trunk")
     (author / "CLAUDE.md").write_text("veri: stack branch: stack\n")
     (author / ".gitignore").write_text(".tdd/\n")
     (author / "f8.txt").write_text("the original line\n")

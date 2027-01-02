@@ -6,7 +6,7 @@ import subprocess
 import pytest
 
 from conftest import SCRIPTS
-from repo_builder import origin_head_at
+from repo_builder import new_repo, origin_head_at
 
 STUB = """#!/bin/sh
 printf '%s\\n' "$VERI_TEST_VERDICT_RESULT" | awk '{printf "{\\"type\\":\\"result\\",\\"subtype\\":\\"success\\",\\"is_error\\":false,\\"result\\":\\"%s\\"}\\n", $0}'
@@ -25,7 +25,7 @@ def launch_verdict(tmp_path, result):
                 "GIT_COMMITTER_EMAIL": "veri@example.test", "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
     git = {**os.environ, **identity}
     (work / ".gitignore").write_text(".tdd/\n")
-    subprocess.run(["git", "-C", str(work), "init", "-q", "-b", "main"], check=True, env=git)
+    new_repo(work)
     subprocess.run(["git", "-C", str(work), "add", "-A"], check=True, env=git)
     subprocess.run(["git", "-C", str(work), "commit", "-q", "-m", "initial"], check=True, env=git)
     origin_head_at(work)

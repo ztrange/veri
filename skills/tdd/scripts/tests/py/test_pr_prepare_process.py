@@ -9,6 +9,7 @@ import subprocess
 import pytest
 
 from conftest import SCRIPTS
+from repo_builder import new_bare_repo
 from stub_script import write_stub
 
 IDENTITY = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com", "GIT_COMMITTER_NAME": "t",
@@ -41,7 +42,7 @@ def test_4031_a_branch_behind_main_is_rebased_and_pushed_under_the_lease_pinned_
                               timeout=60).stdout
 
     origin, other = tmp_path / "origin.git", tmp_path / "other"
-    git("init", "-q", "--bare", "-b", "main", str(origin), cwd=tmp_path)
+    new_bare_repo(origin)
     git("clone", "-q", str(origin), str(other), cwd=tmp_path)
     (other / "base.txt").write_text("base\n")
     for args in (["add", "-A"], ["commit", "-q", "-m", "base"], ["push", "-q", "origin", "HEAD:main"]):
@@ -121,7 +122,7 @@ def test_5049_a_branch_origin_holds_pushed_with_no_record_and_carrying_an_unpush
                               timeout=60).stdout
 
     origin, other = tmp_path / "origin.git", tmp_path / "other"
-    git("init", "-q", "--bare", "-b", "main", str(origin), cwd=tmp_path)
+    new_bare_repo(origin)
     git("clone", "-q", str(origin), str(other), cwd=tmp_path)
     (other / "base.txt").write_text("base\n")
     for args in (["add", "-A"], ["commit", "-q", "-m", "base"], ["push", "-q", "origin", "HEAD:main"]):
@@ -176,7 +177,7 @@ def test_5049_a_run_branch_another_writer_moved_still_refuses_the_post_rebase_pu
                               timeout=60).stdout
 
     origin, other, writer = tmp_path / "origin.git", tmp_path / "other", tmp_path / "writer"
-    git("init", "-q", "--bare", "-b", "main", str(origin), cwd=tmp_path)
+    new_bare_repo(origin)
     git("clone", "-q", str(origin), str(other), cwd=tmp_path)
     (other / "base.txt").write_text("base\n")
     for args in (["add", "-A"], ["commit", "-q", "-m", "base"], ["push", "-q", "origin", "HEAD:main"]):
@@ -232,7 +233,7 @@ def test_5049_a_fetched_commit_of_another_writer_never_becomes_the_post_rebase_l
                               timeout=60).stdout
 
     origin, other, writer = tmp_path / "origin.git", tmp_path / "other", tmp_path / "writer"
-    git("init", "-q", "--bare", "-b", "main", str(origin), cwd=tmp_path)
+    new_bare_repo(origin)
     git("clone", "-q", str(origin), str(other), cwd=tmp_path)
     (other / "base.txt").write_text("base\n")
     for args in (["add", "-A"], ["commit", "-q", "-m", "base"], ["push", "-q", "origin", "HEAD:main"]):
@@ -287,7 +288,7 @@ def test_5232_a_rebase_conflicting_on_a_graded_file_alone_is_resolved_by_unit_an
                               timeout=60).stdout
 
     origin, other = tmp_path / "origin.git", tmp_path / "other"
-    git("init", "-q", "--bare", "-b", "main", str(origin), cwd=tmp_path)
+    new_bare_repo(origin)
     git("clone", "-q", str(origin), str(other), cwd=tmp_path)
     (other / "a.md").write_text("a\n")
     (other / "b.md").write_text("b\n")
@@ -342,7 +343,7 @@ def test_5232_a_rebase_conflicting_beyond_a_graded_file_stops_at_exit_1_listing_
                               timeout=60).stdout
 
     origin, other = tmp_path / "origin.git", tmp_path / "other"
-    git("init", "-q", "--bare", "-b", "main", str(origin), cwd=tmp_path)
+    new_bare_repo(origin)
     git("clone", "-q", str(origin), str(other), cwd=tmp_path)
     (other / "a.md").write_text("a\n")
     (other / "b.md").write_text("b\n")

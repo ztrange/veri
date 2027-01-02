@@ -15,6 +15,7 @@ from veri import launch_gates, leaf_watch
 from conftest import SCRIPTS, fake_clock, supervised
 from leaf_waits import leaf_left, leaf_started
 from pass_marker import write_pass_marker
+from repo_builder import new_repo
 
 
 @pytest.mark.process("supervise.sh run for real, supervising a real leaf that echoes its arguments and exits 1")
@@ -30,7 +31,7 @@ def test_supervise_sh_forwards_its_arguments_to_the_leaf_and_the_leafs_exit_code
 
 @pytest.mark.process("supervise.sh and git run for real, from a subdirectory of a throwaway repo")
 def test_supervise_sh_run_from_a_subdirectory_writes_its_run_state_under_the_repo_root_1895(tmp_path):
-    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    new_repo(tmp_path)
     sub = tmp_path / "skills"
     sub.mkdir()
 
@@ -63,7 +64,7 @@ sys.exit(pytest_leg.main([]))
 def test_2377_a_verify_leaf_whose_mutation_breaks_the_full_suite_lock_wait_is_killed_stuck_within_its_bound(tmp_path):
     work = tmp_path / "work"
     work.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     script = work / "full_run.py"
     script.write_text(BROKEN_LOCK_WAIT % (str(SCRIPTS), str(SCRIPTS / "veri")))
 
@@ -117,7 +118,7 @@ sys.exit(child.wait())
 def run_queued_leaf_past_window(tmp_path, limits, own_session=False):
     work = tmp_path / "work"
     work.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     script = work / "full_run.py"
     script.write_text(SHORT_FULL_RUN % (str(SCRIPTS), str(SCRIPTS / "veri")))
     pidfile = tmp_path / "full_run.pid"
@@ -216,7 +217,7 @@ sys.exit(pytest_leg.main([]))
 def run_hang_after_lock(tmp_path, wait_ticks):
     work = tmp_path / "work"
     work.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     script = work / "full_run.py"
     acquired = tmp_path / "acquired"
     script.write_text(HANG_AFTER_LOCK % (str(SCRIPTS), str(SCRIPTS / "veri"), str(acquired)))
@@ -261,7 +262,7 @@ def test_2717_a_leaf_slow_to_reach_the_full_suite_lock_past_the_hard_timeout_is_
 def test_2427_a_leaf_sigkilled_by_another_process_exits_2_with_cause_killed_external_and_is_not_retried(tmp_path):
     work = tmp_path / "work"
     work.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     pidfile = tmp_path / "leaf.pid"
     leaf = None
     with supervised([str(SCRIPTS / "supervise.sh"), "develop-red", "sh", "-c",
@@ -290,7 +291,7 @@ def test_2427_a_leaf_sigkilled_by_another_process_exits_2_with_cause_killed_exte
 def test_2427_a_leaf_killed_by_the_supervisors_own_hard_timeout_stays_killed_stuck_and_is_retried_within_its_budget(tmp_path):
     work = tmp_path / "work"
     work.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     ran = subprocess.run([str(SCRIPTS / "supervise.sh"), "develop-red", "sleep", "60"],
                          cwd=work, capture_output=True, text=True, timeout=30,
                          env={"VERI_HOME": os.environ["VERI_HOME"],
@@ -311,7 +312,7 @@ def test_2427_a_leaf_killed_by_the_supervisors_own_hard_timeout_stays_killed_stu
 def test_5149_an_outer_verdict_supervision_killed_stuck_after_its_retries_records_verify_timeout_a_process_cause(tmp_path):
     work = tmp_path / "work"
     work.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     verifier = tmp_path / "hung-verifier"
     verifier.write_text("#!/bin/sh\nexec sleep 60\n")
     verifier.chmod(0o755)
@@ -347,7 +348,7 @@ printf '%%d\\n' "$(wc -c <%(ticks)s)"
 def test_4627_a_leaf_killed_stuck_with_a_tool_call_in_flight_gets_a_kill_reason_naming_its_command_and_seconds(tmp_path):
     work = tmp_path / "work"
     work.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     stream = tmp_path / "stream.jsonl"
     stream.write_text(
         '{"type":"system","subtype":"init","session_id":"s"}\n'
@@ -406,7 +407,7 @@ def run_hanging_leaf(tmp_path, retries, hangs, before=lambda work: None, settle=
     call and hanging on its first `hangs` attempts: `(ran, work, inputs, argvs)`, one input and argv per attempt."""
     work = tmp_path / "work"
     work.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     before(work)
     inputs, argvs, hung = tmp_path / "inputs", tmp_path / "argvs", tmp_path / "hung"
     inputs.mkdir()
@@ -496,7 +497,7 @@ exit 0
 def test_5355_a_killed_stuck_retry_of_a_command_other_than_run_leaf_keeps_its_arguments(tmp_path):
     work = tmp_path / "work"
     work.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     argvs = tmp_path / "argvs"
     argvs.mkdir()
     hung = tmp_path / "hung"
@@ -552,7 +553,7 @@ printf '%%d\\n' "$(wc -c <%(ticks)s)"
 def test_5355_a_killed_stuck_retry_with_no_call_in_flight_gets_the_first_attempts_prompt_unchanged(tmp_path):
     work = tmp_path / "work"
     work.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     inputs = tmp_path / "inputs"
     inputs.mkdir()
     hung = tmp_path / "hung"
@@ -623,7 +624,7 @@ def test_6107_the_hung_only_awake_clock_does_not_advance_when_the_hung_pid_is_an
 def test_5355_a_run_leaf_first_attempt_gets_its_prompt_files_input_unchanged(tmp_path):
     work = tmp_path / "work"
     work.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     inputs = tmp_path / "inputs"
     inputs.mkdir()
     stub = tmp_path / "claude"
@@ -650,7 +651,7 @@ def test_2644_a_supervisor_whose_leaf_outlives_the_cases_wait_is_gone_after_the_
 
     work = tmp_path / "work"
     work.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     started = []
     with pytest.raises(subprocess.TimeoutExpired):
         run_supervised([str(SCRIPTS / "supervise.sh"), "develop-red", "sleep", "300"], timeout=2, started=started,
@@ -675,7 +676,7 @@ def test_2644_a_supervisor_whose_leaf_outlives_the_cases_wait_is_gone_after_the_
 def test_2927_a_verify_pin_leaf_that_appends_to_a_mutations_record_keeps_the_append_and_gets_no_restore_event(tmp_path):
     work = tmp_path / "work"
     (work / ".tdd").mkdir(parents=True)
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     record = work / ".tdd" / "issue-2927-mutations.md"
     record.write_bytes(b"mutation: flip the sign\nwatched: FAILED\n")
 
@@ -695,7 +696,7 @@ def test_2927_a_verify_pin_leaf_that_appends_to_a_mutations_record_keeps_the_app
 def test_4741_a_develop_or_revise_leafs_edit_to_a_mutations_record_stays_and_no_restore_event_is_emitted(tmp_path):
     work = tmp_path / "work"
     (work / ".tdd").mkdir(parents=True)
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     record = work / ".tdd" / "issue-4741-mutations.md"
     record.write_bytes(b"mutation: flip the sign\n")
     env = {"VERI_HOME": os.environ["VERI_HOME"],
@@ -717,7 +718,7 @@ def test_3277_a_red_leaf_that_overwrites_an_uncommitted_production_file_with_its
     work = tmp_path / "work"
     (work / "src").mkdir(parents=True)
     git = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     prod = work / "src" / "app.py"
     prod.write_bytes(b"VALUE = 1\n")
     subprocess.run(git + ["add", "."], cwd=work, check=True)
@@ -740,7 +741,7 @@ def test_3277_a_red_leafs_production_overwrite_alone_is_restored_not_its_test_ed
     (work / "tests").mkdir()
     (work / ".tdd").mkdir()
     git = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     prod = work / "src" / "app.py"
     untouched = work / "src" / "util.py"
     case = work / "tests" / "test_app.py"
@@ -775,7 +776,7 @@ def test_3298_a_red_leaf_that_deletes_an_uncommitted_production_file_has_it_rest
     (work / "src").mkdir(parents=True)
     (work / ".tdd").mkdir()
     git = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     prod = work / "src" / "app.py"
     prod.write_bytes(b"VALUE = 1\n")
     subprocess.run(git + ["add", "."], cwd=work, check=True)
@@ -800,7 +801,7 @@ def test_3298_a_clean_tracked_production_file_a_red_leaf_does_not_touch_stays_by
     (work / "src").mkdir(parents=True)
     (work / ".tdd").mkdir()
     git = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     prod = work / "src" / "app.py"
     clean = work / "src" / "clean.py"
     prod.write_bytes(b"VALUE = 1\n")
@@ -1004,7 +1005,7 @@ def committed_head(work):
                 "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
     git = ["git", "-C", str(work)]
     env = {**os.environ, **identity}
-    subprocess.run([*git, "init", "-q", "-b", "main"], check=True, env=env)
+    new_repo(work)
     subprocess.run([*git, "commit", "-q", "--allow-empty", "-m", "initial"], check=True, env=env)
     return subprocess.run([*git, "rev-parse", "HEAD"], check=True, env=env, capture_output=True, text=True).stdout.strip()
 
@@ -3896,7 +3897,7 @@ def test_cli_records_its_own_pid_before_the_leaf_launches_and_preserves_the_rela
     work = tmp_path / "preserve"
     work.mkdir()
     git = ["git", "-C", str(work), "-c", "user.name=veri", "-c", "user.email=veri@example.test"]
-    real_run([*git, "init", "-q", "-b", "main"], check=True)
+    new_repo(work)
     real_run([*git, "config", "user.name", "veri"], check=True)
     real_run([*git, "config", "user.email", "veri@example.test"], check=True)
     (work / ".gitignore").write_text(".tdd/\n")
@@ -4065,7 +4066,7 @@ def test_cli_run_through_a_symlink_to_the_skill_directory_from_another_cwd_answe
                 "GIT_COMMITTER_NAME": "veri", "GIT_COMMITTER_EMAIL": "veri@example.test",
                 "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
     git = ["git", "-C", str(caller)]
-    subprocess.run([*git, "init", "-q", "-b", "main"], check=True, env={**os.environ, **identity})
+    new_repo(caller)
     (caller / ".gitignore").write_text(".tdd/\n")
     subprocess.run([*git, "add", "-A"], check=True, env={**os.environ, **identity})
     subprocess.run([*git, "commit", "-q", "-m", "initial"], check=True, env={**os.environ, **identity})
@@ -5537,7 +5538,7 @@ def test_3989_a_lock_wait_marker_whose_waiters_start_time_cannot_be_read_is_igno
 def _records_worktree(tmp_path):
     work = tmp_path / "work"
     (work / ".tdd").mkdir(parents=True)
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     env = {"VERI_HOME": os.environ["VERI_HOME"],
            "PATH": os.path.dirname(sys.executable) + ":/usr/bin:/bin", "VERI_STUCK_RETRIES": "0",
            "VERI_POLL": "0.05", "VERI_ISSUE": "4860", "VERI_STEP": "1", "PYTHONDONTWRITEBYTECODE": "1"}
@@ -5637,7 +5638,7 @@ exit 0
 def test_5248_a_verdict_supervision_is_not_killed_while_its_inner_verifier_holds_the_lock_wait_marker_past_the_hard_timeout(tmp_path):
     work = tmp_path / "work"
     work.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     stub = tmp_path / "waiting-verifier"
     stub.write_text(TICKING_WAIT_STUB % {"dir": tmp_path})
     stub.chmod(0o755)
@@ -5660,7 +5661,7 @@ def test_5248_a_verdict_supervision_is_not_killed_while_its_inner_verifier_holds
 def test_5248_a_verdict_supervision_is_still_killed_at_its_hard_timeout_when_its_inner_verifier_holds_no_marker(tmp_path):
     work = tmp_path / "work"
     work.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     stub = tmp_path / "slow-verifier"
     stub.write_text('#!/bin/sh\nsleep 6\nexit 0\n')
     stub.chmod(0o755)
@@ -5679,7 +5680,7 @@ def test_5248_a_verdict_supervision_is_still_killed_at_its_hard_timeout_when_its
 def test_5248_a_verdict_supervision_is_not_killed_while_its_inner_verifier_waits_for_free_workers_past_the_hard_timeout(tmp_path):
     work = tmp_path / "work"
     work.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     stub = tmp_path / "core-waiting-verifier"
     stub.write_text("#!%s\nimport os, sys, time\nsys.path.insert(0, %r)\nimport pid_file\n"
                     "marker = os.environ['PYTEST_LEG_LOCK_WAIT_MARKER']\n"
@@ -5725,7 +5726,7 @@ def test_the_retry_of_a_killed_stuck_verdict_starts_from_the_first_attempts_tree
     work.mkdir()
     seen.mkdir()
     git = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     (work / "app.py").write_text("VALUE = 1\n")
     (work / ".gitignore").write_text(".tdd/\n")
     subprocess.run(git + ["add", "."], cwd=work, check=True)
@@ -5772,7 +5773,7 @@ def test_the_retry_of_a_killed_stuck_verdict_that_left_an_unreadable_file_starts
     work, seen, hung = tmp_path / "work", tmp_path / "seen", tmp_path / "hung"
     work.mkdir()
     seen.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     (work / "app.py").write_text("VALUE = 1\n")
     (work / ".gitignore").write_text(".tdd/\n")
     subprocess.run(["git", "add", "."], cwd=work, check=True)
@@ -5816,7 +5817,7 @@ def test_a_killed_stuck_verdict_whose_moved_head_cannot_be_put_back_is_not_retri
     work, hung, again = tmp_path / "work", tmp_path / "hung", tmp_path / "again"
     work.mkdir()
     git = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
-    subprocess.run(["git", "init", "-q", "-b", "main"], cwd=work, check=True)
+    new_repo(work)
     (work / "app.py").write_text("VALUE = 1\n")
     (work / ".gitignore").write_text(".tdd/\n")
     subprocess.run(git + ["add", "."], cwd=work, check=True)
@@ -5848,7 +5849,7 @@ def test_a_killed_stuck_verdict_whose_moved_head_cannot_be_put_back_is_not_retri
 def test_a_verdict_that_ends_by_itself_leaves_the_tree_as_it_left_it_6272(tmp_path):
     work = tmp_path / "work"
     work.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     (work / "app.py").write_text("VALUE = 1\n")
     (work / ".gitignore").write_text(".tdd/\n")
     subprocess.run(["git", "add", "."], cwd=work, check=True)
@@ -5873,7 +5874,7 @@ def test_the_last_killed_stuck_attempt_of_a_verdict_leaves_the_first_attempts_tr
     work, hung = tmp_path / "work", tmp_path / "hung"
     work.mkdir()
     git = ["git", "-c", "user.name=t", "-c", "user.email=t@t"]
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     (work / "app.py").write_text("VALUE = 1\n")
     (work / ".gitignore").write_text(".tdd/\n")
     subprocess.run(git + ["add", "."], cwd=work, check=True)
@@ -5904,7 +5905,7 @@ def test_the_last_killed_stuck_attempt_of_a_verdict_leaves_the_first_attempts_tr
 def test_the_last_killed_stuck_attempt_of_another_leaf_leaves_the_tree_as_it_left_it_6272(tmp_path):
     work, hung = tmp_path / "work", tmp_path / "hung"
     work.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=work, check=True)
+    new_repo(work)
     (work / "app.py").write_text("VALUE = 1\n")
     (work / ".gitignore").write_text(".tdd/\n")
     subprocess.run(["git", "add", "."], cwd=work, check=True)

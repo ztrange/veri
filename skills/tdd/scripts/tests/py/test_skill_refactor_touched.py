@@ -6,6 +6,8 @@ import subprocess
 
 import pytest
 
+from repo_builder import new_repo
+
 SCRIPTS = pathlib.Path(__file__).resolve().parents[2]
 SKILL = SCRIPTS.parent / "SKILL.md"
 
@@ -21,7 +23,7 @@ def test_skill_md_computes_the_refactor_touched_files_list_through_refactor_touc
     (repo / ".tdd").mkdir(parents=True)
     (repo / "lib").mkdir()
     (repo / "src").mkdir()
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / ".tdd" / "issue-7.md").write_text("- [ ] a step\n")
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", "plan: scope #7")

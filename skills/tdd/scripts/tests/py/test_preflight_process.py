@@ -7,7 +7,7 @@ import subprocess
 import pytest
 
 from conftest import SCRIPTS
-from repo_builder import commit_all, git, new_repo, origin_head_at
+from repo_builder import commit_all, git, new_bare_repo, new_repo, origin_head_at
 from stub_script import write_stub
 from test_run_dir_process import bare_repository, separate_git_dir, submodule
 
@@ -356,7 +356,7 @@ def carry_on_origin(repo, issue, text):
     """Give <repo> a bare origin whose refs/veri/runs/<issue> holds `.tdd/issue-<issue>-branch-base` as <text>, or
     no such ref when <text> is None."""
     origin = repo.parent / "origin.git"
-    subprocess.run(["git", "init", "-q", "--bare", str(origin)], cwd=repo.parent, check=True, capture_output=True)
+    new_bare_repo(origin)
     git(repo, "remote", "add", "origin", str(origin))
     if text is None:
         return
@@ -495,7 +495,7 @@ def test_5049_a_resume_rebase_over_a_moved_main_pushes_the_rebased_branch_withou
                               timeout=60).stdout
 
     origin, other = tmp_path / "origin.git", tmp_path / "other"
-    run("init", "-q", "--bare", "-b", "main", str(origin), cwd=tmp_path)
+    new_bare_repo(origin)
     run("clone", "-q", str(origin), str(other), cwd=tmp_path)
     (other / "base.txt").write_text("base\n")
     for args in (["add", "-A"], ["commit", "-q", "-m", "base"], ["push", "-q", "origin", "HEAD:main"]):
@@ -572,7 +572,7 @@ def test_5336_a_landed_blocker_behind_a_conflicting_sibling_is_in_head_before_th
                               timeout=60).stdout
 
     origin, other = tmp_path / "origin.git", tmp_path / "other"
-    run("init", "-q", "--bare", "-b", "main", str(origin), cwd=tmp_path)
+    new_bare_repo(origin)
     run("clone", "-q", str(origin), str(other), cwd=tmp_path)
     (other / "shared.txt").write_text("base\n")
     for args in (["add", "-A"], ["commit", "-q", "-m", "base"], ["push", "-q", "origin", "HEAD:main"]):
@@ -773,7 +773,7 @@ def test_6423_a_resume_that_stops_at_rerecord_rebased_after_its_rebase_leaves_a_
                               timeout=60).stdout
 
     origin, other = tmp_path / "origin.git", tmp_path / "other"
-    run("init", "-q", "--bare", "-b", "main", str(origin), cwd=tmp_path)
+    new_bare_repo(origin)
     run("clone", "-q", str(origin), str(other), cwd=tmp_path)
 
     def move_main(name):
@@ -853,7 +853,7 @@ def test_6423_a_resume_that_stops_at_the_second_worktree_setup_after_its_rebase_
                               timeout=60).stdout
 
     origin, other = tmp_path / "origin.git", tmp_path / "other"
-    run("init", "-q", "--bare", "-b", "main", str(origin), cwd=tmp_path)
+    new_bare_repo(origin)
     run("clone", "-q", str(origin), str(other), cwd=tmp_path)
 
     def move_main(name):
@@ -934,7 +934,7 @@ def test_6423_a_resume_that_stops_at_a_red_fast_tier_after_its_rebase_leaves_a_b
                               timeout=60).stdout
 
     origin, other = tmp_path / "origin.git", tmp_path / "other"
-    run("init", "-q", "--bare", "-b", "main", str(origin), cwd=tmp_path)
+    new_bare_repo(origin)
     run("clone", "-q", str(origin), str(other), cwd=tmp_path)
 
     def move_main(name):
@@ -1017,7 +1017,7 @@ def test_6423_a_bail_push_after_a_stopped_resume_keeps_every_commit_and_tick_thr
                               timeout=60).stdout
 
     origin, other = tmp_path / "origin.git", tmp_path / "other"
-    run("init", "-q", "--bare", "-b", "main", str(origin), cwd=tmp_path)
+    new_bare_repo(origin)
     run("clone", "-q", str(origin), str(other), cwd=tmp_path)
 
     def move_main(name):
@@ -1110,7 +1110,7 @@ def test_6423_after_a_stopped_resume_another_writers_commit_still_refuses_the_ne
                               timeout=60).stdout
 
     origin, other = tmp_path / "origin.git", tmp_path / "other"
-    run("init", "-q", "--bare", "-b", "main", str(origin), cwd=tmp_path)
+    new_bare_repo(origin)
     run("clone", "-q", str(origin), str(other), cwd=tmp_path)
 
     def commit_and_push(repo, name, ref):

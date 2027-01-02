@@ -10,6 +10,7 @@ import tempfile
 import pytest
 
 from conftest import fake_pid_file_ps
+from repo_builder import new_bare_repo, new_repo
 from test_run_conductor_process import (
     fake_claude_exiting,
     past_the_guards,
@@ -82,9 +83,9 @@ def test_cli_lists_an_issue_whose_branch_is_on_the_remote_with_no_open_pr_and_no
     fixtures.mkdir()
     (fixtures / "issues.json").write_text(json.dumps([opted_in(191)]))
     (fixtures / "prs.json").write_text("[]")
-    git("init", "-q", "-b", "main", str(repo))
+    new_repo(repo)
     git("-C", str(repo), "commit", "-q", "--allow-empty", "-m", "initial")
-    git("init", "-q", "--bare", str(remote))
+    new_bare_repo(remote)
     git("-C", str(repo), "remote", "add", "origin", str(remote))
     worktree = repo / ".tdd" / "wt" / "191"
     git("-C", str(repo), "worktree", "add", "-q", "-b", "tdd/191-slug", str(worktree), "main")
@@ -111,7 +112,7 @@ def git_in(*args):
 def test_cli_run_through_a_symlink_to_the_skill_directory_from_a_linked_worktree_answers_as_in_place_withholding_the_issue_locked_under_the_main_tree(tmp_path, run_cli, plant_claim, conductor_process, solvable_issues):
     fixtures, repo, linked, link = tmp_path / "fixtures", tmp_path / "repo", tmp_path / "linked", tmp_path / "skill-link"
     write_gh_fixtures(fixtures, [opted_in(5), opted_in(6)])
-    git_in("init", "-q", "-b", "main", str(repo))
+    new_repo(repo)
     git_in("-C", str(repo), "commit", "-q", "--allow-empty", "-m", "initial")
     git_in("-C", str(repo), "worktree", "add", "-q", "-b", "linked", str(linked), "main")
     plant_claim(repo, 5, conductor_process(5))
@@ -135,11 +136,11 @@ def test_cli_answer_is_unchanged_by_live_conductor_locks_under_the_surrounding_r
     unrelated, named = [108, 117, 120, 124], numbers_this_files_fixtures_name()
     fixtures, cwd = tmp_path / "fixtures", tmp_path / "no-claims"
     write_gh_fixtures(fixtures, [opted_in(n) for n in sorted(set(unrelated + named))])
-    git_in("init", "-q", "-b", "main", str(cwd))
+    new_repo(cwd)
     surroundings = {"surrounding-unrelated": unrelated, "surrounding-every": named}
     conductor = conductor_process(*unrelated, *named)
     for name, numbers in surroundings.items():
-        git_in("init", "-q", "-b", "main", str(tmp_path / name))
+        new_repo(tmp_path / name)
         for n in numbers:
             plant_claim(tmp_path / name, n, conductor)
 

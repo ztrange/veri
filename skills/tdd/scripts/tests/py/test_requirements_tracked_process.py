@@ -4,12 +4,14 @@ from pathlib import Path
 
 import pytest
 
+from repo_builder import new_repo
+
 SCRIPTS = Path(__file__).resolve().parents[2]
 
 
 @pytest.mark.process("prose-owed.sh run as a script in a real git repository")
 def test_2702_an_untracked_requirements_md_in_a_subdirectory_is_owed_nothing(tmp_path):
-    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True, stdin=subprocess.DEVNULL)
+    new_repo(tmp_path)
     (tmp_path / "skills" / "demo").mkdir(parents=True)
     (tmp_path / "skills" / "demo" / "SKILL.md").write_text("The widget is blue.\n")
     (tmp_path / "scratch").mkdir()
@@ -24,7 +26,7 @@ def test_2702_an_untracked_requirements_md_in_a_subdirectory_is_owed_nothing(tmp
 
 @pytest.mark.process("prose-owed.sh run as a script in a real git repository")
 def test_2702_an_untracked_graded_in_a_subdirectory_orphans_nothing(tmp_path):
-    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True, stdin=subprocess.DEVNULL)
+    new_repo(tmp_path)
     (tmp_path / "scratch").mkdir()
     (tmp_path / "scratch" / "GRADED").write_text("skills/gone/SKILL.md %s 2026-01-01 g1\n" % ("0" * 64))
 
@@ -36,7 +38,7 @@ def test_2702_an_untracked_graded_in_a_subdirectory_orphans_nothing(tmp_path):
 
 @pytest.mark.process("prose-owed.sh run as a script in a real git repository")
 def test_2702_a_requirements_md_under_a_git_ignored_node_modules_is_owed_nothing(tmp_path):
-    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True, stdin=subprocess.DEVNULL)
+    new_repo(tmp_path)
     (tmp_path / ".gitignore").write_text("node_modules/\n")
     (tmp_path / "skills" / "demo").mkdir(parents=True)
     (tmp_path / "skills" / "demo" / "SKILL.md").write_text("The widget is blue.\n")
@@ -52,7 +54,7 @@ def test_2702_a_requirements_md_under_a_git_ignored_node_modules_is_owed_nothing
 
 @pytest.mark.process("prose-owed.sh run as a script in a real git repository")
 def test_2702_tracked_requirements_md_at_the_root_under_docs_adr_and_three_levels_deep_are_all_listed(tmp_path):
-    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True, stdin=subprocess.DEVNULL)
+    new_repo(tmp_path)
     lists = {"REQUIREMENTS.md": "skills/root/SKILL.md", "docs/adr/REQUIREMENTS.md": "skills/adr/SKILL.md",
              "a/b/c/REQUIREMENTS.md": "skills/deep/SKILL.md"}
     for list_path, unit in lists.items():
@@ -71,7 +73,7 @@ def test_2702_tracked_requirements_md_at_the_root_under_docs_adr_and_three_level
 
 @pytest.mark.process("prose-owed.sh run as a script in a real git repository")
 def test_2702_a_git_ls_files_failure_in_a_corrupt_index_exits_2_rather_than_an_empty_list(tmp_path):
-    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True, stdin=subprocess.DEVNULL)
+    new_repo(tmp_path)
     (tmp_path / "REQUIREMENTS.md").write_text("## skills/demo/SKILL.md\n")
     (tmp_path / ".git" / "index").write_bytes(b"not an index\n")
 

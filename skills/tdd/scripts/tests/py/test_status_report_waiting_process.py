@@ -5,6 +5,8 @@ import subprocess
 
 import pytest
 
+from repo_builder import new_repo
+
 
 @pytest.mark.process("git started for real over a scratch repository whose main holds a (#N) subject")
 def test_3250_report_waiting_drops_a_pr_whose_issue_subject_is_on_real_main(tmp_path, monkeypatch, run_cli):
@@ -15,7 +17,7 @@ def test_3250_report_waiting_drops_a_pr_whose_issue_subject_is_on_real_main(tmp_
     def git(*words):
         subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *words],
                        cwd=repo, check=True, capture_output=True)
-    git("init", "-q", "-b", "main")
+    new_repo(repo)
     git("remote", "add", "origin", "git@github.com:acme/widgets.git")
     git("commit", "-q", "--allow-empty", "-m", "fix: Waiting drops merged PRs (#2751)")
     git("checkout", "-q", "-b", "side")

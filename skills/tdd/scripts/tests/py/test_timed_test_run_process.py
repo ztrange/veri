@@ -3,7 +3,6 @@ import importlib
 import json
 import os
 import re
-import subprocess
 
 import pytest
 
@@ -20,7 +19,7 @@ def test_issue_1528_main_from_a_subdirectory_of_a_worktree_records_its_test_run_
         tmp_path, monkeypatch, timed_test_run):
     root = tmp_path / "repo"
     cwd = root / "sub"
-    subprocess.run(["git", "init", "-q", str(root)], check=True)
+    new_repo(root)
     cwd.mkdir()
     monkeypatch.chdir(cwd)
     monkeypatch.delenv("VERI_AWAKE_CLOCK", raising=False)

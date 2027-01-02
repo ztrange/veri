@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from conftest import INTERPRETER_VENV
+from repo_builder import new_bare_repo, new_repo
 from test_skill_ci_conflict import NO_STEP, _ci_step, _first_block
 
 SCRIPTS = Path(__file__).resolve().parents[2]
@@ -48,9 +49,9 @@ def test_issue_2706_a_graded_only_conflict_with_the_marker_already_present_rebas
         git("add", ".")
         git("commit", "-q", "-m", message)
 
-    git("init", "-q", "-b", "main")
+    new_repo(work)
     commit(line("a", "0") + line("z", "0"), "base")
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(tmp_path / "origin.git")], cwd=tmp_path, env=env, check=True)
+    new_bare_repo(tmp_path / "origin.git")
     git("remote", "add", "origin", str(tmp_path / "origin.git"))
     git("push", "-q", "origin", "main")
     git("fetch", "-q", "origin")
@@ -109,9 +110,9 @@ def test_issue_2706_a_conflict_beyond_graded_with_the_marker_already_present_rec
         git("add", ".")
         git("commit", "-q", "-m", message)
 
-    git("init", "-q", "-b", "main")
+    new_repo(work)
     commit(line("a", "0") + line("z", "0"), "base", "0\n")
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(tmp_path / "origin.git")], cwd=tmp_path, env=env, check=True)
+    new_bare_repo(tmp_path / "origin.git")
     git("remote", "add", "origin", str(tmp_path / "origin.git"))
     git("push", "-q", "origin", "main")
     git("fetch", "-q", "origin")

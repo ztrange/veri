@@ -4,7 +4,7 @@ import subprocess
 import pytest
 
 from conftest import SCRIPTS
-from repo_builder import commit_all
+from repo_builder import commit_all, new_repo
 
 FROZEN = SCRIPTS / "production-frozen.sh"
 
@@ -23,7 +23,7 @@ def frozen(repo, base):
 def repo(tmp_path):
     root = tmp_path / "frozen"
     root.mkdir()
-    git(root, "init", "-q", "-b", "main")
+    new_repo(root)
     for name, text in {"src/widget.sh": "widget() { echo 1; }\n", "tests/widget.test.sh": "widget | grep 1\n",
                        "pkg/contests/entry.sh": "entry\n"}.items():
         (root / name).parent.mkdir(parents=True, exist_ok=True)
@@ -85,7 +85,7 @@ def test_production_frozen_range_only_the_pytest_leg_changed_in_veri_tree_exit_1
     for name in (leg, "skills/tdd/scripts/tests/py/test_x.py"):
         (root / name).parent.mkdir(parents=True, exist_ok=True)
         (root / name).write_text("one\n")
-    git(root, "init", "-q", "-b", "main")
+    new_repo(root)
     commit_all(root, "feat: leg")
     base = git(root, "rev-parse", "HEAD")
     (root / leg).write_text("two\n")

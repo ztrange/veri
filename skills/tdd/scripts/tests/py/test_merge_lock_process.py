@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pytest
 
+from repo_builder import new_repo
+
 SCRIPTS = Path(__file__).resolve().parents[2]
 
 
@@ -21,7 +23,7 @@ def test_merge_lock_sh_with_no_argument_prints_a_usage_line_naming_take_release_
 @pytest.mark.process("two merge-lock.sh take shims racing for one lock in a scratch repository")
 def test_two_takers_racing_for_a_free_lock_end_with_one_holding_it_and_the_other_waiting_until_the_winners_release(
         tmp_path):
-    subprocess.run(["git", "-C", str(tmp_path), "init", "-q", "-b", "main"], check=True)
+    new_repo(tmp_path)
     env = {**os.environ, "VERI_MERGE_LOCK_POLL": "0.05"}
     sleeper = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
     pids = {"a": str(os.getpid()), "b": str(sleeper.pid)}
@@ -60,7 +62,7 @@ def test_two_takers_racing_for_a_free_lock_end_with_one_holding_it_and_the_other
 
 @pytest.mark.process("a merge-lock.sh take shim blocked reading a holder record that its release removes, in a scratch repository")
 def test_2381_take_waiting_on_a_held_lock_whose_release_removes_it_mid_read_exits_0_holding_the_lock(tmp_path):
-    subprocess.run(["git", "-C", str(tmp_path), "init", "-q", "-b", "main"], check=True)
+    new_repo(tmp_path)
     lock = tmp_path / ".tdd" / "merge.lock"
     lock.mkdir(parents=True)
     record = lock / "holder"
@@ -102,7 +104,7 @@ def test_take_on_a_dead_holder_exits_2_at_once_naming_release_force_with_the_loc
         tmp_path):
     repo = tmp_path / "repo"
     repo.mkdir()
-    subprocess.run(["git", "-C", str(repo), "init", "-q", "-b", "main"], check=True)
+    new_repo(repo)
     env = {**os.environ, "VERI_MERGE_LOCK_POLL": "600"}
     child = subprocess.Popen([sys.executable, "-c", "pass"])
     child.wait()
@@ -126,7 +128,7 @@ def test_take_on_a_dead_holder_exits_2_at_once_naming_release_force_with_the_loc
 
 @pytest.mark.process("merge-lock.sh take and holder as two separate shims in a scratch repository")
 def test_take_with_pid_of_a_long_lived_process_keeps_the_lock_live_for_a_holder_run_in_a_later_shell(tmp_path):
-    subprocess.run(["git", "-C", str(tmp_path), "init", "-q", "-b", "main"], check=True)
+    new_repo(tmp_path)
     sleeper = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
 
     def shim(*args):
@@ -145,7 +147,7 @@ def test_take_with_pid_of_a_long_lived_process_keeps_the_lock_live_for_a_holder_
 @pytest.mark.process("merge-lock.sh gate running a real command that exits 1 against a held lock in a scratch repository")
 def test_2245_gate_running_a_command_that_exits_1_exits_1_and_releases_the_lock_so_a_second_take_gets_it_at_once(
         tmp_path):
-    subprocess.run(["git", "-C", str(tmp_path), "init", "-q", "-b", "main"], check=True)
+    new_repo(tmp_path)
     env = {**os.environ, "VERI_MERGE_LOCK_POLL": "0.05"}
     sleeper = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
 
@@ -170,7 +172,7 @@ def test_2245_gate_keeps_the_lock_held_when_the_command_exits_0_or_3_and_refuses
     held_repo, bare_repo = tmp_path / "held", tmp_path / "bare"
     for repo in (held_repo, bare_repo):
         repo.mkdir()
-        subprocess.run(["git", "-C", str(repo), "init", "-q", "-b", "main"], check=True)
+        new_repo(repo)
     sleeper = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
 
     def shim(repo, *args):
@@ -199,7 +201,7 @@ def test_2245_gate_keeps_the_lock_held_when_the_command_exits_0_or_3_and_refuses
 @pytest.mark.process("merge-lock.sh gate --keep running a real command that exits 1 against a held lock in a scratch repository")
 def test_2245_gate_keep_running_a_command_that_exits_1_exits_1_keeps_the_lock_for_its_pid_and_names_release_force_on_stderr(
         tmp_path):
-    subprocess.run(["git", "-C", str(tmp_path), "init", "-q", "-b", "main"], check=True)
+    new_repo(tmp_path)
     pid = str(os.getpid())
 
     def shim(*args):
@@ -216,7 +218,7 @@ def test_2245_gate_keep_running_a_command_that_exits_1_exits_1_keeps_the_lock_fo
 @pytest.mark.process("merge-lock.sh gate --pid of a non-holder running a real command that exits 1 against a lock held by another live pid")
 def test_2245_gate_with_a_pid_that_does_not_hold_the_lock_running_a_command_that_exits_1_exits_nonzero_and_leaves_the_lock_held_by_its_holder(
         tmp_path):
-    subprocess.run(["git", "-C", str(tmp_path), "init", "-q", "-b", "main"], check=True)
+    new_repo(tmp_path)
     sleeper = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
 
     def shim(*args):
@@ -238,7 +240,7 @@ def test_2245_gate_with_a_pid_that_does_not_hold_the_lock_running_a_command_that
 @pytest.mark.process("merge-lock.sh gate called with --pid only after the -- against a held lock in a scratch repository")
 def test_2245_gate_with_pid_only_after_the_double_dash_exits_2_naming_usage_runs_nothing_and_leaves_the_lock_held(
         tmp_path):
-    subprocess.run(["git", "-C", str(tmp_path), "init", "-q", "-b", "main"], check=True)
+    new_repo(tmp_path)
     pid = str(os.getpid())
     marker = tmp_path / "ran"
 
@@ -257,7 +259,7 @@ def test_2245_gate_with_pid_only_after_the_double_dash_exits_2_naming_usage_runs
 @pytest.mark.process("merge-lock.sh gate called with --pid and no command in a scratch repository")
 def test_2374_gate_with_pid_and_no_command_exits_2_with_the_gate_usage_line_and_no_traceback_and_creates_no_tdd(
         tmp_path):
-    subprocess.run(["git", "-C", str(tmp_path), "init", "-q", "-b", "main"], check=True)
+    new_repo(tmp_path)
 
     gated = subprocess.run(["/bin/sh", str(SCRIPTS / "merge-lock.sh"), "gate", "--pid", "1"], cwd=tmp_path,
                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=10)
@@ -269,7 +271,7 @@ def test_2374_gate_with_pid_and_no_command_exits_2_with_the_gate_usage_line_and_
 @pytest.mark.process("merge-lock.sh gate called with --pid and a -- followed by no command in a scratch repository")
 def test_2374_gate_with_pid_and_a_double_dash_but_no_command_exits_2_with_the_gate_usage_line_and_no_traceback_and_creates_no_tdd(
         tmp_path):
-    subprocess.run(["git", "-C", str(tmp_path), "init", "-q", "-b", "main"], check=True)
+    new_repo(tmp_path)
 
     gated = subprocess.run(["/bin/sh", str(SCRIPTS / "merge-lock.sh"), "gate", "--pid", "1", "--"], cwd=tmp_path,
                            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=10)
@@ -284,8 +286,9 @@ def test_merge_lock_sh_take_in_a_submodule_checkout_takes_the_lock_of_that_check
     for repo in (library, superproject):
         repo.mkdir()
     identity = ["-c", "user.name=t", "-c", "user.email=t@t"]
-    for repo, args in ((library, ["init", "-q"]), (library, [*identity, "commit", "-q", "--allow-empty", "-m", "i"]),
-                       (superproject, ["init", "-q"]),
+    new_repo(library)
+    new_repo(superproject)
+    for repo, args in ((library, [*identity, "commit", "-q", "--allow-empty", "-m", "i"]),
                        (superproject, ["-c", "protocol.file.allow=always", "submodule", "add", "-q", str(library), "lib/sub"])):
         subprocess.run(["git", *args], cwd=repo, check=True, stdin=subprocess.DEVNULL, capture_output=True)
     checkout = superproject / "lib" / "sub"
@@ -321,9 +324,9 @@ def test_merge_lock_sh_removes_the_holders_token_from_the_git_common_dir_when_do
                        cwd=cwd, check=True, stdin=subprocess.DEVNULL, capture_output=True)
 
     if layout == "submodule":
-        git(tmp_path, "init", "-q", "library")
+        new_repo(tmp_path / "library")
         git(tmp_path / "library", "commit", "-q", "--allow-empty", "-m", "i")
-        git(tmp_path, "init", "-q", "super")
+        new_repo(tmp_path / "super")
         git(tmp_path / "super", "submodule", "add", "-q", str(tmp_path / "library"), "lib/sub")
         checkout, common = tmp_path / "super" / "lib" / "sub", tmp_path / "super" / ".git" / "modules" / "lib" / "sub"
     else:
@@ -354,7 +357,7 @@ def test_merge_lock_sh_take_in_a_linked_worktree_of_a_bare_repository_exits_2_an
         subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=cwd, check=True,
                        stdin=subprocess.DEVNULL, capture_output=True)
 
-    git(tmp_path, "init", "-q", "source")
+    new_repo(tmp_path / "source")
     git(tmp_path / "source", "commit", "-q", "--allow-empty", "-m", "i")
     git(tmp_path, "clone", "-q", "--bare", "source", "bare.git")
     linked = tmp_path / "bwt"
@@ -376,9 +379,9 @@ def test_merge_lock_sh_take_two_levels_below_a_checkout_whose_dot_git_is_a_file_
                        cwd=cwd, check=True, stdin=subprocess.DEVNULL, capture_output=True)
 
     if layout == "submodule":
-        git(tmp_path, "init", "-q", "library")
+        new_repo(tmp_path / "library")
         git(tmp_path / "library", "commit", "-q", "--allow-empty", "-m", "i")
-        git(tmp_path, "init", "-q", "super")
+        new_repo(tmp_path / "super")
         git(tmp_path / "super", "submodule", "add", "-q", str(tmp_path / "library"), "lib/sub")
         checkout = tmp_path / "super" / "lib" / "sub"
     else:

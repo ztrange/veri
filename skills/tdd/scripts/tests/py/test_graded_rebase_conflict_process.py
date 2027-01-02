@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from conftest import INTERPRETER_VENV
+from repo_builder import new_bare_repo, new_repo
 
 SCRIPTS = Path(__file__).resolve().parents[2]
 BASE = "The widget is blue.\nIt is round.\nIt stays silent.\n"
@@ -46,11 +47,11 @@ def test_2575_a_graded_conflict_resolved_with_the_branch_side_is_re_signed_by_th
         git("add", ".")
         git("commit", "-q", "-m", message)
 
-    git("init", "-q", "-b", "main")
+    new_repo(work)
     (work / "guide").mkdir()
     (work / "guide" / "REQUIREMENTS.md").write_text(REQUIREMENTS)
     commit(BASE, "0", "base")
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(tmp_path / "origin.git")], cwd=tmp_path, env=env, check=True)
+    new_bare_repo(tmp_path / "origin.git")
     git("remote", "add", "origin", str(tmp_path / "origin.git"))
     git("push", "-q", "origin", "main")
     git("fetch", "-q", "origin")
@@ -102,11 +103,10 @@ def test_4429_the_regrade_block_regrades_branch_signed_heading_units_decoded_and
     (work / "skills" / "tdd" / "SKILL.md").write_text(HEADED)
     (work / "skills" / "tdd" / "REQUIREMENTS.md").write_text(HEADED_REQUIREMENTS)
     (work / "skills" / "tdd" / "GRADED").write_text(main_line)
-    git("init", "-q", "-b", "main")
+    new_repo(work)
     git("add", ".")
     git("commit", "-q", "-m", "base")
-    subprocess.run(["git", "init", "-q", "--bare", "-b", "main", str(tmp_path / "origin.git")], cwd=tmp_path, env=env,
-                   check=True)
+    new_bare_repo(tmp_path / "origin.git")
     git("remote", "add", "origin", str(tmp_path / "origin.git"))
     git("push", "-q", "origin", "main")
     git("checkout", "-q", "-b", "work")

@@ -4,6 +4,8 @@ import subprocess
 
 import pytest
 
+from repo_builder import new_repo
+
 
 @pytest.mark.process("git started for real over a scratch repository holding annotated vN.M tags")
 def test_2750_report_landed_lists_one_line_per_local_tag_with_its_message(tmp_path, run_cli):
@@ -12,7 +14,7 @@ def test_2750_report_landed_lists_one_line_per_local_tag_with_its_message(tmp_pa
     def git(*words):
         subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *words],
                        cwd=tmp_path, check=True, capture_output=True)
-    git("init", "-q")
+    new_repo(tmp_path)
     git("commit", "-q", "--allow-empty", "-m", "first")
     git("tag", "-a", "v0.9", "-m", "Queue counts open issues")
     git("tag", "-a", "v0.10", "-m", "Landed lists local tags")

@@ -8,6 +8,7 @@ import time
 import pytest
 
 from conftest import SCRIPTS
+from repo_builder import new_bare_repo, new_repo
 from stub_script import write_stub
 
 
@@ -28,7 +29,7 @@ def test_issue_3055_ready_check_outside_a_git_repository_exits_2_with_a_usage_li
 def test_issue_3055_ready_check_with_two_positionals_or_an_unknown_option_exits_2_with_its_usage_line_and_no_stdout(tmp_path):
     repo = tmp_path / "repo"
     repo.mkdir()
-    subprocess.run(["git", "init", "-q"], cwd=repo, check=True, capture_output=True)
+    new_repo(repo)
     for argv in (["one", "two"], ["--no-such-option"]):
         ran = subprocess.run([str(SCRIPTS / "ready-check.sh"), *argv], cwd=repo, capture_output=True, text=True)
 
@@ -51,10 +52,10 @@ def build_ready_repo(tmp_path):
     (repo / ".github" / "workflows" / "ci.yml").write_text(
         "name: ci\non:\n  pull_request:\n  push:\n    branches: [main]\njobs:\n  t:\n    runs-on: ubuntu-latest\n    steps:\n      - run: make test\n")
     (repo / "tests" / "test_one.py").write_text("def test_one():\n    assert True\n")
-    subprocess.run(["git", "init", "-q", "-b", "main"], cwd=repo, check=True, capture_output=True)
+    new_repo(repo)
     _git(repo, "add", "-A")
     _git(repo, "commit", "-q", "-m", "init")
-    subprocess.run(["git", "init", "-q", "--bare", "origin.git"], cwd=tmp_path, check=True, capture_output=True)
+    new_bare_repo(tmp_path / "origin.git")
     _git(repo, "remote", "add", "origin", str(tmp_path / "origin.git"))
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
@@ -204,7 +205,7 @@ def test_ready_check_with_no_argument_in_a_submodule_checkout_checks_that_checko
     _git(repo, "push", "-q", "origin", "main")
     _git(tmp_path / "origin.git", "symbolic-ref", "HEAD", "refs/heads/main")
     superproject = tmp_path / "super"
-    subprocess.run(["git", "init", "-q", str(superproject)], cwd=tmp_path, check=True, capture_output=True)
+    new_repo(superproject)
     _git(superproject, "-c", "protocol.file.allow=always", "submodule", "add", "-q", str(tmp_path / "origin.git"), "lib/sub")
     checkout = superproject / "lib" / "sub"
     shutil.copytree(repo / ".claude", checkout / ".claude", dirs_exist_ok=True)

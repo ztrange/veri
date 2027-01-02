@@ -8,6 +8,8 @@ import sys
 
 import pytest
 
+from repo_builder import new_repo
+
 SCRIPTS = pathlib.Path(__file__).resolve().parents[2]
 for path in (SCRIPTS, SCRIPTS / "veri"):
     if str(path) not in sys.path:
@@ -353,7 +355,7 @@ def test_issue_1528_main_outside_any_git_worktree_still_appends_under_dot_tdd_of
 @pytest.mark.process("git init making tmp_path a worktree whose subdirectory is the working directory")
 def test_issue_1528_append_and_mark_use_an_explicit_directory_as_given_from_a_subdirectory_of_a_worktree(
         monkeypatch, tmp_path, event):
-    subprocess.run(["git", "init", "-q", str(tmp_path / "repo")], check=True)
+    new_repo(tmp_path / "repo")
     root = tmp_path / "repo"
     cwd = root / "sub"
     given_append = root / "elsewhere" / "a"
@@ -375,7 +377,7 @@ def test_issue_1528_append_and_mark_use_an_explicit_directory_as_given_from_a_su
 @pytest.mark.process("git init making tmp_path a worktree whose subdirectory is the working directory")
 def test_issue_1528_main_from_a_subdirectory_of_a_worktree_appends_under_dot_tdd_of_its_toplevel(
         monkeypatch, tmp_path, event):
-    subprocess.run(["git", "init", "-q", str(tmp_path / "repo")], check=True)
+    new_repo(tmp_path / "repo")
     root = tmp_path / "repo"
     cwd = root / "sub"
     cwd.mkdir()
