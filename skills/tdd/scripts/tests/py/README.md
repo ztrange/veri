@@ -62,6 +62,7 @@ Directly under `tests/py/`, beside `conftest.py`; import them flat (`from repo_b
 - `run_leaf_process_support.py`: Helpers shared by the `test_run_leaf_*_process.py` files: the workspace, the fake leaf and the stub claude.
 - `run_conductor_process_clone_support.py`: what the `test_run_conductor_*_process.py` files share: the real skill clone, the caller repository and a claude that records its launch.
 - `run_conductor_process_support.py`: what the `test_run_conductor_*_process.py` files share: the faked launch, pin, snapshot and process boundary.
+- `resume_start_process_support.py`: The ledger path, plan text and git identity the resume-start.sh process cases share.
 - `shim_audit.py`: `shim_problems`, `entry_bypass_problems`, `shim_source_problems` over `skills/tdd/scripts`; behind `test_shims.py`.
 - `skill_leaf_env_support.py`: the `Probe`, the stage of linked scripts (`stage_recorder`) and the recorders the `test_skill_leaf_env*.py` files share.
 - `skill_sections.py`: `section(skill, heading)`, `heading_window`, `plain`, `has` ... read a heading's slice of SKILL.md-like prose with markup stripped.
