@@ -299,6 +299,17 @@ def test_6916_each_row_also_runs_the_cases_of_the_replacement_steps_after_an_ear
 
     cases = [f"tests/test_{name}.py::test_{name}" for name in ("adder", "adder_again", "adder_once_more", "ready")]
     assert (code, err, ran) == (0, "", [cases] * 5)
+    case_history = importlib.import_module("case_history")
+    assert case_history.kept_answers is None
+
+    def failing_probe(row, command):
+        raise RuntimeError("the probe broke")
+
+    monkeypatch.setattr(importlib.import_module("surround_mutants"), "probe", failing_probe)
+
+    code, _, err = run_cli(replacement_proof, ["7"], cwd=tmp_path)
+
+    assert (code, "the probe broke" in err, case_history.kept_answers) == (2, True, None)
 
 
 def test_6916_earlier_groups_js_case_file_also_holding_a_ready_groups_pin_exits_2_naming_it_and_runs_no_probe(
