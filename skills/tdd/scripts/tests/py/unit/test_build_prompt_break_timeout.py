@@ -133,3 +133,27 @@ def test_6849_the_break_timeout_slot_is_the_set_mutation_probe_timeout_in_place_
     code, out, err = run_cli(module, [arg.format(spec=spec, ledger=ledger) for arg in argv], cwd=tmp_path)
 
     assert (code, out.split()) == (0, ["45", "shared", *closing]), err
+
+
+def test_6849_a_mutation_probe_timeout_set_to_the_empty_string_leaves_the_break_timeout_slot_to_the_preflight_record_or_600(
+        tmp_path, monkeypatch, run_cli):
+    module = importlib.import_module("veri.build_develop_prompt")
+    prompts = tmp_path / "prompts"
+    prompts.mkdir()
+    (prompts / "develop-legacy.md").write_text("slot=[{{BREAK_TIMEOUT}}]\n{{SHARED}}\n")
+    (prompts / "_develop-shared.md").write_text("shared\n")
+    monkeypatch.setattr(module, "PROMPTS", str(prompts))
+    monkeypatch.setenv("VERI_MUTATION_PROBE_TIMEOUT", "")
+    monkeypatch.delenv("VERI_ISSUE", raising=False)
+    spec = tmp_path / "issue-12-spec.md"
+    spec.write_text("the spec\n")
+    ledger = tmp_path / "issue-12.md"
+    ledger.write_text("# Plan for #12\n")
+    argv = ["legacy", str(spec), "make test", str(ledger)]
+
+    without_record = run_cli(module, argv, cwd=tmp_path)
+    (tmp_path / "issue-12-preflight").write_text("baseline=67\nfull=6\n")
+    with_record = run_cli(module, argv, cwd=tmp_path)
+
+    assert [(code, out.split()) for code, out, _ in (without_record, with_record)] == [
+        (0, ["slot=[600]", "shared"]), (0, ["slot=[201]", "shared"])], (without_record[2], with_record[2])
