@@ -27,7 +27,7 @@ A dev session is a cloud session in the repository's cloud environment whose pro
 Start one through the host's start-a-session tool. With no such tool, print that prompt
 (`/vdev 1` or `/vdev 1 --take <n>`) once per missing session, for the human to start.
 
-A dead session's claim: read each `taken:<lane>` issue's `### 📍 Run state` pointer comment. A claim whose `session:` names a session the host lists and no longer reports working is a dead session's claim.
+A dead session's claim: read each `taken:<lane>` issue's `### 📍 Run state` pointer comment. A claim whose `session:` names a session the host lists and no longer reports working is a dead session's claim. The ids `session_<x>` and `cse_<x>` name the same session. A session the host reports as waiting on the human is live, never dead.
 
 ## Each turn
 
