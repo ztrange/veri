@@ -17,10 +17,10 @@
    refactor-kind plan, fold a deletion into the step that makes the code dead: never leave a
    no-op in place for a later step to delete, whose Cover would run on code nothing reaches.
    A refactoring whose changed interface has a caller in a test file (by
-   `transform-touches-tests.sh`'s rule) is planned as one `⟦phases: …⟧` step shaped as
-   `<base directory>/PLAN-MARKS.md` sets out (`Read` it), a Move included, still naming its one
-   refactoring with a shell-predicate criterion; that step runs `SKILL.md`'s `⟦phases: …⟧` path
-   and never Cover or Transform.
+   `transform-touches-tests.sh`'s rule) is planned as the Red/Green steps for the new interface
+   and the one `⟦phases: …⟧` step that `<base directory>/PLAN-MARKS.md` sets out (`Read` it), a
+   Move included. The `⟦phases: …⟧` step still names its one refactoring with a shell-predicate
+   criterion, runs `SKILL.md`'s `⟦phases: …⟧` path and never Cover or Transform.
    A step not listing `⟦phases: …⟧` whose named refactoring is Move runs its transform first, launched as Transform below,
    with no cover leaf before it. After `transform-touches-tests.sh` and before the transform
    verifier, the conductor runs
