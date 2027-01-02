@@ -1046,3 +1046,40 @@ def test_check_earlier_reads_revisions_back_to_the_oldest_one_whose_helpers_matc
     checked = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=tmp_path)[:2]
 
     assert (rerecorded, checked) == (0, (1, "test_g (%s)\n" % earlier))
+
+
+def test_check_earlier_counts_a_const_let_or_var_line_as_a_helper_definition_only_when_it_assigns_a_function_6813(
+        tmp_path, run_cli, tests_frozen, fed_commits):
+    earlier, edit, later = STEPS
+    source, home, other = "tests/calc.test.js", "tests/check.js", "tests/other.js"
+    repo = _based(tmp_path, fed_commits)
+    text = JS_CHECK + "\n" + JS_CASE
+    (tmp_path / source).write_text(text)
+    run_cli(tests_frozen, ["record", "--step", earlier, source], cwd=tmp_path)
+    identity = importlib.import_module("case_identity")
+    held = "helpers: %s\th\t%s" % (source, identity.helper_digest(text, identity.bodies_of(text, "h")[0]))
+    (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
+    record.write_text(record.read_text() + held + "\n")
+    repo.add(source)
+    repo.commit("red")
+    ledger = tmp_path / LEDGER
+    ledger.write_text("- [x] %s\n- [x] %s\n- [ ] %s\n" % STEPS)
+    repo.add(LEDGER)
+    repo.commit("ledger")
+    (tmp_path / home).write_text(JS_CHECK + "module.exports = check;\n")
+    (tmp_path / source).write_text('const check = require("./check");\n\n' + JS_CASE)
+    repo.add(source, home)
+    repo.commit("move the helper, unchanged")
+
+    rerecorded = run_cli(tests_frozen, ["rerecord-earlier", str(ledger), "--step", edit], cwd=tmp_path)[0]
+    required = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=tmp_path)
+    beside = []
+    for line in ('const check = (1 + 2) * 3;', "var check = function (x) {};",
+                 "let check = async (x) => {};", "const check = async function (x) {};",
+                 "const check = async x => x;"):
+        (tmp_path / other).write_text(line + "\n")
+        repo.add(other)
+        repo.commit(line)
+        beside.append(run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=tmp_path)[0])
+
+    assert (rerecorded, required, beside) == (0, (0, "", ""), [0, 1, 1, 1, 1])
