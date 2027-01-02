@@ -2,17 +2,14 @@
 replaced by [redacted]. github passes every gh argument through `redact`, run_records every string it pushes."""
 import base64
 import binascii
-import getpass
 import json
 import os
-import platform
-import plistlib
 import re
-import socket
 import tempfile
 import unicodedata
 import urllib.parse
 
+import redaction_names
 import run_dir
 import tunables
 
@@ -256,60 +253,13 @@ def _path_spellings(path):
     return forms
 
 
-def _plist_names():
-    """The Bonjour LocalHostName and the ComputerName from the system preferences, read with plistlib (no process);
-    none when the file or a key is absent or unreadable."""
-    try:
-        with open(PREFERENCES, "rb") as f:
-            prefs = plistlib.load(f)
-    except (OSError, ValueError, plistlib.InvalidFileException):
-        return set()
-    found = set()
-    for keys in (("System", "Network", "HostNames", "LocalHostName"), ("System", "System", "ComputerName")):
-        value = prefs
-        for key in keys:
-            value = value.get(key) if isinstance(value, dict) else None
-        if isinstance(value, str) and value:
-            found.add(value)
-    return found
-
-
-def _host_forms():
-    """The names this machine goes by, learnt with no process: socket.gethostname(), platform.node() and the plist's
-    LocalHostName and ComputerName; each with its first DNS label, each also with `.local` and with `-` and space
-    written either way. An IP-looking name is kept whole, never split; a form that is all digits or under 3
-    characters is left out."""
-    forms = set()
-    for name in ({socket.gethostname(), platform.node()} | _plist_names()) - {""}:
-        if re.fullmatch(r"[0-9.]+|[0-9A-Fa-f:]*:[0-9A-Fa-f:.]*", name):
-            forms.add(name)
-            continue
-        names = {name, name.split(".")[0]}
-        for each in names:
-            forms |= {each, each + ".local", each.replace("-", " "), each.replace(" ", "-"),
-                      each.replace("-", " ") + ".local", each.replace(" ", "-") + ".local"}
-    return {form for form in forms if len(form) >= 3 and not form.replace(".", "").isdigit()
-            or re.fullmatch(r"[0-9]+(?:\.[0-9]+){3}", form)}
-
-
-def _account_names():
-    """The account's name: the home directory's last component, and getpass.getuser() when it differs; a name under
-    3 characters, or veri's own, is left out."""
-    names = {os.path.basename(os.path.expanduser("~").rstrip("/"))}
-    try:
-        names.add(getpass.getuser())
-    except (KeyError, OSError):
-        pass
-    return {name for name in names if len(name) >= 3 and name != "veri"}
-
-
 def _sensitive(run):
     """(paths by placeholder, host forms, account names) for the run at <run>."""
     run = os.path.abspath(run)
     paths = (("<repo>", [p for p in (run, run_dir.main_of_worktree(run)) if p]),
              ("<tmp>", [p for p in (tempfile.gettempdir(), os.environ.get("TMPDIR", "").rstrip("/")) if p]),
              ("~", [os.path.expanduser("~")]))
-    return paths, _host_forms(), _account_names()
+    return paths, redaction_names.host_forms(PREFERENCES), redaction_names.account_names()
 
 
 def redactions_for(run, also=()):
