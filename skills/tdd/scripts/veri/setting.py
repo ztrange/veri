@@ -10,9 +10,10 @@ USAGE = "usage: setting.sh <table>.<key> [repo-root]"
 
 
 def main(argv):
-    if not argv:
+    name = argv[0].split(".") if len(argv) in (1, 2) else []
+    if len(name) != 2 or not all(name):
         return entry.refuse(usage=USAGE)
-    table, key = argv[0].split(".")
+    table, key = name
     root = argv[1] if len(argv) > 1 else "."
     try:
         with open(os.path.join(root, "veri.toml"), "rb") as source:

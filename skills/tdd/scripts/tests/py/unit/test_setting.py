@@ -118,3 +118,14 @@ def test_main_prints_nothing_and_exits_3_when_veri_toml_gives_the_table_name_a_v
 
     for table in ("number", "string", "array"):
         assert run_cli(setting, [f"{table}.fast", str(tmp_path)]) == (3, "", ""), table
+
+
+def test_main_refuses_a_name_that_is_not_table_dot_key_or_a_third_argument_with_the_usage_line_and_exit_2(
+        run_cli, tmp_path):
+    setting = importlib.import_module("veri.setting")
+    (tmp_path / "veri.toml").write_text("[commands]\nfast = 'make unit'\n", encoding="utf-8")
+    root = str(tmp_path)
+    refused = (2, "", "usage: setting.sh <table>.<key> [repo-root]\n")
+
+    for argv in (["commands", root], ["commands.", root], [".fast", root], ["commands.fast", root, "extra"]):
+        assert run_cli(setting, argv) == refused, argv
