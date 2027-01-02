@@ -595,3 +595,27 @@ def test_issue_4335_tier_quiet_test_files_exits_3_when_jest_runs_under_a_script_
     (repo / "package.json").write_text('{\n  "scripts": {\n    "test": "mocha",\n    "lint": "jest"\n  }\n}\n')
 
     assert cli(run_cli, detect, "--tier", "quiet test files", str(repo)) == (3, "", "")
+
+
+def test_cli_each_tier_takes_its_command_from_veri_toml_then_claude_md_then_inference_and_no_tier_stays_as_today(
+        tmp_path, run_cli, detect):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "pytest.ini").write_text("")
+    (repo / "CLAUDE.md").write_text("# notes\n\nveri: fast tests: `bin/md-fast`\nveri: all tests: `bin/md-all`\n")
+    toml = "[other]\nfast = 'bin/other-table'\n\n[commands]\nfast = \"bin/toml-fast -k \\\"unit\\\"\"  # comment\n"
+    (repo / "veri.toml").write_text(toml)
+
+    def answers(*tiers):
+        return [cli(run_cli, detect, *(["--tier", tier] if tier else []), str(repo)) for tier in tiers]
+
+    assert answers("fast", "all", "quiet test files", None) == [
+        (0, 'bin/toml-fast -k "unit"\n', ""),
+        (0, "bin/md-all\n", ""),
+        (0, "pytest -q --no-header -rf\n", ""),
+        (0, "pytest -q\n", ""),
+    ]
+
+    (repo / "veri.toml").write_text(toml + "all = 'bin/toml-all'\n")
+
+    assert answers(None) == [(0, "pytest -q\n", "")]

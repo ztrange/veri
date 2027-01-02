@@ -5,6 +5,8 @@ import os
 import re
 import sys
 
+import setting
+
 SPACE = b" \t\n\v\f\r"
 CLAUDE_MD = "CLAUDE.md"
 PACKAGE_JSON = "package.json"
@@ -122,6 +124,9 @@ def decide(tier, issue, root, claude_md=None):
             if found.command != resolved("fast", issue, root) and not selects_subset(found.command, root):
                 raise
     declared_only = tier in DECLARED_ONLY or claude_md is not None
+    declared = setting.value_of(root, "commands", tier)
+    if declared is not None:
+        raise Answer(os.fsencode(declared))
     if tier and claude_md is None and has(root, CLAUDE_MD):
         claude_md = read(at(root, CLAUDE_MD))
     if tier and claude_md is not None:

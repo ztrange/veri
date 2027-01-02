@@ -10,6 +10,15 @@ import entry
 USAGE = "usage: setting.sh <table>.<key> [repo-root]"
 
 
+def value_of(root, table, key):
+    try:
+        with open(os.path.join(root, "veri.toml"), "rb") as source:
+            section = tomllib.load(source).get(table)
+    except FileNotFoundError:
+        return None
+    return section.get(key) if isinstance(section, dict) else None
+
+
 def main(argv):
     name = argv[0].split(".") if len(argv) in (1, 2) else []
     if len(name) != 2 or not all(name):
@@ -17,13 +26,9 @@ def main(argv):
     table, key = name
     root = argv[1] if len(argv) > 1 else "."
     try:
-        with open(os.path.join(root, "veri.toml"), "rb") as source:
-            section = tomllib.load(source).get(table)
-    except FileNotFoundError:
-        return 3
+        value = value_of(root, table, key)
     except (tomllib.TOMLDecodeError, UnicodeDecodeError) as exc:
         return entry.refuse(f"veri.toml: {exc}")
-    value = section.get(key) if isinstance(section, dict) else None
     if value is None:
         return 3
     print(value if isinstance(value, str) else json.dumps(value))

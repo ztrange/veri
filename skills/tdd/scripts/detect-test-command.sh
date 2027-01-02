@@ -3,7 +3,7 @@
 #
 # Precedence is first-match-wins: for --tier all (the default) only (never for --tier fast, "one test file", "quiet test files", lint or "branch checks"), the issue's `Test command:` line (never for
 # --tier fast; dropped when it equals the fast tier's command or is CLAUDE.md's `veri: all tests:`
-# command plus a ` TESTS=` selector); then the tier markers in the repo's CLAUDE.md (`veri: <tier> tests:`, which
+# command plus a ` TESTS=` selector); then `[commands]` of the repo's veri.toml (`fast`, `all`, `lint`); then the tier markers in the repo's CLAUDE.md (`veri: <tier> tests:`, which
 # /vinstall records; `veri: one test file:`, `veri: lint:` and `veri: branch checks:` for those three tiers, which nothing else answers;
 # `veri: quiet test files:`), then inference from the repo's files (for "quiet test files" only a pytest
 # configuration, giving `pytest -q --no-header -rf`, or a jest package.json test script, giving `npx jest --silent`).
