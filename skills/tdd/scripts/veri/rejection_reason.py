@@ -10,7 +10,7 @@ def worded(reason, revised_phase):
 
 
 def edit_grant(reason, revised_phase):
-    if not re.search(rb"^TEST_CHANGE:.+::.", reason, re.MULTILINE):
+    if revised_phase != "refactor" or not re.search(rb"^TEST_CHANGE:.+::.", reason, re.MULTILINE):
         return b""
     return (b" You may edit the cases the `TEST_CHANGE:` lines of the rejection reason name, "
             b"and the helpers they call, only to put the lost check back.")
