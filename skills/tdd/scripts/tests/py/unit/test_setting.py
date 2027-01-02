@@ -27,3 +27,22 @@ def test_main_prints_the_string_veri_toml_gives_the_setting_as_toml_reads_it_the
     assert default_root == (0, 'ruff check "a b" A # kept\n', "")
     assert no_argument[:2] == (2, "")
     assert "setting.sh <table>.<key> [repo-root]" in no_argument[2]
+
+
+def test_main_prints_nothing_and_exits_3_when_veri_toml_is_there_and_does_not_hold_the_key_or_its_table(
+        run_cli, tmp_path):
+    setting = importlib.import_module("veri.setting")
+    (tmp_path / "veri.toml").write_text(
+        "[other]\n"
+        "lint = 'not this one'\n"
+        "\n"
+        "[commands]\n"
+        "fast = 'make unit'\n",
+        encoding="utf-8",
+    )
+
+    key_absent = run_cli(setting, ["commands.lint", str(tmp_path)])
+    table_absent = run_cli(setting, ["absent.fast", str(tmp_path)])
+
+    assert key_absent == (3, "", "")
+    assert table_absent == (3, "", "")

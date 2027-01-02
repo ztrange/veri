@@ -3,6 +3,6 @@
 #
 # usage: setting.sh <table>.<key> [repo-root]
 #        (repo-root defaults to the current directory)
-# Exit:  0 the value printed; 2 no argument, or no answer
+# Exit:  0 the value printed; 2 no argument, or no answer; 3 veri.toml does not hold the key
 . "$(dirname "$0")/lib/shim-python.sh"
 exec "$py" "$(dirname "$0")/veri/setting.py" "$@"

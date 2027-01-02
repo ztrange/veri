@@ -15,7 +15,10 @@ def main(argv):
     table, key = argv[0].split(".")
     root = argv[1] if len(argv) > 1 else "."
     with open(os.path.join(root, "veri.toml"), "rb") as source:
-        print(tomllib.load(source)[table][key])
+        value = tomllib.load(source).get(table, {}).get(key)
+    if value is None:
+        return 3
+    print(value)
     return 0
 
 
