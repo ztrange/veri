@@ -19,21 +19,22 @@ HEADING = "### 📍 Run state"
 USAGE = "usage: pointer-comment.sh <issue-number>"
 LAST_PUSH = "Last push: "
 SESSION = "session: "
+NONE = "none"
 UNNAMED = "unnamed machine"  # shown for an unset or empty VERI_MACHINE_NAME; not a default of the knob
 
 
 def branch():
     try:
-        return git.out("rev-parse", "--abbrev-ref", "HEAD") or "none"
+        return git.out("rev-parse", "--abbrev-ref", "HEAD") or NONE
     except git.GitFailed:
-        return "none"
+        return NONE
 
 
 def pr_url(name):
-    if name == "none":
-        return "none"
+    if name == NONE:
+        return NONE
     pulls = github.rest_items(github.head_pulls_path(name, "state=all&per_page=100&"))
-    return next((p.get("html_url") or p.get("url") for p in pulls if (p.get("head") or {}).get("ref") == name), "none")
+    return next((p.get("html_url") or p.get("url") for p in pulls if (p.get("head") or {}).get("ref") == name), NONE)
 
 
 def step(issue):
@@ -41,7 +42,7 @@ def step(issue):
         with open(run_dir.ledger(".", issue), encoding="utf-8") as f:
             steps = ledger.ledger_steps(f.read())
     except FileNotFoundError:
-        return "none"
+        return NONE
     # A step ticked green whose refactor is still pending is not finished: it is the one the run is on.
     current = next((s.number for s in steps if s.state == "open" or s.pending == "1"), str(len(steps)))
     return "%s/%d" % (current, len(steps))
@@ -50,7 +51,7 @@ def step(issue):
 def phase(issue):
     named = [e["phase"] for e in event_log.events(".", skip_unreadable=True)
              if str(e.get("issue", "")) == issue and e.get("phase")]
-    return named[-1] if named else "none"
+    return named[-1] if named else NONE
 
 
 def now():
@@ -59,7 +60,7 @@ def now():
 
 
 def last_push(previous):
-    return next((line.removeprefix(LAST_PUSH) for line in previous.splitlines() if line.startswith(LAST_PUSH)), "none")
+    return next((line.removeprefix(LAST_PUSH) for line in previous.splitlines() if line.startswith(LAST_PUSH)), NONE)
 
 
 def machine():
