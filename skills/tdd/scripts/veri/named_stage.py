@@ -7,3 +7,6 @@ class Stage:
 
     def at(self, call, *args, **kw):
         return call(self.name, *args, **kw)
+
+    def rejected(self, reject, step_run, reason):
+        reject(step_run, self.name, reason)

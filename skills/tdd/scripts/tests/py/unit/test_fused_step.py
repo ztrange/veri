@@ -70,3 +70,15 @@ def test_6794_a_stage_call_returns_what_the_call_returns_given_the_stage_name_ah
     returned = named_stage.Stage("probe").at(joined, "one", "two", last="three")
 
     assert returned == ("probe", "one", "two", "three")
+
+
+def test_6794_a_stage_rejection_calls_reject_with_the_step_run_the_stage_name_and_the_reason_in_that_order():
+    named_stage = importlib.import_module("veri.named_stage")
+    calls = []
+
+    def reject(*args):
+        calls.append(args)
+
+    named_stage.Stage("probe").rejected(reject, "the step run", "the reason")
+
+    assert calls == [("the step run", "probe", "the reason")]
