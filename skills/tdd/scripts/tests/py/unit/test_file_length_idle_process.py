@@ -257,3 +257,22 @@ def test_main_given_idle_does_not_print_a_long_file_with_a_non_ascii_name_change
     code, out, err = run_cli(file_length, ["--idle", "7"], cwd=str(repo))
 
     assert (code, out) == (1, "idlé.py 401 400\n"), err
+
+
+@pytest.mark.process("file-length --idle's git calls in a repository built by repo_builder, its commits dated")
+def test_main_given_idle_takes_its_list_of_files_from_the_default_branch_not_from_the_checked_out_branch(
+        tmp_path, run_cli, monkeypatch):
+    file_length = importlib.import_module("veri.file_length")
+    repo = repo_builder.new_repo(tmp_path / "repo")
+    for name in ("GIT_AUTHOR_DATE", "GIT_COMMITTER_DATE"):
+        monkeypatch.setenv(name, f"@{int(time.time()) - 30 * 86400} +0000")
+    long = "x\n" * 401
+    repo_builder.commit_all(repo, "base", **{"idle.py": long})
+    repo_builder.origin_head_at(repo)
+    repo_builder.git(repo, "checkout", "-q", "-b", "work")
+    (repo / "idle.py").unlink()
+    repo_builder.commit_all(repo, "on the checked-out branch", **{"only_here.py": long})
+
+    code, out, err = run_cli(file_length, ["--idle", "7"], cwd=str(repo))
+
+    assert (code, out) == (1, "idle.py 401 400\n"), err
