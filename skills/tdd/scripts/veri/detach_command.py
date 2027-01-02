@@ -14,6 +14,7 @@ import entry
 import event
 import pid_file as pid_file_module
 import rerun_alone
+import run_dir
 import tunables
 
 WRAPPER = '"$@"; rc=$?; echo "$rc" > "$0.tmp"; mv "$0.tmp" "$0"'
@@ -89,7 +90,7 @@ def _started(pid_file, fallback):
 
 def _stopping_now():
     try:
-        return _read(".tdd/stop") == "now"
+        return _read(f"{run_dir.STATE_DIR}/stop") == "now"
     except OSError:
         return False
 
@@ -157,7 +158,7 @@ def _still_running(request, start, alive_every, alive_at):
 
 
 def _enforce_limit(name, total):
-    pid_file = f".tdd/{name}.pid"
+    pid_file = f"{run_dir.STATE_DIR}/{name}.pid"
     start = int(time.time())
     while int(time.time()) - _started(pid_file, start) < total:
         time.sleep(1)
@@ -189,16 +190,16 @@ def _refused(argv):
 
 
 def _start(name, command, exit_file, pid_file):
-    rerun_pid_file = f".tdd/{name}.rerun.pid"
+    rerun_pid_file = f"{run_dir.STATE_DIR}/{name}.rerun.pid"
     if os.path.isfile(rerun_pid_file):
         _stop_group(rerun_pid_file)
-    for stale in (exit_file, f".tdd/{name}.rerun.exit", rerun_pid_file):
+    for stale in (exit_file, f"{run_dir.STATE_DIR}/{name}.rerun.exit", rerun_pid_file):
         try:
             os.unlink(stale)
         except FileNotFoundError:
             pass
     limit = tunables.pop("VERI_DETACH_LIMIT")
-    with open(f".tdd/{name}.out", "w") as out:
+    with open(f"{run_dir.STATE_DIR}/{name}.out", "w") as out:
         pid = detach.start(["sh", "-c", WRAPPER, exit_file, *command], subprocess.DEVNULL, out, out)
     pid_file_module.record(pid_file, pid)
     if limit:
@@ -227,7 +228,7 @@ def main(argv):
         print(USAGE, file=sys.stderr)
         return 2
     mode, name, rest = argv[0], argv[1], argv[2:]
-    exit_file, pid_file = f".tdd/{name}.exit", f".tdd/{name}.pid"
+    exit_file, pid_file = f"{run_dir.STATE_DIR}/{name}.exit", f"{run_dir.STATE_DIR}/{name}.pid"
     if mode == WAIT:
         return _wait(_WaitRequest(exit_file, pid_file, rest[0] if rest and rest[0] else "590", alone, total))
     return _start(name, rest, exit_file, pid_file)
