@@ -6,7 +6,7 @@
 - [x] The pins of the replaced calls of `reroute.py`, the file `skills/tdd/scripts/tests/py/unit/test_reroute_stage_pins.py`, are deleted; no production file changes ⟦retire-pins⟧ ⟦diff-checked⟧ ⟦criterion 1⟧
 - [x] in `skills/tdd/scripts/veri/reroute.py` replace `STAGE.at(fused.checked, ` with `fused.checked("verifx", `; the old behaviour is missing on purpose until the next step restores it ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧
 - [x] build again in `skills/tdd/scripts/veri/reroute.py` the caller's old behaviour `STAGE.at(fused.checked, ` ⟦replacement⟧ ⟦added⟧ ⟦criterion 1⟧
-- [ ] in `skills/tdd/scripts/veri/reroute.py` replace `STAGE.at(fused_step.skip_verdict, ` with `fused_step.skip_verdict("verifx", `; the old behaviour is missing on purpose until the next step restores it ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧
+- [x] in `skills/tdd/scripts/veri/reroute.py` replace `STAGE.at(fused_step.skip_verdict, ` with `fused_step.skip_verdict("verifx", `; the old behaviour is missing on purpose until the next step restores it ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧
 - [ ] build again in `skills/tdd/scripts/veri/reroute.py` the caller's old behaviour `STAGE.at(fused_step.skip_verdict, ` ⟦replacement⟧ ⟦added⟧ ⟦criterion 1⟧
 - [ ] in `skills/tdd/scripts/veri/reroute.py` replace `STAGE.at(red_half.launch_verdict, ` with `red_half.launch_verdict("verifx", `; the old behaviour is missing on purpose until the next step restores it ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧
 - [ ] build again in `skills/tdd/scripts/veri/reroute.py` the caller's old behaviour `STAGE.at(red_half.launch_verdict, ` ⟦replacement⟧ ⟦added⟧ ⟦criterion 1⟧
