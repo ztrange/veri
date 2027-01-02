@@ -413,8 +413,10 @@ def test_it_makes_no_wait_ci_call_and_writes_nothing_but_the_push_and_its_two_co
 
 def test_the_push_is_one_compare_and_swap_leased_to_the_fetched_tip_never_a_force_or_a_plus_refspec(
         monkeypatch, run_cli, fix, fake_processes, tmp_path):
-    world = World(monkeypatch, fix, fake_processes, tmp_path)
-    code, out, err = run_cli(fix, world.argv(), cwd=world.top)
+    red = sha(2)
+    world = World(monkeypatch, fix, fake_processes, tmp_path, red_now=red, culprit=culprit_text(red=red),
+                  fixes=[(HEAD, "fix: b's case (#12)", [red])])
+    code, out, err = run_cli(fix, world.argv(red=red), cwd=world.top)
 
     calls = [tuple(call) for call in world.git_calls() if call[0] == "push"]
     assert (code, calls) == (0, [("push", "--force-with-lease=refs/heads/stack:%s" % ONTO, "origin",
