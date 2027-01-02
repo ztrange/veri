@@ -1,4 +1,8 @@
-"""worktree-setup.sh's computations, run in-process."""
+"""worktree-setup.sh's computations, run in-process.
+
+The setup command is `setup` of `[commands]` in veri.toml, else the CLAUDE.md `veri: setup:` line, nothing inferred;
+a run reads both files at its recorded branch base.
+"""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import os
 import subprocess

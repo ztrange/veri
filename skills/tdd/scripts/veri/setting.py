@@ -1,4 +1,7 @@
-"""setting.sh's entry point: the one reader of a project's veri.toml."""
+"""setting.sh's entry point: the one reader of a project's veri.toml.
+
+A run reads the file at its recorded branch base.
+"""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import json
 import os

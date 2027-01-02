@@ -2,8 +2,9 @@
 
 The step text is committed, pushed and mirrored to the issue, so the finding line goes through
 run_records.redact_local (this machine's paths, host and account) and is capped by characters, never bytes. The lint
-command is read here, from the repo's CLAUDE.md as detect-test-command.sh --tier lint prints it, since a conductor
-Bash call shares no variable with an earlier one.
+command is read here, as detect-test-command.sh --tier lint prints it: `lint` of `[commands]` in veri.toml, else the
+CLAUDE.md `veri: lint:` line, nothing inferred, a run reading both files at its recorded branch base. It is read here
+since a conductor Bash call shares no variable with an earlier one.
 """
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import os

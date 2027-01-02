@@ -1,6 +1,10 @@
 """The commands a leaf prompt gives for running suites, read from the repository at <root>
 (PRD 031.4's LG28, LG29; #4263).
 
+Each command is taken from `[commands]` of veri.toml, then the CLAUDE.md line, then inference where there is one.
+A run reads both files at its recorded branch base: <branch_base> when handed in, else the record of the run's
+worktree.
+
 Interface:
   own_tree(root=".")      whether <root> is veri's own tree: PYTEST_DIR is a directory there.
   own_tree_at(commit, root=".")
@@ -33,7 +37,8 @@ Interface:
                           (changed, one) as bytes: the command running the test files affected-suites.sh printed,
                           and the
                           one invocation for a single suite. In veri's own tree today's `make test TESTS="…"` text;
-                          elsewhere the repo's `veri: one test file:` command run once per path through `sh -c`, `"$1"`
+                          elsewhere the repo's one-test-file command (`one_file`, else the `veri: one test file:` line)
+                          run once per path through `sh -c`, `"$1"`
                           being that path, or, when the repo declares none, its fast command once for both, so a
                           leaf never times a broader tier; only a repo declaring neither gets its all-tier command.
                           A declared quiet command (quiet_prefix) replaces the changed one, run over all paths at once.
@@ -54,9 +59,10 @@ Interface:
   argv(line)              the argv running the command line <line> (str): `["sh", "-c", <line>]` when its split words
                           hold a bare shell operator (control or redirection), else its split words.
 
-Blindness: the only inputs are <root>'s files, as detect-test-command.sh reads them (its CLAUDE.md lines first), and
-the CLAUDE.md git holds at <branch_base>, a commit name build-verify-prompt.sh already takes and hex-checks. No other
-argument, option or environment variable reaches the result, so a builder that fills it gains no input.
+Blindness: the only inputs are <root>'s files, as detect-test-command.sh reads them (veri.toml, then its CLAUDE.md
+lines, first), and the veri.toml and CLAUDE.md git holds at <branch_base>, a commit name build-verify-prompt.sh
+already takes and hex-checks. No other argument, option or environment variable reaches the result, so a builder
+that fills it gains no input.
 """
 import os
 import re

@@ -1,4 +1,8 @@
-"""fails-at-base.sh: whether a case fails with the production files at the run's recorded branch base (PRD 050.3b)."""
+"""fails-at-base.sh: whether a case fails with the production files at the run's recorded branch base (PRD 050.3b).
+
+The setup and one-test-file commands are taken from `[commands]` of veri.toml, then the CLAUDE.md line, nothing
+inferred; a run reads both files at its recorded branch base.
+"""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import os
 import re

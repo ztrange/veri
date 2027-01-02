@@ -1,4 +1,8 @@
-"""detect-test-command.sh's computations, run in-process."""
+"""detect-test-command.sh's computations, run in-process.
+
+A tier's command is taken from `[commands]` of veri.toml, then the CLAUDE.md line, then inference where there is one.
+A run reads both files at its recorded branch base (held_at_base).
+"""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import glob
 import os
@@ -83,7 +87,7 @@ def selects_subset(command, root):
     return declared is not None and command.startswith(declared + b" TESTS=")
 
 
-# The tiers a repo declares only in its CLAUDE.md, as `veri: <tier>: <command>`: never inferred, never from the issue.
+# The tiers a repo only declares, in veri.toml or its CLAUDE.md: never inferred, never from the issue.
 DECLARED_ONLY = (ONE_FILE_TIER, "lint", BRANCH_CHECKS_TIER)
 # The tiers whose CLAUDE.md marker ends in a bare colon, `veri: <tier>: <command>`, not ` tests:`.
 COLON_MARKED = DECLARED_ONLY + (QUIET_TIER,)
