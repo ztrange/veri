@@ -74,8 +74,8 @@ def remote_session_id(env):
 
 
 def session_id():
-    return (remote_session_id(os.environ)
-            or tunables.read("VERI_DEV_SESSION")
+    return (tunables.read("VERI_DEV_SESSION")
+            or remote_session_id(os.environ)
             or os.environ.get("CLAUDE_CODE_SESSION_ID"))
 
 
@@ -100,7 +100,7 @@ def name_session(issue):
         for comment in held_comments(issue)[:1]:
             body = "\n".join(SESSION + session if line.startswith(SESSION) else line
                              for line in comment["body"].split("\n"))
-            github.gh_comment_edit(comment["id"], github.published(body))
+            github.gh_comment_edit(comment["id"], body)
     except github.NoAnswer as failed:
         say_no_answer(issue, failed)
 
