@@ -80,7 +80,7 @@ def has_default_code_on_its_body_line(function):
 
 def entered(function, arcs, line_1_calls, entries):
     if is_one_line_function_on_line_1(function):
-        return function.name in line_1_calls
+        return (function.name,) in line_1_calls
     if has_default_code_on_its_body_line(function):
         return (first_line_of(function), function.name) in entries
     first = function.body[0]
@@ -95,20 +95,20 @@ def install_recorders(scratch, import_path, recorders):
     return {"PYTHONPATH": os.pathsep.join(filter(None, [import_path, scratch]))}
 
 
+def recorded_by_path(scratch, name):
+    by_path = {}
+    with open(os.path.join(scratch, name)) as recorded:
+        for path, *call in map(json.loads, recorded):
+            by_path.setdefault(os.path.realpath(path), set()).add(tuple(call))
+    return by_path
+
+
 def recorded_line_1_calls(scratch):
-    calls = {}
-    with open(os.path.join(scratch, "calls")) as recorded:
-        for path, function in map(json.loads, recorded):
-            calls.setdefault(path, set()).add(function)
-    return calls
+    return recorded_by_path(scratch, "calls")
 
 
 def recorded_entries(scratch):
-    entries = {}
-    with open(os.path.join(scratch, "entries")) as recorded:
-        for path, *entry in map(json.loads, recorded):
-            entries.setdefault(os.path.realpath(path), set()).add(tuple(entry))
-    return entries
+    return recorded_by_path(scratch, "entries")
 
 
 def measured_arcs(scratch):
