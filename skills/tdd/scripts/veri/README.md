@@ -1327,7 +1327,7 @@ Worktrees, pushing a branch, readying and merging the pull request, waiting for 
 - `issue_claims`: `issue-worktree.sh`'s asking of origin and GitHub who holds an issue, and its refusals of a claimed one.
 - `stack_cuts`: `issue-worktree.sh`'s cut from the stack branch, origin's or during an outage the local one, and the record of the run's base.
 - `worktree_git`: the git reads and `git worktree add` of `issue_worktree` and `stack_cuts` (refs, origin's URL, the default branch), and what `issue_claims` shares with them: the refusal prefix, `refs/heads/` and a branch's issue number.
-- `lint-repair.sh`: compose the redacted repair step a red lint gets.
+- `lint-repair.sh`: compose the redacted repair step a red lint gets. The lint command it names is taken from `[commands]` of `veri.toml`, then the `CLAUDE.md` `veri: lint:` line, nothing inferred; a run reads both files at its recorded branch base.
 - `merge-lock.sh`: take, release and gate on the merge lock.
 - `merge_common`: the merge call, the settle-window read (`VERI_MERGE_SETTLE_READS`, `VERI_MERGE_SETTLE_SLEEP`) and the CI wait a landing makes, each taking the call it makes so the caller keeps its own process seam; the merge call's optional `driver` is used instead of `VERI_GH_DRIVER`, so a caller can demand `gh pr merge <pr> --rebase --match-head-commit <head>`.
 - `stack_live`: what keeps the stack live, for `stack_land`: the open pull requests onto it, else the living conductors.
@@ -1356,8 +1356,8 @@ Worktrees, pushing a branch, readying and merging the pull request, waiting for 
 - `stack-tag.sh`: cut the tags of a landed slice, one annotated `vN.M` per issue whose commits in it include a `feat` or `fix`, on that issue's last commit on the default branch.
 - `unwired.sh`: the non-test files a range adds that no other non-test file names, the gate before a pull request is readied.
 - `wait-ci.sh`: wait for a pull request's CI.
-- `worktree-setup.sh`: set up a worktree.
-- `fails-at-base.sh`: whether a case fails with the production files at the run's recorded branch base.
+- `worktree-setup.sh`: set up a worktree. The setup command is taken from `[commands]` of `veri.toml`, then the `CLAUDE.md` `veri: setup:` line, nothing inferred; a run reads both files at its recorded branch base.
+- `fails-at-base.sh`: whether a case fails with the production files at the run's recorded branch base. The setup and one-test-file commands are taken from `[commands]` of `veri.toml`, then the `CLAUDE.md` `veri: setup:` and `veri: one test file:` lines, nothing inferred; a run reads both files at its recorded branch base.
 
 ## ci_checks
 - `pr_head(repo, pr, on_limit=None)`: `(mergeable, head, draft)` of the pull request. `sha_state(repo, sha, on_limit=None, collected=None)`: the state of a head's checks, its non-passing check names and whether all are queued. The state is `unstarted` when the only failures are jobs GitHub never started (`cancelled` checks may sit beside them), every check run completed and every commit status is `success`; GitHub's message for each never-started job looked at goes to `collected.messages` (a `Collected`, whose `cancelled` takes the check runs of a `cancelled` head), which a state other than `unstarted` can fill too. Both hand a refused read's stderr to `on_limit`.
