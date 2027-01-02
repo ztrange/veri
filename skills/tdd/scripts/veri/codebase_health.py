@@ -143,7 +143,7 @@ def fast_run_figures(command, reasons, functions):
         config = os.path.join(scratch, "coveragerc")
         with open(config, "w") as rc:
             rc.write(python_coverage.COVERAGE_CONFIG.format(os.path.join(scratch, "data"))
-                     + (f"plugins = {next(iter(recorders))}\n" if recorders else ""))
+                     + (f"plugins = {', '.join(recorders)}\n" if recorders else ""))
         import_path = (python_coverage.install_recorders(scratch, os.environ.get("PYTHONPATH"), recorders)
                        if recorders else {})
         run, seconds = timed_run(command, {**writing_no_files(), **import_path, "COVERAGE_PROCESS_START": config})
