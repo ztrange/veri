@@ -203,8 +203,10 @@ def test_when_origin_moved_it_starts_again_from_the_fetch_reverting_onto_the_new
 
     code, _, err = run_cli(revert, ["12"], cwd=world.top)
 
-    assert (code, world.pushed, [step[2] for step in world.steps if step[0] in ("add", "checkout")]) == (
-        0, [(REVERTED, "stack", sha(5)), (REVERTED, "stack", sha(6))], [sha(5), sha(6)]), err
+    own = "%s%d" % (world.path, world_pid(world))
+    assert (code, world.pushed, [step for step in world.steps if step[0] in ("add", "checkout")]) == (
+        0, [(REVERTED, "stack", sha(5)), (REVERTED, "stack", sha(6))],
+        [("add", own, sha(5)), ("checkout", own, sha(6))]), err
 
 
 def test_origin_moving_on_every_attempt_is_exit_2(monkeypatch, run_cli, revert, fake_processes, tmp_path):
