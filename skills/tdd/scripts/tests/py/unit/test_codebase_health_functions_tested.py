@@ -312,3 +312,41 @@ def test_the_temporary_folder_of_the_go_fast_runs_cover_profile_is_removed_after
 
     left = [(bool(name), os.path.exists(scratch)) for scratch, name in held.items()]
     assert (code, left) == (0, [(True, False)])
+
+
+def test_a_go_fast_run_whose_wrapper_kept_no_profile_leaves_gos_own_profile_or_its_absence_alone_6694(
+        codebase_health, run_cli, fake_processes, tmp_path):
+    files = {"go.mod": "module example.test/m\n", "main.go": "package main\nfunc main() {}\n",
+             "CLAUDE.md": "veri: fast tests: `./check.sh`\n"}
+    for name, text in files.items():
+        (tmp_path / name).write_text(text)
+    own_profile = "mode: set\nexample.test/m/main.go:2.14,2.15 0 1\n"
+    written = [own_profile, None]
+    read_by_cover = []
+
+    def fast_run(line, **kwargs):
+        text = written[len(read_by_cover)]
+        if text is not None:
+            with open(re.search(r"-coverprofile=(\S+)", kwargs["env"]["GOFLAGS"])[1], "w") as profile:
+                profile.write(text)
+        return 0, "", ""
+
+    def cover(line, **kwargs):
+        path = line.partition("-func=")[2]
+        if os.path.exists(path):
+            with open(path) as profile:
+                read_by_cover.append(profile.read())
+        else:
+            read_by_cover.append(None)
+        return 0, "", ""
+
+    fast_in_a_shell = " ".join(str(byte) for byte in b"./check.sh")
+    fake_processes.answers({"git rev-parse HEAD": (0, SHA + "\n", ""),
+                            "git ls-files": (0, "".join(name + "\0" for name in files), ""),
+                            fast_in_a_shell: fast_run,
+                            "go tool cover": cover},
+                           default=(1, "", ""))
+
+    codes = [run_cli(codebase_health, [], cwd=tmp_path)[0] for _ in written]
+
+    assert (codes, read_by_cover) == ([0, 0], [own_profile, None])
