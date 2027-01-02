@@ -96,7 +96,7 @@ def name_session(issue):
     if not session:
         return
     try:
-        for comment in held_comments(issue)[:1]:
+        for comment in held_comments(issue):
             body = "\n".join(SESSION + session if line.startswith(SESSION) else line
                              for line in comment["body"].split("\n"))
             github.gh_comment_edit(comment["id"], github.published(body))
