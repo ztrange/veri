@@ -36,3 +36,19 @@ def test_in_a_runs_worktree_setting_sh_prints_the_value_veri_toml_gives_at_the_r
             setting("commands.lint", str(wt), cwd=tmp_path)]
 
     assert seen == [(0, "base-fast\n", ""), (0, "1\n", ""), (3, "", "")]
+
+
+@pytest.mark.process("git init, commit and worktree add run for real in a scratch repository, then setting.sh in its linked worktree")
+def test_in_a_runs_worktree_a_dangling_veri_toml_symlink_at_the_branch_base_counts_as_absent_6840(tmp_path):
+    main = new_repo(tmp_path / "main")
+    (main / "veri.toml").symlink_to("config/veri.toml")
+    base = commit_all(main, "a veri.toml link to no file")
+    wt = main / ".tdd" / "wt" / "7"
+    git(main, "worktree", "add", "-q", "-b", "tdd/7-x", str(wt), base)
+    commit_all(wt, "the branch adds the link's target", **{"config__veri.toml": "[commands]\nfast = 'branch-fast'\n"})
+    (main / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
+
+    done = subprocess.run([SHIM, "commands.fast", str(wt)], cwd=tmp_path, capture_output=True, text=True,
+                          stdin=subprocess.DEVNULL)
+
+    assert (done.returncode, done.stdout, done.stderr) == (3, "", "")

@@ -18,12 +18,14 @@ USAGE = "usage: setting.sh <table>.<key> [repo-root]"
 
 def held_at(root, commit, path):
     """The bytes <commit> holds at <path>, a symlink read through to the file it points to: one leading outside the
-    tree to the file on disk, None when there is no such file."""
+    tree to the file on disk, None when a symlink leads to no file."""
     import git
 
     shown = git.git("cat-file", "--batch", "--follow-symlinks", cwd=root, capture_output=True, check=True,
                     input=os.fsencode(commit) + b":" + os.fsencode(path) + b"\n")
     header, _, body = shown.stdout.partition(b"\n")
+    if header.startswith(b"dangling "):
+        return None
     if header.startswith(b"symlink "):
         target = os.path.join(root, os.fsdecode(body[:-1]))
         if not os.path.isfile(target):
