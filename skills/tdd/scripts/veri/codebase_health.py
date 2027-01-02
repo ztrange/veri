@@ -1,10 +1,7 @@
 """codebase-health.sh's measurement of a repository, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import ast
-import collections
-import contextlib
 import fnmatch
-import glob
 import json
 import os
 import re
@@ -17,23 +14,20 @@ import time
 import detect_test_command
 import entry
 import git
+import go_fast_run
 import python_coverage
+from health_figures import FUNCTIONS_TESTED, GO_MOD, RUN_KEYS, UNIT_SECONDS, UNIT_TESTS, failed_run, reading
 
 clock = time.monotonic
 NAME = "codebase-health.sh"
 USAGE = f"usage: {NAME}"
-GO_MOD = "go.mod"
 PYTHON_SUFFIX = ".py"
 GO_SUFFIX = ".go"
 TOTAL_TESTS = "total_tests"
-FUNCTIONS_TESTED = "functions_tested"
 BUILD_BYTES = "build_bytes"
 FUNCTIONS = "functions"
 DEPENDENCIES = "dependencies"
 DEPENDENCIES_DIRECT = "dependencies_direct"
-UNIT_TESTS = "unit_tests"
-UNIT_SECONDS = "unit_seconds"
-RUN_KEYS = (UNIT_TESTS, UNIT_SECONDS, FUNCTIONS_TESTED)
 GO_UNDECLARING = re.compile(rb"""/\*.*?\*/|//[^\n]*|`[^`]*`|(["'])(?:\\.|[^\\])*?\1""", re.DOTALL)
 SOURCE_SUFFIXES = (PYTHON_SUFFIX, GO_SUFFIX, ".sh", ".js", ".css")
 
@@ -75,19 +69,6 @@ def left_out(key, reason):
     print(f"{NAME}: {key} left out: {reason}", file=sys.stderr)
 
 
-@contextlib.contextmanager
-def reading(source, reasons, *keys):
-    MISSING = "is missing from the working tree"
-    try:
-        yield
-    except (OSError, ValueError) as error:
-        if isinstance(error, (FileNotFoundError, NotADirectoryError)):
-            reason = f"{error.filename or source} {MISSING}"
-        else:
-            reason = f"{source}: {error}"
-        reasons.update(dict.fromkeys(keys, reason))
-
-
 def writing_no_files():
     return {"PYTHONDONTWRITEBYTECODE": "1",
             "PYTEST_ADDOPTS": f"{os.environ.get('PYTEST_ADDOPTS', '')} -p no:cacheprovider"}
@@ -103,11 +84,6 @@ def python_total_tests(reasons):
     if collection.returncode in (0, 5):
         return {TOTAL_TESTS: sum(b"::" in line for line in collection.stdout.splitlines())}
     left_out(TOTAL_TESTS, f"pytest collection exited {collection.returncode}")
-    return {}
-
-
-def failed_run(returncode, reasons):
-    reasons.update(dict.fromkeys(RUN_KEYS, f"the fast command exited {returncode}"))
     return {}
 
 
@@ -225,63 +201,6 @@ def go_dependencies(reasons):
         return no_go_dependencies(f"a require block in {GO_MOD} is never closed")
     return {DEPENDENCIES: len(module_tails),
             DEPENDENCIES_DIRECT: sum("// indirect" not in tail for tail in module_tails)}
-
-
-def keep_each_profile(scratch, profile):
-    KEEP_PROFILE = """#!/bin/sh
-"$@"
-status=$?
-for arg; do
-    case $arg in -test.coverprofile=*) cp "${{arg#*=}}" "$(mktemp {}.XXXXXX)" ;; esac
-done
-exit $status
-"""
-    wrapper = os.path.join(scratch, "exec")
-    with open(wrapper, "w") as script:
-        script.write(KEEP_PROFILE.format(profile))
-    os.chmod(wrapper, 0o700)
-    return wrapper
-
-
-def merge_kept_profiles(profile):
-    lines = {}
-    for kept in glob.glob(f"{profile}.*"):
-        with open(kept) as run_profile:
-            lines.update(dict.fromkeys(run_profile))
-    if lines:
-        with open(profile, "w") as merged:
-            merged.writelines(lines)
-
-
-def go_entered(profile, reasons, names):
-    with reading("go tool cover", reasons, FUNCTIONS_TESTED):
-        try:
-            report = subprocess.run(["go", "tool", "cover", f"-func={profile}"], capture_output=True, text=True)
-        except FileNotFoundError:
-            reasons[FUNCTIONS_TESTED] = "no go executable"
-            return {}
-        if report.returncode:
-            reasons[FUNCTIONS_TESTED] = f"go tool cover exited {report.returncode}"
-            return {}
-        with open(GO_MOD) as go_mod:
-            module = re.search(r"^module\s+(\S+)", go_mod.read(), re.MULTILINE)[1]
-        entered_in = collections.Counter(line.split(":")[0] for line in report.stdout.splitlines()
-                                         if not line.endswith("\t0.0%"))
-        return {FUNCTIONS_TESTED: sum(entered_in[f"{module}/{name}"] for name in names)}
-    return {}
-
-
-def go_fast_run_figures(command, reasons, unit_tests, names):
-    with tempfile.TemporaryDirectory() as scratch:
-        profile = os.path.join(scratch, "profile")
-        flags = (f"{os.environ.get('GOFLAGS', '')} -coverpkg=./... -coverprofile={profile} -count=1"
-                 f" -exec={keep_each_profile(scratch, profile)}")
-        run, seconds = timed_run(command, {"GOFLAGS": flags})
-        if run.returncode:
-            return failed_run(run.returncode, reasons)
-        merge_kept_profiles(profile)
-        tested = go_entered(profile, reasons, names)
-        return {UNIT_SECONDS: seconds, UNIT_TESTS: unit_tests, **tested}
 
 
 def tracked_size(name):
@@ -408,7 +327,8 @@ def repository_figures(names):
         figures.update(package_count(DEPENDENCIES_DIRECT, reasons, names))
         figures.update(build_bytes(names, reasons))
     else:
-        figures.update(with_fast_command(reasons, go_fast_run_figures, go_unit_tests, go_code_files))
+        figures.update(with_fast_command(reasons, go_fast_run.go_fast_run_figures, go_unit_tests,
+                                         go_code_files, timed_run))
         figures.setdefault(TOTAL_TESTS, 0)
         figures.update(go_dependencies(reasons))
         figures.update(go_build_bytes(reasons))

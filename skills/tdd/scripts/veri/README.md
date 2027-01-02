@@ -1508,6 +1508,8 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `codebase-health.sh`: measure the state of a repository.
 - `file-length.sh`: the source files added or changed since a base that are over their length limit; `--unrecorded` leaves out the existing files a run recorded as left long; `--idle <days>` prints the default branch's long source files unchanged for that many days.
 - `python_coverage`: what `codebase-health.sh` has coverage.py record in the fast run, and which functions that record shows entered; `codebase_health` imports it.
+- `go_fast_run`: what `codebase-health.sh` measures of a Go repository by its fast run; `codebase_health` imports it.
+- `health_figures`: the figure names the measurements of `codebase-health.sh` share, and how a figure that could not be had is recorded.
 - `conductor_launch`: the conductor's launch through its exit: `launch`, `conduct`, `past_preflight`, `restore_carried_timeout`, `pinned_tmpdir`, the `Collectors` type and the steps between them; `run_conductor` imports it.
 - `replaced-code.sh`: print the pull request's `## Replaced code` section.
 - `conductor_pin`: the fetch, pin and snapshot stages of a launch: `fetch_stage`, `fetch_origin`, `pin_stage`, `snapshot_run_stage`, `extract`, `verifies`, `refuse_unpinned` and `refuse_stale`; `run_conductor` imports it.
@@ -1603,6 +1605,13 @@ The conductor loop, parallel conductors, lanes and the operator's views (status,
 - `unreachable.sh`: walk reachability of the modules.
 - `update-veri.sh`: update veri itself.
 - `watch-runs.sh`: watch the runs of a queue.
+
+## health_figures
+The figure names the measurements of `codebase-health.sh` share, and how a figure that could not be had is recorded; `codebase_health` and `go_fast_run` read it.
+- `GO_MOD`: the name of a Go module file.
+- `FUNCTIONS_TESTED`, `UNIT_TESTS`, `UNIT_SECONDS`: the names of the figures a fast run gives. `RUN_KEYS`: the three of them.
+- `reading(source, reasons, *keys)`: a context in which an `OSError` or `ValueError` records, for each of `keys`, why `source` could not be read.
+- `failed_run(returncode, reasons)`: records every one of `RUN_KEYS` as lost to the fast command's exit code; returns `{}`.
 
 ## codebase_health
 What counts as a source file and a test file, and a file's length; `file_length` reads it.
