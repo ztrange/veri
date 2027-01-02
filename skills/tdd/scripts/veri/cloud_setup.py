@@ -34,12 +34,13 @@ def main(argv):
             if git.network("remote", "set-head", "origin", "--auto", cwd=repo).returncode:
                 return entry.refuse("cloud-setup: could not set refs/remotes/origin/HEAD in " + repo)
     if os.geteuid() == 0:
+        user, uid = "veri", 1000
         try:
-            pwd.getpwnam("veri")
+            pwd.getpwnam(user)
         except KeyError:
-            subprocess.run(["useradd", "--non-unique", "--create-home", "--uid", "1000", "veri"], check=True)
-        _write_git_config("veri", 1000)
-        _share_credentials("veri")
+            subprocess.run(["useradd", "--non-unique", "--create-home", "--uid", str(uid), user], check=True)
+        _write_git_config(user, uid)
+        _share_credentials(user)
     env_file = os.environ.get("CLAUDE_ENV_FILE")
     for line in ('export PATH="' + venv + '/bin:$PATH"\n', 'export VERI_VENV="' + venv + '"\n'):
         if env_file and line not in _read(env_file).splitlines(True):
