@@ -1,17 +1,17 @@
 ### 📊 Metrics — issue 6920
 
-Wall time for the issue: 653 s, summed over the run's launches, without the time between them.
-Seconds the machine was not running inside that span: 0 s, excluded from it.
+Wall time for the issue: 1101 s, summed over the run's launches, without the time between them.
+Seconds the machine was not running inside that span: 1 s, excluded from it.
 Steps done: 1 of 1 planned.
-GitHub calls: 50; largest kinds: GET repos/{owner}/{repo}/issues/{n} 9, POST repos/{owner}/{repo}/issues/{n}/comments 6, GET user 4
+GitHub calls: 86; largest kinds: GET repos/{owner}/{repo}/issues/{n} 9, GET repos/{owner}/{repo}/pulls/{n} 9, GET repos/{owner}/{repo}/commits/{sha}/check-runs?per_page={v}&page={v} 8
 Outcome: the run landed — its draft PR is https://github.com/ztrange/veri/pull/6930.
 Lane: ready-for-agent
-Codebase health: commit=2418b0bf9e8407e3100506d337e777b630bea123 cores=4 unit_tests=15940 total_tests=19230 unit_seconds=108 functions=4284 functions_tested=4098 code_files=623 code_lines=62512 test_files=1463 test_lines=312075 code_files_over=3 test_files_over=0 build_bytes=20700444 dependencies=10 dependencies_direct=5 full_seconds=586 full_source=ci
-Rework: rejected=0.00 repairs=0.00 lost=0.00 conductor=0.00 total=0.95
+Codebase health: commit=623eb67eb8bd87df53e8192b78b2d0c7b6c7ec37 cores=4 unit_tests=15940 total_tests=19230 unit_seconds=109 functions=4284 functions_tested=4098 code_files=623 code_lines=62512 test_files=1463 test_lines=312075 code_files_over=3 test_files_over=0 build_bytes=20700444 dependencies=10 dependencies_direct=5 full_seconds=586 full_source=ci
+Rework: rejected=0.00 repairs=0.00 lost=0.00 conductor=0.00 total=0.99
 Cost is every leaf of the run, and the conductor own spending.
-Conductor own spending: $0.61 over 9 turns, in 1 sessions, on opus (estimate).
+Conductor own spending: $0.65 over 10 turns, in 1 sessions, on opus (estimate).
 The Conductor own spending figure is estimated: the output tokens of a session without a result record are not yet known.
-Conductor context: first turn 20979 tokens, largest 71699 tokens
+Conductor context: first turn 20979 tokens, largest 75187 tokens
 
 #### Conductor per turn
 
@@ -26,6 +26,7 @@ Conductor context: first turn 20979 tokens, largest 71699 tokens
 | 7 | $0.04 | 59823 |
 | 8 | $0.04 | 62853 |
 | 9 | $0.08 | 71699 |
+| 10 | $0.04 | 75187 |
 
 #### Conductor comments, by family
 
@@ -50,13 +51,13 @@ Conductor context: first turn 20979 tokens, largest 71699 tokens
 
 | phase | turns | $ |
 | --- | ---: | ---: |
-| between | 9 | 0.61 |
+| between | 10 | 0.65 |
 
 #### Conductor by kind of turn (estimated)
 
 | kind | turns | output tokens | $ |
 | --- | ---: | ---: | ---: |
-| other | 8 | 159 | 0.50 |
+| other | 9 | 235 | 0.54 |
 | read | 1 | 9 | 0.11 |
 
 Models requested: VERI_MODEL unset, VERI_MODEL_DEVELOPER unset, VERI_MODEL_VERIFIER unset, VERI_MODEL_REVISE unset, VERI_MODEL_REVISE_GREEN unset, VERI_EFFORT_VERIFIER unset; models that answered: claude-sonnet-5-5, claude-sonnet-5-6.
@@ -118,16 +119,18 @@ Stopped: nothing-structural
 | preflight | 1 | 1 | 0 | 0 | 0 | 0 | 115 |
 | baseline | 1 | 1 | 0 | 0 | 0 | 0 | 83 |
 | plan | 1 | 1 | 0 | 0 | 0 | 0 | 1 |
-| push | 2 | 2 | 0 | 0 | 0 | 0 | 4 |
+| push | 3 | 3 | 0 | 0 | 0 | 0 | 6 |
 | draft-pr | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
 | rebase | 3 | 0 | 0 | 2 | 1 | 0 | 1 |
 | branch-checks | 1 | 1 | 0 | 0 | 0 | 0 | 67 |
+| ready | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
+| ci-wait | 1 | 1 | 0 | 0 | 0 | 0 | 432 |
 
 #### Total
 
 | run | turns | input | output | cache read | cache creation | $ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| total | 27 | 50 | 10429 | 343530 | 79388 | 0.95 (estimate) |
+| total | 27 | 50 | 10429 | 343530 | 79388 | 0.99 (estimate) |
 
 Not counted: the CI wait after readying and `pr-finish.sh`, which run after this report is committed.
 
