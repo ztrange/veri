@@ -55,7 +55,7 @@ Directly under `tests/py/`, beside `conftest.py`; import them flat (`from repo_b
 - `process_fake_detection.py`: `installs_a_subprocess_fake(source)` (text or parsed nodes), which test source installs its own fake on `subprocess`; behind `unit/test_local_process_fakes.py`.
 - `process_fakes.py`: the `fake_processes` implementation (`installer`, `FakePopen`, `FakeProcesses`); its module docstring is the interface of the fake.
 - `rebase_onto_default_process_support.py`: the helper `_4922_table` the `test_rebase_onto_default_*_process.py` files share.
-- `repo_builder.py`: `new_repo(path, branch="main")` and `commit_all(repo, message, **files)`, throwaway real git repositories; the case carries `process("git ...")`. `new_repo` runs `git init` once per branch per worker and copies that template after (#3931): never `git init` in a case.
+- `repo_builder.py`: `new_repo(path, branch="main")`, `new_bare_repo(path, branch="main")` and `commit_all(repo, message, **files)`, throwaway real git repositories; the case carries `process("git ...")`. `new_repo` runs `git init` once per branch per worker and copies that template after (#3931): never `git init` in a case.
 - `shim_audit.py`: `shim_problems`, `entry_bypass_problems`, `shim_source_problems` over `skills/tdd/scripts`; behind `test_shims.py`.
 - `skill_sections.py`: `section(skill, heading)`, `heading_window`, `plain`, `has` ... read a heading's slice of SKILL.md-like prose with markup stripped.
 - `step_script.py`: `run_script(script, cwd, env)` runs the text of a workflow step's `run` with `bash -e`, as Actions does, and returns the finished process; the case carries `process("...")`.
@@ -88,7 +88,7 @@ Also importable from conftest as plain names (not fixtures): `SCRIPTS`, `ROOT`, 
 | ... | Use |
 |---|---|
 | a process (git, gh, any command) | `fake_processes.answers({"git rev-parse": (0, "sha\n", "")})`; see `process_fakes.py`. Never `monkeypatch.setattr(subprocess, ...)`: `unit/test_local_process_fakes.py` lists the few files still allowed one and only shrinks |
-| a real git repository | `repo_builder.new_repo` / `commit_all` in a `process("git ...")` case; a bare repo, a remote or a worktree stays in the test file |
+| a real git repository | `repo_builder.new_repo` / `new_bare_repo` / `commit_all` in a `process("git ...")` case; a remote or a worktree stays in the test file |
 | the clock, a sleep, a poll | inject `sleep` and `clock` as `leaf_waits` does; shrink the supervisor's windows with `VERI_HEARTBEAT`, `VERI_TOOL_IDLE`, `VERI_TIMEOUT`, `VERI_STUCK_RETRIES`; a real wait in a small case is refused |
 | a `claude` leaf | `CLAUDE_BIN` pointing at a stub script written with `conftest.script` |
 | dispatch's world | `dispatch_world.FakeWorld(tick, ...)` handed to `dispatch.step` / `dispatch.main` |
