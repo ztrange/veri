@@ -81,7 +81,7 @@ def idle(days, head, code_limit, test_limit):
     log = ("log", NAMES_ONLY, "--format=", "--first-parent")
     changed = set(git.out(*log, since, head).splitlines())
     over = []
-    for name in git.out("ls-tree", NUL_TERMINATED, NAMES_ONLY, head).split(NUL):
+    for name in git.out("ls-tree", "-r", NUL_TERMINATED, NAMES_ONLY, head).split(NUL):
         if name in changed or not name.endswith(codebase_health.SOURCE_SUFFIXES):
             continue
         blob = git.git("cat-file", "blob", f"{head}:{name}", capture_output=True, check=True).stdout

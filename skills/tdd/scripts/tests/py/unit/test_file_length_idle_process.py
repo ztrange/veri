@@ -200,3 +200,24 @@ def test_main_given_idle_prints_a_file_a_branch_merged_within_those_days_only_to
     code, out, err = run_cli(file_length, ["--idle", "7"], cwd=str(repo))
 
     assert (code, out) == (1, "idle.py 402 400\n"), err
+
+
+@pytest.mark.process("file-length --idle's git calls in a repository built by repo_builder, its commits dated")
+def test_main_given_idle_prints_a_long_idle_source_file_in_a_subdirectory_by_its_path_from_the_root(
+        tmp_path, run_cli, monkeypatch):
+    file_length = importlib.import_module("veri.file_length")
+    repo = repo_builder.new_repo(tmp_path / "repo")
+
+    def commit(days_ago, **files):
+        for name in ("GIT_AUTHOR_DATE", "GIT_COMMITTER_DATE"):
+            monkeypatch.setenv(name, f"@{int(time.time()) - days_ago * 86400} +0000")
+        repo_builder.commit_all(repo, "dated", **files)
+
+    long = "x\n" * 401
+    commit(30, **{"pkg/deep/idle.py": long, "pkg/deep/busy.py": long})
+    commit(2, **{"pkg/deep/busy.py": long + "y\n"})
+    repo_builder.origin_head_at(repo)
+
+    code, out, err = run_cli(file_length, ["--idle", "7"], cwd=str(repo))
+
+    assert (code, out) == (1, "pkg/deep/idle.py 401 400\n"), err
