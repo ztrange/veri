@@ -69,7 +69,8 @@ def machine():
 
 def render(issue, pushed_at):
     name = branch()
-    session = os.environ.get("CLAUDE_CODE_REMOTE_SESSION_ID") or os.environ.get("CLAUDE_CODE_SESSION_ID")
+    session = (os.environ.get("CLAUDE_CODE_REMOTE_SESSION_ID") or os.environ.get("VERI_DEV_SESSION")
+               or os.environ.get("CLAUDE_CODE_SESSION_ID"))
     return "\n".join([
         HEADING,
         "",

@@ -144,6 +144,21 @@ def test_6802_in_a_cloud_session_the_claims_comment_names_the_remote_session_id_
     assert (code, lines) == (0, ["session: cse_6802remote"])
 
 
+def test_6802_inside_a_conductor_the_comment_names_veri_dev_session_not_the_conductors_claude_code_session_id(
+        tmp_path, monkeypatch, fake_processes):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("CLAUDE_CODE_REMOTE", "true")
+    monkeypatch.setenv("VERI_DEV_SESSION", "cse_6802dev")
+    monkeypatch.setenv("CLAUDE_CODE_SESSION_ID", "ad6a93c1-c9af-40c8-be13-b3eaf6260823")
+    monkeypatch.delenv("CLAUDE_CODE_REMOTE_SESSION_ID", raising=False)
+    issue = FakeIssue(fake_processes)
+
+    code = _module().main(["7"])
+
+    lines = [x for x in issue.bodies()[0].splitlines() if x.startswith("session:")]
+    assert (code, lines) == (0, ["session: cse_6802dev"])
+
+
 def test_veri_machine_name_is_a_tunable_parsed_as_text_with_an_empty_default():
     tunables = importlib.import_module("veri.tunables")
     entry = tunables.TUNABLES.get("VERI_MACHINE_NAME")
