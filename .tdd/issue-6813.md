@@ -16,6 +16,7 @@
 - [x] fix what verify-branch rejected: UNPINNED: a moved helper defined as a `const`/`let`/`var` arrow function is recognised as a definition (`_DEFINITION`) ⟦branch-repair⟧
 - [x] fix what verify-branch rejected: UNPINNED: a different same-named definition that already existed at `frozen_at` does not block accepting an unchanged moved helper ⟦branch-repair⟧ ⟂ refactor pending
 - [ ] fix what verify-branch rejected: UNPINNED: revisions are read back to the oldest one whose helpers match the recorded digest ⟦branch-repair⟧
+- [ ] `tests-frozen.sh check-earlier` exits 0 and prints nothing on a frozen JavaScript case whose helper moved, its body unchanged, to another file the test file now reads with `const check = require("./check")`, where today that line counts as a different definition of `check` and the case is refused: in `skills/tdd/scripts/veri/moved_helper.py` a `const`/`let`/`var` line defines a helper only when what it assigns is a function (an arrow function or a `function` expression, `async` included); one small case in `skills/tdd/scripts/tests/py/unit/test_tests_frozen_rerecord_earlier.py` ⟦added⟧ ⟦criterion 1⟧
 - [ ] fix what verify-branch rejected: UNPINNED: a case is refused as unheld only when every candidate caller body finds the helper unheld ⟦branch-repair⟧
 
 ## Extra code this run removed
