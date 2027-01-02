@@ -201,6 +201,7 @@ def _run_values(spec, step, test_cmd):
     values = {"ISSUE_SPEC": _without_test_command(_read(spec)), "STEP": os.fsencode(step),
               "TEST_CMD": os.fsencode(test_cmd), "TIMED_TEST_RUN": os.fsencode(f"{HERE}/timed-test-run.sh"),
               "GUARD_PROBE_TIMEOUT": tunables.get_bytes(tunables.MUTATION_PROBE_TIMEOUT_KNOB),
+              "BREAK_TIMEOUT": os.fsencode(tunables.default(tunables.MUTATION_PROBE_TIMEOUT_KNOB)),
               "AFFECTED_SUITES": os.fsencode(f"{HERE}/affected-suites.sh"),
               "TESTS_FROZEN": os.fsencode(f"{HERE}/tests-frozen.sh"),
               "PRE_EXISTING_RED": os.fsencode(f"{HERE}/suite-red-resume.sh")}

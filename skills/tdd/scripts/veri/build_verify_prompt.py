@@ -279,8 +279,9 @@ def _filled(request, slots, fragments):
         test_changes = [(b"TEST_CHANGES", test_change(request.test_ids))] if request.phase == TEST_CHANGE else []
     except UnheldCase as unheld:
         return _cannot(f"build-verify-prompt: a frozen record and HEAD do not both hold '{unheld}'")
+    break_timeout = (b"BREAK_TIMEOUT", os.fsencode(tunables.default(tunables.MUTATION_PROBE_TIMEOUT_KNOB)))
     out = fill(template, (*paragraphs, *content_slots(request, shared, values),
-                          *command_slots(request, slots, run_lines, HERE), *test_changes))
+                          *command_slots(request, slots, run_lines, HERE), *test_changes, break_timeout))
     if request.phase == "diff":
         out += _author_less_block(tunables.read("VERI_ISSUE"))
     if request.phase in ("green", "refactor"):
