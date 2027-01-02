@@ -5,3 +5,4 @@
 - test-only | Large Module: Extract Class — split `skills/tdd/scripts/tests/py/unit/test_tests_frozen_rerecord_earlier.py`, which is longer than 400 lines
 taken | Long Function: Extract Function — move the lookup of a renamed or moved case (the `if now is None:` block) out of `_earlier_line` in `skills/tdd/scripts/veri/tests_frozen_rerecord.py`, whose body is over 30 non-blank lines
 applied | 101be7f9d8fa7064eeb9e265df61fceb4cb98c2c | Long Function: Extract Function — move the lookup of a renamed or moved case (the `if now is None:` block) out of `_earlier_line` in `skills/tdd/scripts/veri/tests_frozen_rerecord.py`, whose body is over 30 non-blank lines	refactor: extract _renamed_or_moved from _earlier_line (#6833)
+taken | Deep Nesting: Extract Function — move the per-record rewrite in `rewrite_records` (`skills/tdd/scripts/veri/frozen_record.py`) into its own function, so that `out.pop()` and the rename assignment no longer sit more than 3 blocks deep
