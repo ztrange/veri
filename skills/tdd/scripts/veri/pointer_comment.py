@@ -69,6 +69,7 @@ def machine():
 
 def render(issue, pushed_at):
     name = branch()
+    session = os.environ.get("CLAUDE_CODE_REMOTE_SESSION_ID") or os.environ.get("CLAUDE_CODE_SESSION_ID")
     return "\n".join([
         HEADING,
         "",
@@ -78,7 +79,7 @@ def render(issue, pushed_at):
         "Phase: %s" % phase(issue),
         LAST_PUSH + pushed_at,
         "Machine: %s" % machine(),
-        *(["session: %s" % os.environ["CLAUDE_CODE_SESSION_ID"]] if os.environ.get("CLAUDE_CODE_SESSION_ID") else []),
+        *(["session: %s" % session] if session else []),
         "Resume: $S/run-conductor.sh %s" % issue,
     ]) + "\n"
 
