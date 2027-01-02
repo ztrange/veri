@@ -154,11 +154,21 @@ def _bodies_changed(digests, nows, olds):
         digests, _accepted_per_digest(digests, nows, olds), strict=True))
 
 
-def _changed_line(step, frozen, owner, nows, unheld):
-    """What `check-earlier` says of the changed case `frozen`; None when it is left to verify-green, as one whose
-    helper left its file changed (`unheld`) never is."""
-    entry = "%s (%s)" % (frozen.case, owner)
-    if (not unheld and os.path.exists(record_path(step)) and not verify_green_skipped(issue())
+@dataclasses.dataclass(frozen=True)
+class _ChangedCase:
+    """The changed case `frozen` of the step `owner`, its bodies `nows` now; `unheld` when its helper left its file
+    changed."""
+    frozen: "FrozenCase"
+    owner: str
+    nows: list
+    unheld: bool
+
+
+def _changed_line(step, changed):
+    """What `check-earlier` says of `changed`; None when it is left to verify-green, as an `unheld` one never is."""
+    frozen, nows = changed.frozen, changed.nows
+    entry = "%s (%s)" % (frozen.case, changed.owner)
+    if (not changed.unheld and os.path.exists(record_path(step)) and not verify_green_skipped(issue())
             and _left_to_verify_green(frozen, nows)):
         write(sys.stderr, "tests-frozen.sh: %s: its assertions are kept: left to verify-green" % entry)
         return None
@@ -212,7 +222,7 @@ def _judge_earlier(step, records, spared, ticked_at):
         if unheld or _bodies_changed(digests, nows, olds) or (recorded is not None and all(
                 _helpers_stale(_HelperRecord(name, case, recorded, text, body, moved)) for body in callers)):
             frozen = FrozenCase(name, case, digests, text, records.helper_digests)
-            line = _changed_line(step, frozen, owner, nows, unheld)
+            line = _changed_line(step, _ChangedCase(frozen, owner, nows, unheld))
             if line is not None:
                 changed.append(line)
     return changed
