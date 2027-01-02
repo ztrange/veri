@@ -2,3 +2,4 @@
 - [x] delete the extra code of what verify-branch rejected: UNPINNED: `cloud-setup.sh` run in a cloud session from a git repository with no `origin` remote leaves it alone and exits 0; UNPINNED: `cloud-install.sh` on a repository other than veri's own prints its exit-3 line on stdout, not stderr ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: UNPINNED: `cloud-setup.sh` run in a cloud session from a git repository with no `origin` remote leaves it alone and exits 0 ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] fix what verify-branch rejected: the line `cloud-install.sh` prints on a repository other than veri's own goes to stderr, as on the branch base ⟦branch-repair⟧ ⟦criterion 4⟧
+- [ ] delete the code written ahead of its test: fix what verify-branch rejected: UNPINNED: `cloud-setup.sh` run in a cloud session from a git repository with no `origin` remote leaves it alone and exits 0 ⟦early-code⟧ ⟦diff-checked⟧ ⟦criterion 4⟧
