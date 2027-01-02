@@ -356,6 +356,13 @@ def test_rerecord_earlier_leaves_no_helpers_line_for_a_case_that_calls_no_helper
     suite.write_text("def test_older_case():\n    assert True\n\n\ndef check_old(x):\n    assert x == 1\n\n\n"
                      "def test_pinned_3052():\n    check_old(1)\n")
     run_cli(tests_frozen, ["record", "--step", earlier, SUITE], cwd=tmp_path)
+    (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
+    identity, text = importlib.import_module("case_identity"), suite.read_text()
+    stale = importlib.import_module("frozen_record").helpers_line(
+        SUITE, "test_pinned_3052", identity.helper_digest(text, identity.bodies_of(text, "test_pinned_3052")[0])) + "\n"
+    record.write_text("".join(
+        line + stale if line.startswith("body: ") else line for line in record.read_text().splitlines(keepends=True)))
+    assert stale in record.read_text()
     repo.add("tests")
     repo.commit("red")
     ledger = tmp_path / LEDGER
@@ -367,7 +374,6 @@ def test_rerecord_earlier_leaves_no_helpers_line_for_a_case_that_calls_no_helper
     repo.commit("edit makes the case call no helper")
 
     rerecorded = run_cli(tests_frozen, ["rerecord-earlier", str(ledger), "--step", edit], cwd=tmp_path)[0]
-    (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
     held = [line for line in record.read_text().splitlines() if line.startswith(("body: ", "helpers: "))]
 
     assert (rerecorded, held) == (0, ["body: %s\ttest_pinned_3052\t" % SUITE + "3a958402a1ad1657cd57dce24295890403c63e887579509604bafe1893cdc00c"])
