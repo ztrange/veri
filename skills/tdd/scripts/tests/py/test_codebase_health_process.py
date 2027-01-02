@@ -690,6 +690,35 @@ def test_without_sys_monitoring_functions_tested_is_left_out_naming_python_3_12_
     assert "coverage did not start" not in reasons[0]
 
 
+@pytest.mark.process("git ls-files and a real pytest run by the python3 of an environment that has no sys.monitoring")
+@pytest.mark.parametrize("default", ["[i for i in ()]", "{i for i in ()}", "{i: i for i in ()}"],
+                         ids=["list", "set", "dict"])
+def test_without_sys_monitoring_functions_tested_is_left_out_for_a_comprehension_default_on_its_body_line_only_6694(
+        tmp_path, run_cli, monkeypatch, request, default):
+    monkeypatch.setitem(STARTS_PYTEST_EXEMPT, f"test_codebase_health_process.py::{request.node.name}",
+                        "codebase_health.py runs the measured repository's tests with pytest")
+    codebase_health = importlib.import_module("veri.codebase_health")
+    bin_folder = environment_without_sys_monitoring(tmp_path / "env")
+    monkeypatch.setenv("PATH", f"{bin_folder}{os.pathsep}{os.environ['PATH']}")
+    probe = "import sys, coverage, pytest; sys.exit(hasattr(sys, 'monitoring'))"
+    assert subprocess.run(["python3", "-c", probe], capture_output=True).returncode == 0
+    repo = new_repo(tmp_path / "repo")
+    (repo / "CLAUDE.md").write_text("veri: fast tests: `python3 -m pytest`\n")
+    (repo / "test_cases.py").write_text("import shapes\n\n\ndef test_imports():\n    assert shapes\n")
+
+    def measured(source):
+        (repo / "shapes.py").write_text(source)
+        commit_all(repo, "cases")
+        code, out, err = run_cli(codebase_health, [], cwd=repo)
+        printed = json.loads(out or "{}")
+        reasons = [line.partition("functions_tested left out: ")[2]
+                   for line in err.splitlines() if "functions_tested" in line]
+        return code, printed.get("functions_tested", "left out"), ["Python 3.12" in reason for reason in reasons]
+
+    assert measured(f"# below line 1\ndef never(a={default}): return a\n") == (0, "left out", [True])
+    assert measured(f"# below line 1\ndef never(a={default}):\n    return a\n") == (0, 0, [])
+
+
 def environment_with_pytest_and_no_coverage(path):
     venv.EnvBuilder(with_pip=False, symlinks=True).create(path)
     site = next(path.glob("lib/python*/site-packages"))

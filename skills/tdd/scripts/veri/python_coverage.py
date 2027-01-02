@@ -67,7 +67,8 @@ def is_one_line_function_on_line_1(function):
 
 
 def has_default_code_on_its_body_line(function):
-    return any(isinstance(node, (ast.Lambda, ast.GeneratorExp)) and node.end_lineno == function.body[0].lineno
+    own_frame = (ast.Lambda, ast.GeneratorExp, ast.ListComp, ast.SetComp, ast.DictComp)
+    return any(isinstance(node, own_frame) and node.end_lineno == function.body[0].lineno
                for node in ast.walk(function.args))
 
 
