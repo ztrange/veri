@@ -330,6 +330,7 @@
 | ID | Requirement | Why |
 |---|---|---|
 | PB1 | The fragment tells the leaf to copy the file aside with `cp <file> <file>.orig` before the mutation and to put it back with `mv <file>.orig <file>` after. (The whole fragment.) | This is the restore that keeps the step's uncommitted work, in place of the index-based ones the safety rules forbid. |
+| PB2 | The fragment tells the leaf to run the tests of such a mutation as `timeout -k 10 {{BREAK_TIMEOUT}} <command>`, `{{BREAK_TIMEOUT}}` being filled with a number of seconds, or with twice the time the same command takes on the unchanged code when that is longer, and says an exit of 124 or 137 (time ran out) counts as a red test. | Breaks hung the tests in five phases on 2027-01-02, and each waited for the test runner's own limit, 10 minutes in Go, out of the 30 a leaf has. |
 
 ## skills/tdd/scripts/prompts/_signal-own-processes.md
 
