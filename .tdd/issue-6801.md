@@ -15,7 +15,7 @@
 - [x] fix what verify-branch rejected: the line `cloud-install.sh` prints on a repository other than veri's own goes to stderr, as on the branch base ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] The `cloud-install.sh` entry in `skills/tdd/SCRIPTS.md` says that the one line printed with exit 3, on a repository other than veri's own, goes to stderr, where it now says stdout; no other entry changes ⟦diff-checked⟧
 - [x] delete the extra code of what verify-branch rejected: UNPINNED: in a cloud session, `cloud-setup.sh` run from a target repository that has an `origin` still sets a missing `refs/remotes/origin/HEAD` in veri's own clone ⟦diff-checked⟧ ⟦branch-repair⟧
-- [ ] delete the code written ahead of its test: fix what verify-branch rejected: UNPINNED: in a cloud session, `cloud-setup.sh` run from a target repository that has an `origin` still sets a missing `refs/remotes/origin/HEAD` in veri's own clone ⟦early-code⟧ ⟦diff-checked⟧
+- [x] delete the code written ahead of its test: fix what verify-branch rejected: UNPINNED: in a cloud session, `cloud-setup.sh` run from a target repository that has an `origin` still sets a missing `refs/remotes/origin/HEAD` in veri's own clone ⟦early-code⟧ ⟦diff-checked⟧
 - [ ] fix what verify-branch rejected: UNPINNED: in a cloud session, `cloud-setup.sh` run from a target repository that has an `origin` still sets a missing `refs/remotes/origin/HEAD` in veri's own clone ⟦branch-repair⟧
 
 ## Extra code this run removed
