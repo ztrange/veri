@@ -20,7 +20,6 @@ USAGE = "usage: pointer-comment.sh <issue-number>"
 LAST_PUSH = "Last push: "
 SESSION = "session: "
 NONE = "none"
-UNNAMED = "unnamed machine"  # shown for an unset or empty VERI_MACHINE_NAME; not a default of the knob
 
 
 def branch():
@@ -66,7 +65,7 @@ def last_push(previous):
 def machine():
     """VERI_MACHINE_NAME, or `unnamed machine` when that is unset or empty: the host name is never published."""
     named = tunables.get("VERI_MACHINE_NAME")
-    return named if named else UNNAMED
+    return named if named else "unnamed machine"
 
 
 def remote_session_id(env):
