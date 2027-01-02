@@ -59,6 +59,7 @@ Directly under `tests/py/`, beside `conftest.py`; import them flat (`from repo_b
 - `rebase_onto_default_process_support.py`: the helper `_4922_table` the `test_rebase_onto_default_*_process.py` files share.
 - `repo_builder.py`: `new_repo(path, branch="main")`, `new_bare_repo(path, branch="main")` and `commit_all(repo, message, **files)`, throwaway real git repositories; the case carries `process("git ...")`. `new_repo` runs `git init` once per branch per worker and copies that template after (#3931): never `git init` in a case.
 - `shim_audit.py`: `shim_problems`, `entry_bypass_problems`, `shim_source_problems` over `skills/tdd/scripts`; behind `test_shims.py`.
+- `skill_leaf_env_support.py`: the `Probe`, the stage of linked scripts (`stage_recorder`) and the recorders the `test_skill_leaf_env*.py` files share.
 - `skill_sections.py`: `section(skill, heading)`, `heading_window`, `plain`, `has` ... read a heading's slice of SKILL.md-like prose with markup stripped.
 - `step_script.py`: `run_script(script, cwd, env)` runs the text of a workflow step's `run` with `bash -e`, as Actions does, and returns the finished process; the case carries `process("...")`.
 - `stub_script.py`: `write_stub(path, body)` writes `#!/bin/sh\n` then `body`, sets mode 0755 and returns `path`: the one writer of a stub script a case puts in place of a real executable.
