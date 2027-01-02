@@ -22,6 +22,7 @@ from ledger import handed_out
 NAME = "reroute"
 VERIFY = "verify"
 RED = "red"
+GREEN = "green"
 ROUTE = "route"
 LAUNCH = "launch"
 STAGE = named_stage.Stage(VERIFY)
@@ -115,7 +116,7 @@ def revise_green(step_at, route):
     if os.path.normpath(os.path.join(wt, report)) != reason:
         shutil.copyfile(os.path.join(wt, report), reason)
     reject(step_at, "green-half", "verdict-green", red)
-    raise Revise("green")
+    raise Revise(GREEN)
 
 
 def reject(step_at, stage, at, red, **more):
@@ -245,7 +246,7 @@ def routed(step_at, route):
     """wrong-test-route.sh's (kind, rest) for a rerouted red; every other answer raises."""
     wt, n, step = step_at
     report, own = route.report, route.own
-    if report == REASON % "green" and fused_step.verify_switched_off(wt, n, "green"):
+    if report == REASON % GREEN and fused_step.verify_switched_off(wt, n, GREEN):
         raise fused.Stop(ROUTE, report + " with green switched off", 1)
     shown = fused.label("wrong-test-route.sh", "--spec", SPEC % n, report, own)
     code, said, _ = fused.call(fused.script("wrong-test-route.sh"), "--spec", SPEC % n, report, own, cwd=wt,
