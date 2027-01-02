@@ -3,9 +3,9 @@
 A library module (no shim, no main). Everything is bytes: a template or spec is bytes, a path may be str or bytes.
 
 - `read(path)`: the file's bytes with trailing newlines stripped; raises OSError when it cannot be read.
-- `break_timeout(spec)`: the BREAK_TIMEOUT value, bytes: three times the larger of `baseline=` and `full=` in the
-  `-preflight` record beside `spec` (str), never under 120 nor over 600; the tunable's default when there is no record
-  or it holds neither.
+- `break_timeout(spec)`: the BREAK_TIMEOUT value, bytes: VERI_MUTATION_PROBE_TIMEOUT when set, else three times the
+  larger of `baseline=` and `full=` in the `-preflight` record beside `spec` (str), never under 120 nor over 600; the
+  tunable's default when there is no record or it holds neither.
 - `spec_text_of(path)`: `read(path)`, or `b""` when the file cannot be read.
 - `has_heading(text, heading)`: `markdown_sections.has_heading`, handed on to the prompt builders.
 - `IncludeRefused`: raised by `expand_includes`; `args[0]` is the stderr line, bytes, without its newline.
@@ -34,6 +34,8 @@ def read(path):
 
 
 def break_timeout(spec):
+    if seconds := tunables.read(tunables.MUTATION_PROBE_TIMEOUT_KNOB):
+        return os.fsencode(seconds)
     try:
         record = read(spec.removesuffix(run_dir.SPEC_SUFFIX) + "-preflight")
     except FileNotFoundError:
