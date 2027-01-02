@@ -37,7 +37,7 @@ from replaces_case import parse as parse_replaces_case
 
 HERE = paths.scripts_of(__file__)
 PROMPTS = f"{HERE}/prompts"
-TEST_QUALITY_SLOT = "TEST_QUALITY"
+DIFF_KIND_SLOT = "DIFF_KIND"
 ARGUMENT_PLACEHOLDERS = {"<test-path>": "TEST_PATH", "<target-test>": "TARGET_TEST", "<fast-cmd>": "FAST_CMD",
                          "<touched-files>": "TOUCHED_FILES", "<issue-touched-files>": "TOUCHED_FILES",
                          "<branch>": "BRANCH", "<remote-sha>": "REMOTE_SHA", "<spent>": "SPENT", "<budget>": "BUDGET",
@@ -84,7 +84,7 @@ class Fragments:
     __slots__ = ("template", "bug", "marked", "freeze", "inline", "repair", "replaces_red")
 
 
-def _diff_step_fragment(phase, revised_phase, step):
+def _diff_kind_fragment(phase, revised_phase, step):
     markers = trailing_markers(step)
     if extra_code.recognises(step):
         return "_develop-diff-extra-code.md"
@@ -104,9 +104,9 @@ def _marker_fragments(phase, revised_phase, step, replaces_case):
     marked = {}
     freeze = []
     repair = False
-    test_quality = _diff_step_fragment(phase, revised_phase, step)
-    if test_quality:
-        marked[TEST_QUALITY_SLOT] = test_quality
+    diff_kind = _diff_kind_fragment(phase, revised_phase, step)
+    if diff_kind:
+        marked[DIFF_KIND_SLOT] = diff_kind
     if phase == "red" and carries_mark(markers, "ci-repair"):
         marked["CI_REPAIR"] = "_develop-red-ci-repair.md"
     if phase == "red" and carries_mark(markers, "fixture-repair"):
@@ -223,7 +223,8 @@ class _Prompt:
     """The prompt being built: the checked `Arguments`, their `Fragments` and the values its placeholders take."""
     __slots__ = ("parsed", "chosen", "values")
     PLACEHOLDERS = ("SHARED", "ISSUE_SPEC", "BUG_REPRODUCTION", "RED_CASES", "RED_LEAD", "REPLACES_CASE",
-                    "SUITE_REPAIR", "FIXTURE_REPAIR", "CI_REPAIR", TEST_QUALITY_SLOT, "STEP", "TEST_CMD",
+                    "SUITE_REPAIR", "FIXTURE_REPAIR", "CI_REPAIR", DIFF_KIND_SLOT, "TEST_QUALITY", "STEP",
+                    "TEST_CMD",
                     "TEST_PATH", "TARGET_TEST", "FAST_CMD", "TIMED_TEST_RUN", "TESTS_FROZEN", "TOUCHED_FILES",
                     "NODE_ID_RULE",
                     "REFACTOR_BUDGET", "REVISE_PHASE", "FREEZE_RULE", "WRONG_TEST_REPORT", "WRONG_TEST_FORMAT",
@@ -311,8 +312,9 @@ class _Prompt:
     def _apply_step_addenda(self):
         """Adds the step's addenda to the values of the paragraphs they follow."""
         self.values["REPLACES_CASE"] += self._replaces_case_addendum()
-        if self.chosen.marked.get(TEST_QUALITY_SLOT) == "_develop-diff-extra-code.md":
-            self.values[TEST_QUALITY_SLOT] += extra_code.removed_listing(self.parsed.args[0])
+        if self.chosen.marked.get(DIFF_KIND_SLOT) == "_develop-diff-extra-code.md":
+            self.values[DIFF_KIND_SLOT] += extra_code.removed_listing(self.parsed.args[0])
+        self.values["TEST_QUALITY"] = self.values[DIFF_KIND_SLOT]
 
     def filled(self, text):
         """`text` with its placeholders filled from `self.values`, or a `Refusal`."""
