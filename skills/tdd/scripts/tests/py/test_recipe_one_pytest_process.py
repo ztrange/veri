@@ -428,4 +428,5 @@ def test_make_n_unit_with_unit_tests_hands_on_a_spaced_id_and_two_entries_after_
     named = [row("passes with spaces"), row("x [y"), PY + "/test_planted_medium.py::test_medium"]
     ran = subprocess.run(["make", "-n", "-C", str(tree), "unit", "UNIT_TESTS=" + " ".join(named)], env=names_env(log),
                          stdin=subprocess.DEVNULL, capture_output=True, text=True)
-    assert (ran.returncode, handed_on(ran.stdout)[0]) == (0, named), ran.stdout + ran.stderr
+    leg = ran.stdout.split("tests/leg/pytest_leg.py ", 1)[1].split(" < /dev/null", 1)[0]
+    assert (ran.returncode, [word for word in shell_words(leg) if ".py" in word]) == (0, named), ran.stdout + ran.stderr
