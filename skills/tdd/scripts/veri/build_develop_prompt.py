@@ -201,7 +201,6 @@ def _run_values(spec, step, test_cmd):
     """The values of the spec, the step, the test command, the scripts a prompt names and the run lines."""
     values = {"ISSUE_SPEC": _without_test_command(_read(spec)), "STEP": os.fsencode(step),
               "TEST_CMD": os.fsencode(test_cmd), "TIMED_TEST_RUN": os.fsencode(f"{HERE}/timed-test-run.sh"),
-              "GUARD_PROBE_TIMEOUT": tunables.get_bytes(tunables.MUTATION_PROBE_TIMEOUT_KNOB),
               "BREAK_TIMEOUT": break_timeout(spec),
               "AFFECTED_SUITES": os.fsencode(f"{HERE}/affected-suites.sh"),
               "TESTS_FROZEN": os.fsencode(f"{HERE}/tests-frozen.sh"),
