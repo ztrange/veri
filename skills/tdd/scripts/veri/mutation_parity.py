@@ -56,10 +56,13 @@ def failed_cases(suite):
     return failed, int(count.group(1)), int(count.group(1)) + int(count.group(2))
 
 
+def captured(command, cwd=None):
+    return subprocess.run(command, cwd=cwd, capture_output=True, text=True, stdin=subprocess.DEVNULL,
+                          env=no_bytecode_env())
+
+
 def pytest(*args, answers=(0, 1)):
-    run = subprocess.run([venv_python(), "-m", "pytest", "-q", "-p", "no:cacheprovider", *args], capture_output=True,
-                         text=True, stdin=subprocess.DEVNULL,
-                         env=no_bytecode_env())
+    run = captured([venv_python(), "-m", "pytest", "-q", "-p", "no:cacheprovider", *args])
     if run.returncode not in answers:
         raise RuntimeError(f"pytest could not run {' '.join(args)}: exit {run.returncode}")
     return run
@@ -76,6 +79,9 @@ def failed_nodes(suite, target):
 
 
 def node_fails(node):
+    path, _, case = node.partition("::")
+    if path.endswith("_test.go"):
+        return captured(["go", "test", "-run", f"^{case}$", "."], cwd=os.path.dirname(path)).returncode != 0
     return pytest(node).returncode != 0
 
 
@@ -84,6 +90,8 @@ def named(name, failed):
 
 
 def suite_results(pair):
+    if pair.suite.endswith("_test.go"):
+        return {pair.old} if node_fails(pair.old) else set(), 0, 0
     if not pair.suite.endswith(".py"):
         return failed_cases(pair.suite)
     return failed_nodes(pair.suite, pair.old if pair.fate == COVERED else pair.suite)

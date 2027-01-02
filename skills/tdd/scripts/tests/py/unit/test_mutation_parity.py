@@ -1,5 +1,6 @@
 """In-process cases for veri/mutation_parity.py, the module mutation-parity.sh is a shim over."""
 import importlib
+import os
 from types import SimpleNamespace
 
 
@@ -75,3 +76,40 @@ def test_6410_a_covered_row_of_a_pytest_suite_is_proven_by_running_only_the_old_
     assert refused == []
     assert (code, out, err) == (0, f"{old}\t{kept}\tgate.patch\tproven\n", "")
     assert ran == {(old, False), (kept, False), (old, True), (kept, True)}
+
+
+def test_6903_a_covered_row_of_a_go_test_file_is_proven_by_running_each_case_alone_by_anchored_name_in_its_own_directory(tmp_path, monkeypatch, run_cli):
+    mutation_parity = importlib.import_module("veri.mutation_parity")
+    old = "pkg/sum/sum_test.go::TestSum"
+    kept = "pkg/total/total_test.go::TestSumOfTwo"
+    for node in (old, kept):
+        test_file = tmp_path / node.split("::")[0]
+        test_file.parent.mkdir(parents=True)
+        test_file.write_text("package p\n")
+    old_run = (("go", "test", "-run", "^TestSum$", "."), "pkg/sum")
+    kept_run = (("go", "test", "-run", "^TestSumOfTwo$", "."), "pkg/total")
+    patched = []
+    ran = set()
+    refused = []
+
+    def fake_run(command, **kwargs):
+        if command[:2] == ["git", "apply"]:
+            patched[:] = [] if "-R" in command else [True]
+            return SimpleNamespace(stdout="", stderr="", returncode=0)
+        directory = os.path.relpath(os.path.realpath(kwargs.get("cwd") or "."), os.path.realpath(tmp_path))
+        call = (tuple(command), directory)
+        if call not in (old_run, kept_run):
+            refused.append(call)
+            return SimpleNamespace(stdout="", stderr="", returncode=2)
+        ran.add((call, bool(patched)))
+        return SimpleNamespace(stdout="FAIL\n" if patched else "ok\n", stderr="", returncode=1 if patched else 0)
+
+    monkeypatch.setattr(mutation_parity, "subprocess", SimpleNamespace(run=fake_run, DEVNULL=-3))
+    table = tmp_path / "pairs.tsv"
+    table.write_text(f"pkg/sum/sum_test.go\t{old}\tcovered\t{kept}\tsum.patch\n")
+
+    code, out, err = run_cli(mutation_parity, [str(table)], cwd=tmp_path)
+
+    assert refused == []
+    assert (code, out, err) == (0, f"{old}\t{kept}\tsum.patch\tproven\n", "")
+    assert ran == {(old_run, False), (kept_run, False), (old_run, True), (kept_run, True)}
