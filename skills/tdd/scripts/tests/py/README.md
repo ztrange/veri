@@ -43,6 +43,7 @@ module or a conftest fixture has no bullet below, or a bullet names one that doe
 
 Directly under `tests/py/`, beside `conftest.py`; import them flat (`from repo_builder import new_repo`).
 
+- `caller_breaks_process_support.py`: The replacement-group repository and the plan and file texts the caller-breaks process cases share.
 - `case_size_guards.py`: the admission guards (autouse fixtures that fail a small case which starts git or a test runner, lists a repo directory, forces a failure through permission bits ...), their exemption tables, `register_markers` and the collection hook; conftest imports every name, so `conftest.<name>` works.
 - `diff_step_redundant_process_support.py`: the constants and `removal_repo` the `test_diff_step_redundant_*_process.py` files share.
 - `diff_step_support.py`: the `Fake` script stand-in, `make_diff` (the body of the `diff` fixture) and the constants the `unit/test_diff_step*.py` files share.
