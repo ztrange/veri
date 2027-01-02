@@ -411,3 +411,31 @@ def test_6903_each_go_test_run_of_a_covered_row_gets_the_environment_without_the
     assert (code, out, err) == (0, f"{old}\t{kept}\tsum.patch\tproven\n", "")
     assert {run[:2] for run in seen} == {("old", False), ("kept", False), ("old", True), ("kept", True)}
     assert [run[2:] for run in seen] == [({"VERI_VENV": "/exp-venv"}, "-mod=mod", True)] * len(seen)
+
+
+def test_6903_each_go_test_run_of_a_covered_row_gets_an_empty_standard_input(tmp_path, monkeypatch, run_cli):
+    mutation_parity = importlib.import_module("veri.mutation_parity")
+    old = "old/sum_test.go::TestSum"
+    kept = "kept/sum_test.go::TestSumOfTwo"
+    for role in ("old", "kept"):
+        (tmp_path / role).mkdir()
+        (tmp_path / role / "sum_test.go").write_text("package p\n")
+    patched = []
+    seen = []
+
+    def fake_run(command, **kwargs):
+        if command[:2] == ["git", "apply"]:
+            patched[:] = [] if "-R" in command else [True]
+            return SimpleNamespace(stdout="", stderr="", returncode=0)
+        empty = kwargs.get("stdin") == -3 or kwargs.get("input") == ""
+        seen.append((os.path.basename(os.path.realpath(kwargs["cwd"])), bool(patched), empty))
+        return SimpleNamespace(stdout="FAIL\n" if patched else "ok\n", stderr="", returncode=1 if patched else 0)
+
+    monkeypatch.setattr(mutation_parity, "subprocess", SimpleNamespace(run=fake_run, DEVNULL=-3))
+    table = tmp_path / "pairs.tsv"
+    table.write_text(f"old/sum_test.go\t{old}\tcovered\t{kept}\tsum.patch\n")
+
+    code, out, err = run_cli(mutation_parity, [str(table)], cwd=tmp_path)
+
+    assert (code, out, err) == (0, f"{old}\t{kept}\tsum.patch\tproven\n", "")
+    assert set(seen) == {("old", False, True), ("kept", False, True), ("old", True, True), ("kept", True, True)}
