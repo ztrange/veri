@@ -12,11 +12,13 @@ import git
 
 USAGE = "usage: file-length.sh --idle <days> | [--unrecorded] <base>"
 NUL = "\0"
+NUL_TERMINATED = "-z"
+NAMES_ONLY = "--name-only"
 
 
 def listed(base):
-    diff = ("diff", "-z", "--find-renames")
-    for name in git.out(*diff, "--name-only", "--diff-filter=A", base).split(NUL):
+    diff = ("diff", NUL_TERMINATED, "--find-renames")
+    for name in git.out(*diff, NAMES_ONLY, "--diff-filter=A", base).split(NUL):
         yield None, name
     fields = iter(git.out(*diff, "--name-status", "--diff-filter=MR", base).split(NUL))
     for status in filter(None, fields):
@@ -52,7 +54,7 @@ def recorded(base):
 
 
 def generated(name):
-    return git.out("check-attr", "-z", "linguist-generated", name).split(NUL)[2] in ("set", "true")
+    return git.out("check-attr", NUL_TERMINATED, "linguist-generated", name).split(NUL)[2] in ("set", "true")
 
 
 def declared_limits():
@@ -76,10 +78,10 @@ def idle(days, head, code_limit, test_limit):
     shallow = git.out("rev-parse", "--is-shallow-repository") == "true"
     if shallow and git.out("rev-list", "--max-parents=0", since, head):
         return entry.refuse(f"file-length.sh: shallow clone: its history does not reach back {days} days")
-    log = ("log", "-z", "--name-only", "--format=", "--first-parent")
+    log = ("log", NUL_TERMINATED, NAMES_ONLY, "--format=", "--first-parent")
     changed = set(git.out(*log, since, head).split(NUL))
     over = []
-    for name in git.out("ls-tree", "-r", "-z", "--name-only", head).split(NUL):
+    for name in git.out("ls-tree", "-r", NUL_TERMINATED, NAMES_ONLY, head).split(NUL):
         if name in changed or not name.endswith(codebase_health.SOURCE_SUFFIXES):
             continue
         blob = git.git("cat-file", "blob", f"{head}:{name}", capture_output=True, check=True).stdout
