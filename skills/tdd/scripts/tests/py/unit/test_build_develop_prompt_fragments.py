@@ -230,3 +230,15 @@ def test_6725_edit_grant_permits_the_named_cases_once_for_a_reason_with_test_cha
     assert rejection_reason.edit_grant(reason, "refactor") == (
         b" You may edit the cases the `TEST_CHANGE:` lines of the rejection reason name, "
         b"and the helpers they call, only to put the lost check back.")
+
+
+@pytest.mark.parametrize("reason", [
+    b"a check was lost\nveri/prod.py:12 a value is untested\n",
+    b"a check was lost\nTEST_CHANGE: tests/test_a.py\nveri/prod.py::value is untested\n",
+    b"a check was lost\nTEST_CHANGE: tests/test_a.py::\nveri/prod.py:12 a value is untested\n",
+    b"a check was lost\nthe verifier wrote TEST_CHANGE: tests/test_a.py::test_a\n",
+], ids=["no test change line", "a file and no colons", "ends at its colons", "quoted mid-line"])
+def test_6725_edit_grant_is_empty_for_a_refactor_whose_reason_names_no_case(reason):
+    from veri import rejection_reason
+
+    assert rejection_reason.edit_grant(reason, "refactor") == b""
