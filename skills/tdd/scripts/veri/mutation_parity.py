@@ -92,7 +92,7 @@ def named(name, failed):
 
 
 def suite_results(pair):
-    if pair.suite.endswith("_test.go"):
+    if pair.fate == COVERED and pair.suite.endswith("_test.go"):
         outcome = node_fails(pair.old)
         failed = {pair.old} if outcome else set()
         if outcome == UNBUILT:
