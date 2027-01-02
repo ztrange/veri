@@ -138,12 +138,17 @@ def test_main_projects_from_the_median_full_step_counting_every_step_toward_spen
         "at the ceiling": run("0", "9", "9.00 6\n"),
         "over the ceiling": run("0", "8.98", "8.99 6\n"),
     }
+    _events(scratch, ["|0.72|0.76|1.01|1.04", "step one|1.00|0|0", "step two|2.00|0|0"])
+    monkeypatch.setenv("VERI_RUN_BUDGET", "0")
+    code = run_affordable.main(["4"])
+    seen["planning leaves"] = (code, *capsys.readouterr())
     assert seen == {
         "odd": (1, "spent 11.00, steps remaining 1, median 3.00, projection 14.00\n", ""),
         "even": (1, "spent 12.00, steps remaining 2, median 2.50, projection 17.00\n", ""),
         "pins only": (3, "", ""),
         "at the ceiling": (0, "", ""),
         "over the ceiling": (1, "spent 8.99, steps remaining 0, median 8.99, projection 8.99\n", ""),
+        "planning leaves": (1, "spent 6.53, steps remaining 4, median 1.50, projection 12.53\n", ""),
     }
 
 
