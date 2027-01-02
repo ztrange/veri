@@ -11,6 +11,7 @@
 - [x] The pins of the replaced code, the file `skills/tdd/scripts/tests/py/test_install_links_exclude_pins_process.py`, are deleted; no production file changes ⟦retire-pins⟧ ⟦diff-checked⟧ ⟦criterion 1⟧
 - [x] fix the weak-assertion case skills/tdd/scripts/tests/py/unit/test_install_links.py::test_tdd_on_demand_marker_names_tdd_and_no_vfile_path: if `.on-demand` lost its `ln -s <main-clone>/skills/tdd` line, `link_paths` would be empty, `all()` would pass, and the marker would no longer say how to link tdd; edit only that case, no production code ⟦test-quality⟧ ⟦diff-checked⟧ ⟦added⟧ ⟦criterion 1⟧
 - [ ] delete the extra code of what verify-branch rejected: UNPINNED: `link_exclude.list_entries` given dropped entries that `info/exclude` does not list leaves the existing text byte for byte (no rewrite) ⟦diff-checked⟧ ⟦branch-repair⟧ ⟦criterion 1⟧
+- [ ] fix what verify-branch rejected: UNPINNED: `link_exclude.list_entries` given dropped entries that `info/exclude` does not list leaves the existing text byte for byte (no rewrite) ⟦branch-repair⟧ ⟦criterion 1⟧
 
 ## Odd behaviour kept
 
