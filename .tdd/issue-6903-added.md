@@ -13,5 +13,5 @@
 - [x] fix what verify-branch rejected: UNPINNED: QG30, a Go `covered` row whose old case still passes under the patch is `unproven` and exits 1 ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: QG31, a Go `covered` row whose old case fails on the unmutated tree is `unproven` with the `already failing unmutated` line ⟦branch-repair⟧ ⟦criterion 4⟧
 - [x] fix what verify-branch rejected: UNPINNED: QG31, a Go `covered` row whose kept case fails on the unmutated tree is `unproven` with the `already failing unmutated` line ⟦branch-repair⟧ ⟦criterion 4⟧
-- [ ] fix what verify-branch rejected: UNPINNED: QG31, a Go package that does not build on the unmutated tree counts as a failing case (`already failing unmutated`) ⟦branch-repair⟧ ⟦criterion 4⟧
+- [x] fix what verify-branch rejected: UNPINNED: QG31, a Go package that does not build on the unmutated tree counts as a failing case (`already failing unmutated`) ⟦branch-repair⟧ ⟦criterion 4⟧
 - [ ] The `go test` run of each case of a `covered` Go row gets the same environment as every other suite `mutation-parity.sh` runs, no variable starting `VERI_` but `VERI_VENV` and none starting `CLAUDE_`, and an empty standard input: a Go project whose own tests read a `VERI_` variable, as veri-dashboard does, must not see the run's ⟦added⟧ ⟦criterion 1⟧

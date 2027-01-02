@@ -338,3 +338,43 @@ def test_6903_a_covered_row_of_a_go_test_file_whose_kept_case_fails_on_the_unmut
 
     assert (code, out, err) == (1, f"{old}\t{kept}\tsum.patch\tunproven\n",
                                 f"already failing unmutated: replacement {kept}\n")
+
+
+def test_6903_a_covered_row_of_a_go_test_file_whose_package_does_not_build_on_the_unmutated_tree_is_unproven_saying_already_failing_unmutated(tmp_path, monkeypatch, run_cli):
+    mutation_parity = importlib.import_module("veri.mutation_parity")
+    markers = {"built": "[build failed]", "setup": "[setup failed]"}
+    rows, want_err = [], []
+    for marker_name in markers:
+        for unbuilt_role, label in (("old", "old case"), ("kept", "replacement")):
+            row_dir = f"{marker_name}_{unbuilt_role}"
+            for role in ("old", "kept"):
+                (tmp_path / row_dir / role).mkdir(parents=True)
+                (tmp_path / row_dir / role / "sum_test.go").write_text("package p\n")
+            old = f"{row_dir}/old/sum_test.go::TestSum"
+            kept = f"{row_dir}/kept/sum_test.go::TestSumOfTwo"
+            rows.append((f"{row_dir}/old/sum_test.go", old, kept, f"{row_dir}.patch"))
+            want_err.append(f"already failing unmutated: {label} {old if unbuilt_role == 'old' else kept}\n")
+    patched = []
+
+    def fake_run(command, **kwargs):
+        if command[:2] == ["git", "apply"]:
+            patched[:] = [] if "-R" in command else [True]
+            return SimpleNamespace(stdout="", stderr="", returncode=0)
+        row_dir, role = os.path.relpath(os.path.realpath(kwargs["cwd"]), os.path.realpath(tmp_path)).split(os.sep)
+        marker_name, unbuilt_role = row_dir.split("_")
+        if role == unbuilt_role:
+            return SimpleNamespace(stdout=f"FAIL\texample.com/p {markers[marker_name]}\nFAIL\n",
+                                   stderr="# example.com/p\n./sum.go:3:9: undefined: x\n", returncode=1)
+        if patched:
+            return SimpleNamespace(stdout="--- FAIL: TestSum (0.00s)\nFAIL\nFAIL\texample.com/p\t0.002s\n",
+                                   stderr="", returncode=1)
+        return SimpleNamespace(stdout="ok  \texample.com/p\t0.002s\n", stderr="", returncode=0)
+
+    monkeypatch.setattr(mutation_parity, "subprocess", SimpleNamespace(run=fake_run, DEVNULL=-3))
+    table = tmp_path / "pairs.tsv"
+    table.write_text("".join(f"{suite}\t{old}\tcovered\t{kept}\t{patch}\n" for suite, old, kept, patch in rows))
+
+    code, out, err = run_cli(mutation_parity, [str(table)], cwd=tmp_path)
+
+    assert (code, out, err) == (1, "".join(f"{old}\t{kept}\t{patch}\tunproven\n" for _, old, kept, patch in rows),
+                                "".join(want_err))
