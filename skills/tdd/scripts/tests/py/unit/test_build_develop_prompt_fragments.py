@@ -218,3 +218,15 @@ def test_6725_worded_leaves_a_test_text_line_unchanged_for_a_phase_that_may_be_h
               b"TEST_TEXT:tests/test_b.py:8\n")
 
     assert rejection_reason.worded(reason, revised_phase) == reason
+
+
+@pytest.mark.parametrize("reason", [
+    b"a check was lost\nTEST_CHANGE: tests/test_a.py::test_a\nTEST_CHANGE: tests/test_b.py::test_b\n",
+    b"a check was lost\nTEST_CHANGE: ::test_a\n",
+], ids=["two named cases", "a blank before the colons"])
+def test_6725_edit_grant_permits_the_named_cases_once_for_a_reason_with_test_change_lines(reason):
+    from veri import rejection_reason
+
+    assert rejection_reason.edit_grant(reason, "refactor") == (
+        b" You may edit the cases the `TEST_CHANGE:` lines of the rejection reason name, "
+        b"and the helpers they call, only to put the lost check back.")
