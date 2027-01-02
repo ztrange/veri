@@ -22,6 +22,7 @@ from ledger import handed_out
 NAME = "reroute"
 VERIFY = "verify"
 RED = "red"
+REPAIR = "repair"
 GREEN = "green"
 ROUTE = "route"
 STAGE = named_stage.Stage(VERIFY)
@@ -36,7 +37,7 @@ CALLS = ("wrong-test-route.sh", "event.sh", "build-develop-prompt.sh", "restore-
          "detach-leaf.sh", "supervise.sh", "run-leaf.sh", "wait-leaf.sh", "step-cost.sh", "step-budget.sh",
          "extract-result.sh", "run-verdict.sh", "tests-frozen.sh")
 # The answers this stage runs (S12) -> the rerouted red's prompt phase, its leaf being `develop-<phase>`.
-RUNS = {RED: "red-contradicted", "repair": "red-repair", "supersede": "red-supersede"}
+RUNS = {RED: "red-contradicted", REPAIR: "red-repair", "supersede": "red-supersede"}
 
 # The answers it stops on with exit 1, naming them (RRT4, S11, S12): plan growth (`prep`, `fixture`), the
 # `diff` verifier over a stash snapshot (`supersede-diff`), and the repair exhaustion, whose bail is the conductor's.
@@ -134,7 +135,7 @@ def prompt(kind, cases, report):
     <superseded>…` and `supersede <case>…`, the report being the brief of the last two."""
     if kind == RED:
         return cases[:1]
-    if kind == "repair":
+    if kind == REPAIR:
         return [cases[0], report] + cases[1:]
     return [report] + cases
 
@@ -155,7 +156,7 @@ def edited(wt, values):
     if got[needs_key]:
         raise fused.Stop(AT_LEAF, needs_key + ": " + got[needs_key], 1)
     against = got[against_key]
-    if (against or "").split(" — ")[0] == red_half.PASSES and values["kind"] != "repair":
+    if (against or "").split(" — ")[0] == red_half.PASSES and values["kind"] != REPAIR:
         raise fused.Stop(ROUTE, "prep " + " ".join(values["cases"]), 1)
     if against in (red_half.PASSES, "UNTESTABLE", red_half.HOLDS):  # no failing test to verify: an answer
         raise fused.Stop(AT_LEAF, against_key + ": " + against, 1)
@@ -275,7 +276,7 @@ def launch(step_at, settled, route):
     fast = settled["fast_cmd"]
     fused.checked(at_launch, fused.script("build-develop-prompt.sh"), phase, SPEC % n, step, fast,
                   *prompt(kind, shlex.split(rest), report), cwd=wt, out=".tdd/%s.prompt" % leaf)
-    if kind in (RED, "repair"):
+    if kind in (RED, REPAIR):
         fused.checked(at_launch, fused.script("restore-production.sh"), red["test_path"],
                       *dict.fromkeys(case.partition("::")[0] for case in shlex.split(rest)), cwd=wt)
     fused.launch(at_launch, wt, leaf, "run-leaf.sh", ".tdd/%s.prompt" % leaf, "--permission-mode", "bypassPermissions",
