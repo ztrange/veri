@@ -1129,3 +1129,41 @@ def test_check_earlier_refuses_a_case_as_unheld_only_when_every_candidate_caller
         checked[shape] = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=root)[:2]
 
     assert checked == dict.fromkeys(shapes, (0, ""))
+
+
+def test_rerecord_earlier_drops_the_helpers_line_of_a_case_that_calls_no_helper_any_more_so_check_earlier_exits_0_6833(
+        tmp_path, run_cli, tests_frozen, fed_commits):
+    earlier, edit, later = STEPS
+    calc = "tests/test_calc.py"
+    check = "def check(x):\n    assert x == 1\n"
+    calls, direct, kept = ("def test_h():\n    check(1)\n", "def test_h():\n    assert 1 == 1\n",
+                           "def test_kept():\n    check(1)\n")
+    text = "\n\n".join((check, calls, kept))
+    identity = importlib.import_module("case_identity")
+    held = {name: "helpers: %s\t%s\t%s" % (calc, name, identity.helper_digest(text, identity.bodies_of(text, name)[0]))
+            for name in ("test_h", "test_kept")}
+    repo = _based(tmp_path, fed_commits)
+    (tmp_path / calc).write_text(text)
+    run_cli(tests_frozen, ["record", "--step", earlier, calc], cwd=tmp_path)
+    (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
+    lines = []
+    for line in record.read_text().splitlines():
+        lines.append(line)
+        if line.startswith("body: "):
+            lines.append(held[line.split("\t")[1]])
+    record.write_text("\n".join(lines) + "\n")
+    repo.add("tests")
+    repo.commit("red")
+    ledger = tmp_path / LEDGER
+    ledger.write_text("- [x] %s\n- [x] %s\n- [ ] %s\n" % STEPS)
+    repo.add(LEDGER)
+    repo.commit("ledger")
+    (tmp_path / calc).write_text("\n\n".join((check, direct, kept)))
+    repo.add("tests")
+    repo.commit("edit makes the case call no helper")
+
+    rerecorded = run_cli(tests_frozen, ["rerecord-earlier", str(ledger), "--step", edit], cwd=tmp_path)[0]
+    left = [line for line in record.read_text().splitlines() if line.startswith("helpers: ")]
+    code, out, _ = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=tmp_path)
+
+    assert (rerecorded, left, code, out) == (0, [held["test_kept"]], 0, "")

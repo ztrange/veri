@@ -86,7 +86,7 @@ def helper_records(records):
             yield (name, case), digest
 
 
-def rewrite_records(earlier, rewrite, opener=open):
+def rewrite_records(earlier, rewrite, opener=open, unhelped=()):
     for owner, path, records in earlier:
         out = []
         replaced = False
@@ -102,7 +102,7 @@ def rewrite_records(earlier, rewrite, opener=open):
                 renamed = body_record(record)[1]
                 if renamed != parsed[1] and out and out[-1] == "case: %s\n" % parsed[1]:
                     out[-1] = "case: %s\n" % renamed
-                replaced = "\nhelpers: " in record
+                replaced = "\nhelpers: " in record or record in unhelped
             elif replaced and record.startswith("helpers: "):
                 continue
             else:
