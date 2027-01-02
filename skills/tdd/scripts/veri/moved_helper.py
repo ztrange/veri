@@ -88,11 +88,11 @@ _ARROW = r"(?:async\b\s*)?(?:[\w$]+|(?:<[^()]*>\s*)?" + _PARAMETERS + r"(?:\s*:[
 _ASSIGNED_FUNCTION = r"\w+\s*(?::(?:=>|[^=\n])*)?=\s*(?:(?:async\s+)?function\b|" + _ARROW + ")"
 _DEFINITION = (r"\b(?:(?:function|func|def)\s+(?:\([^)]*\)\s*)?|(?:const|let|var)\s+(?=" + _ASSIGNED_FUNCTION
                + r"))(%s)\b")
-_JS_SUFFIX = re.compile(r"\.[cm]?[jt]sx?$")
 
 
 def _language(path):
-    return ".js" if _JS_SUFFIX.search(path) else os.path.splitext(path)[1]
+    js_suffix = re.compile(r"\.[cm]?[jt]sx?$")
+    return ".js" if js_suffix.search(path) else os.path.splitext(path)[1]
 
 
 def _definitions(text, helper):
