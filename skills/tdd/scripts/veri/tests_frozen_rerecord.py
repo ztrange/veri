@@ -31,8 +31,8 @@ def write_record(path, out):
     return frozen_record.write_record(path, out, open)
 
 
-def rewrite_records(earlier, rewrite):
-    return frozen_record.rewrite_records(earlier, rewrite, open)
+def rewrite_records(earlier, rewrite, unhelped=()):
+    return frozen_record.rewrite_records(earlier, rewrite, open, unhelped)
 
 
 def _read_text(path):
@@ -124,7 +124,7 @@ def _renamed_case(base, frozen, head_text, before):
     return case
 
 
-EarlierRun = collections.namedtuple("EarlierRun", "base after seen moved")
+EarlierRun = collections.namedtuple("EarlierRun", "base after seen moved unhelped")
 
 
 def _earlier_line(run, record, frozen):
@@ -154,6 +154,7 @@ def _earlier_line(run, record, frozen):
         return record
     body = "\n".join(case_identity.bodies_of(head_text, case))
     if not case_identity.helpers_in(head_text, body):
+        run.unhelped.add(body_line(name, case, now))
         return body_line(name, case, now)
     return body_line(name, case, now) + "\n" + frozen_record.helpers_line(
         name, case, case_identity.helper_digest(head_text, body))
@@ -164,12 +165,12 @@ def rerecord_earlier(ledger, step):
     if not is_diff_checked(step):
         return 3
     lines, base = _enter_step_base(ledger, step)
-    run = EarlierRun(base, {}, {}, [])
+    run = EarlierRun(base, {}, {}, [], set())
 
     def rewrite(line):
         return _earlier_line(run, line.text, line.frozen)
     try:
-        if not rewrite_records(earlier_records(lines, step), tests_frozen_rewritten.by_line(rewrite)):
+        if not rewrite_records(earlier_records(lines, step), tests_frozen_rewritten.by_line(rewrite), run.unhelped):
             return 2
     except OSError as error:
         raise _NoAnswer(error) from error

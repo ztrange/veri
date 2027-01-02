@@ -1071,7 +1071,7 @@ The record of a step's frozen tests (`.tdd/tests-frozen-<key>.record`) and its p
 - `recorded_cases(step)`: the case names recorded, an empty set when the record is unreadable. `recorded_paths(step)`: the test paths the record holds a digest for, normalised, an empty set when unreadable. `is_marked(records)`: True for a `format: 2` record.
 - `body_digest(body)`, `body_line(name, case, body)`, `helpers_line(name, case, digest)`, `case_lines(name, case, body)`, `format_line()`: build record lines.
 - `body_record(line)`, `digest_entry(line)`, `helper_records(records)`: parse them (`None` for a line of another kind).
-- `write_record(path, out, opener=open)`: True, or False after a stderr message on OSError. `rewrite_records(earlier, rewrite, opener=open)`: rewrites earlier steps' records through `rewrite`.
+- `write_record(path, out, opener=open)`: True, or False after a stderr message on OSError. `rewrite_records(earlier, rewrite, opener=open, unhelped=())`: rewrites earlier steps' records through `rewrite`; a rewritten record in `unhelped` loses its old `helpers:` lines.
 - `work_tree_hash()`: git tree hash of the work tree outside `.tdd/`, `""` when git fails.
 - `write_pass_marker(step, tree)`, `remove_pass_marker(step)`, `pass_marker_current(text)`: write, drop (never raises), and check (bool) the marker against HEAD and the tree.
 - `git_env(env, *args, stdin=None)`, `stage(env, name, content)`, `read_bytes(name)`, `commit(env, parent, message)`: the scratch-index git calls `snapshot` builds its commits with; `git_env` raises `git.GitFailed` on a non-zero exit.
