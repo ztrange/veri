@@ -1,0 +1,3 @@
+### fix what verify-branch rejected: UNPINNED: a plain `[diff-checked]` step's `diff` and `revise diff` prompts fill `{{DIFF_KIND}}` with nothing (the `DIFF_KIND_SLOT` entry in `PLACEHOLDERS`), so the prompt text is the same as before ⟦branch-repair⟧ ⟦criterion 3⟧
+- test-only | Duplicated Code: Extract Function — the three lines that write `reason.md` and set `VERI_ISSUE`, repeated in the new 6704 test and in earlier tests of `test_build_develop_prompt_diff_test_quality.py`, could become one helper or fixture
+- test-only | Mysterious Name: Rename Variable — the file name `test_build_develop_prompt_diff_test_quality.py` and its docstring speak only of test-quality, but the file covers every kind of diff step
