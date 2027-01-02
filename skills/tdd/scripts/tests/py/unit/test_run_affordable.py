@@ -137,6 +137,8 @@ def test_main_projects_from_the_median_full_step_counting_every_step_toward_spen
         "pins only": run("4", "1", "100 2\n100 2\n"),
         "at the ceiling": run("0", "9", "9.00 6\n"),
         "over the ceiling": run("0", "8.98", "8.99 6\n"),
+        "rounded spent": run("0", "9", "3.004 3\n3.004 3\n3.004 3\n"),
+        "rounded median": run("1000", "3009", "3.004 3\n3.004 3\n3.004 3\n"),
     }
     _events(scratch, ["|0.72|0.76|1.01|1.04", "step one|1.00|0|0", "step two|2.00|0|0"])
     monkeypatch.setenv("VERI_RUN_BUDGET", "0")
@@ -148,6 +150,8 @@ def test_main_projects_from_the_median_full_step_counting_every_step_toward_spen
         "pins only": (3, "", ""),
         "at the ceiling": (0, "", ""),
         "over the ceiling": (1, "spent 8.99, steps remaining 0, median 8.99, projection 8.99\n", ""),
+        "rounded spent": (0, "", ""),
+        "rounded median": (0, "", ""),
         "planning leaves": (1, "spent 6.53, steps remaining 4, median 1.50, projection 12.53\n", ""),
     }
 
