@@ -59,13 +59,20 @@ def answer_from_file(path, marker):
         answer_from(line, marker)
 
 
-def declared_in_text(text, marker):
+def answered(call, *args):
     try:
-        for line in text.split(b"\n"):
-            answer_from(line, marker)
+        call(*args)
     except Answer as found:
         return found.command
     return None
+
+
+def declared_in_text(text, marker):
+    def scan():
+        for line in text.split(b"\n"):
+            answer_from(line, marker)
+
+    return answered(scan)
 
 
 def declared_in(path, marker):
@@ -218,11 +225,7 @@ def decide(tier, issue, root, claude_md=None, veri_toml=None):
 
 
 def resolved(tier, issue, root, claude_md=None, veri_toml=None):
-    try:
-        decide(tier, issue, root, claude_md, veri_toml)
-    except Answer as found:
-        return found.command
-    return None
+    return answered(decide, tier, issue, root, claude_md, veri_toml)
 
 
 def issue_line(root):
