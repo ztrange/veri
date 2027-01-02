@@ -1,0 +1,5 @@
+# Plan for #6736 — PRD 069.4: Review any branch's tests and structure on demand
+
+- [ ] the marker audit in `skills/tdd/scripts/tests/py/unit/test_prd_016_install_markers.py` exempts `vreview` as a skill installed once, user-level, beside `vinstall` and `vish`: `USER_LEVEL` gains that one name and the module's docstring says so; no case is added, removed or renamed, and no production change ⟦diff-checked⟧ ⟦criterion 2⟧
+- [ ] `skills/vreview/SKILL.md` exists and meets every row the issue's `## Requirements` lists for it, with its `REQUIREMENTS.md` and a signed `GRADED` ⟦skill-edit⟧ ⟦criterion 1⟧
+- [ ] `README.md`, section *Install*, lists `vreview` with `vinstall` and `vish` as the skills installed once, user-level, each as a symlink to this clone: the count of such skills says three, one clause says `vreview` reviews the tests and the structure of a branch, a range or a path in any repository and only reports, and the shell block gains its `ln -s` line in the form of the other two; nothing else in the file changes ⟦diff-checked⟧ ⟦criterion 2⟧
