@@ -116,7 +116,7 @@ def unmutated_failures(pair):
     bad = []
     if named(pair.old, failed):
         bad.append(f"old case {pair.old}")
-    if replacement_fails(pair, failed) and not pair.suite.endswith("_test.go"):
+    if replacement_fails(pair, failed):
         bad.append(f"replacement {pair.kept}")
     return bad
 
