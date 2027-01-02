@@ -131,11 +131,16 @@ def test_main_refuses_in_the_check_order_each_missing_argument_by_its_own_name_a
     reason.write_bytes(b"rejected\n")
     s, r = str(spec), str(reason)
 
+    want = (b"red|green|refactor|cover|seam|break|breaks|surround|transform|diff|structural|predicate|revise|reconcile"
+            b"|exhausted|over-budget|rebase|replaces-report|red-contradicted|red-repair|red-supersede|test-quality"
+            b"|legacy|migrate|contract-a|contract-b|dual-stub")
+    usage = b"usage: build-develop-prompt.sh " + want + b" <issue-spec-file> <step-text> <test-cmd> ...\n"
+
     def refused(message):
-        return (2, b"", b"build-develop-prompt" + message + b"\n" + USAGE)
+        return (2, b"", b"build-develop-prompt" + message + b"\n" + usage)
 
     expected = {
-        ("", s, "s", "c"): refused(b".sh: unknown phase '' (want " + WANT_PHASES + b")"),
+        ("", s, "s", "c"): refused(b".sh: unknown phase '' (want " + want + b")"),
         ("revise", "bogus", "a", "b", "c"): refused(b": revise needs 6 arguments, got 5"),
         ("red", s, "s"): refused(b": red needs 4 arguments, got 3"),
         ("cover", s, "s"): refused(b": cover needs 4 arguments, got 3"),
