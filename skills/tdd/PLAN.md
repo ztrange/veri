@@ -22,6 +22,8 @@ primary alignment; read `## What to build` (and any notes) as a second source fo
 behaviour the prose asks for that no criterion covers still gets a step, phrased as a testable
 criterion of your own and added to the ledger (so to the plan comment), never dropped silently.
 
+**When an issue adds code its user or caller reaches through a program's entry point (a command, a route, a scheduled job, a registered handler, a `*-main.ts` file, an npm script), one step's test drives the new behaviour through that entry.** One such step is enough for the issue. A library's public function, and wiring the issue says is done elsewhere, need none.
+
 **A step that brings in code (a port, a new module) comes after the steps whose tests pin its branches, or brings in only those its own test requires;** verify-green rejects a branch no test of the step requires (#760). A branch the code cannot be written without (a loop's fall-through return, a required `else`) is pinned by an earlier step or merged into the step needing it (#775, #2607).
 
 **A Red/Green step whose criterion makes an outcome depend on a condition (when, if, only, unless, a threshold) is followed at once by the step pinning the outcome when the condition does not hold,** unless an earlier step is that step or a committed case already pins it; verify-plan rejects the plan otherwise.
