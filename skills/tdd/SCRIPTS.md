@@ -1584,8 +1584,8 @@ What each `make` target does.
   be attached beside it, nothing written; **2** a `.claude/settings.json` that is not valid JSON, one stderr line naming the file, the file
   left unchanged.
   Exit codes: 0 added or already present; 2 no answer; 3 not veri's own repository, nothing written
-- `$S/cloud-setup.sh` — the hook `cloud-install.sh` writes, run at a cloud session's start, and also run by `/vdev` from the target repository. When `CLAUDE_CODE_REMOTE` is
-  not `true` it does nothing, **exit 0**. In a cloud session it builds veri's venv at `$VERI_VENV` (default
+- `$S/cloud-setup.sh` — the hook `cloud-install.sh` writes, run at a cloud session's start; it is also for `/vdev` to run from the
+  target repository. When `CLAUDE_CODE_REMOTE` is not `true` it does nothing, **exit 0**. In a cloud session it builds veri's venv at `$VERI_VENV` (default
   `~/.veri-tools/venv`) once per venv lock: a stamp in the venv holding `requirements-dev.txt`'s sha256 skips the install
   when it matches. Otherwise it probes `python3`, then `python3.13` down to the floor's minor, and takes the first at or
   above `VENV_FLOOR`; with none, and `uv` on PATH, it installs one with `uv python install` and takes `uv python find`'s.
