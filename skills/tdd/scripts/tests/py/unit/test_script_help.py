@@ -305,6 +305,10 @@ def test_main_without_full_prints_the_last_sentence_of_each_own_exit_code_of_eve
             continue
         wanted = [("first sentence", _sentences(entry)[0]), ("exit codes line", " ".join(own.split()))]
         wrong = list(_not_printed_in_order(" ".join(out.split()), wanted))
+        closing = out.rstrip("\n").rpartition("\n")[2]
+        alone = "\n".join([*(sentence for _, sentence in wanted), closing]) + "\n"
+        if len(out) > 3000 and (name in named or len(alone) <= 3000):
+            wrong.append(f"{len(out)} characters")
         if code != 0 or wrong:
             failures[name] = (code, wrong)
 
