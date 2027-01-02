@@ -299,3 +299,23 @@ def test_with_a_branch_base_a_symlinked_veri_toml_is_read_through_to_the_file_th
             run_line.run_lines(str(repo), base)]
 
     assert seen == [b"base-lint", b"base-all", (b"base-fast",) * 2]
+
+
+@pytest.mark.process("git init and commit run for real in a scratch repository, then run_line's three commands at a commit of it")
+def test_with_a_branch_base_a_veri_toml_link_out_of_the_tree_to_no_file_gives_no_command_6840(tmp_path):
+    def toml(prefix):
+        return "[commands]\n" + "".join("%s = '%s-%s'\n" % (key, prefix, key) for key in ("fast", "all", "lint"))
+
+    repo = new_repo(tmp_path / "repo")
+    (repo / "veri.toml").symlink_to("../no-such.toml")
+    base = commit_all(repo, "a veri.toml link to no file",
+                      **{"CLAUDE.md": "veri: fast tests: base-fast\nveri: all tests: base-all\n"})
+    (repo / "veri.toml").unlink()
+    commit_all(repo, "the branch's own veri.toml", **{"veri.toml": toml("branch")})
+    (repo / "veri.toml").write_text(toml("uncommitted"))
+    run_line = importlib.import_module("veri.run_line")
+
+    seen = [run_line.lint_command(str(repo), base), run_line.full_line(str(repo), base),
+            run_line.run_lines(str(repo), base)]
+
+    assert seen == [None, b"base-all", (b"base-fast",) * 2]

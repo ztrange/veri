@@ -125,7 +125,7 @@ def _at_base(branch_base, root):
 
     def project():
         return detect_test_command.Project(root, held(detect_test_command.CLAUDE_MD),
-                                           setting.held_at(root, branch_base, setting.FILE))
+                                           setting.held_at(root, branch_base, setting.FILE) or b"")
 
     return project, own_tree_at(branch_base, root)
 
