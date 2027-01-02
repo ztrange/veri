@@ -24,8 +24,6 @@ VERIFY = "verify"
 RED = "red"
 GREEN = "green"
 ROUTE = "route"
-LAUNCH = "launch"
-RECORD = "record"
 STAGE = named_stage.Stage(VERIFY)
 USAGE = "usage: reroute.sh <n> <report>"
 SPEC = run_dir.spec("", "%s")
@@ -193,12 +191,13 @@ def finish(step_at, values, red):
     """The step's frozen tests re-recorded over every test path, the step's own Red case checked (RRT2); exit 1, a
     deleted case named in `.tdd/verify-red.reason`, is a verify-red REJECT (RRT5)."""
     wt, n, step = step_at
-    code = fused.call(fused.script("tests-frozen.sh"), RECORD, "--step", step, "--red-case", values["own"],
+    record = "record"
+    code = fused.call(fused.script("tests-frozen.sh"), record, "--step", step, "--red-case", values["own"],
                       *values["paths"], cwd=wt, out=red_half.RED_REASON)[0]
     if code == 1:
         revise_red(step_at, red, values)
     if code != 0:
-        raise fused.Stop(RECORD, fused.label("tests-frozen.sh", RECORD, "--step", step) + " exit %d" % code, code)
+        raise fused.Stop(record, fused.label("tests-frozen.sh", record, "--step", step) + " exit %d" % code, code)
     answered(wt, n)
     return 0
 
@@ -268,17 +267,18 @@ def launch(step_at, settled, route):
     """The route, then the rerouted red: the `reroute` event, its prompt and its leaf launched (RRT2). (at, values)."""
     wt, n, step = step_at
     report, own, red = route
+    at_launch = "launch"
     kind, rest = routed(step_at, route)
     fused.mark(ROUTE, wt, n, step, "reroute", "kind=" + kind, "case=" + rest)
     phase = RUNS[kind]
     leaf = "develop-" + phase
     fast = settled["fast_cmd"]
-    fused.checked(LAUNCH, fused.script("build-develop-prompt.sh"), phase, SPEC % n, step, fast,
+    fused.checked(at_launch, fused.script("build-develop-prompt.sh"), phase, SPEC % n, step, fast,
                   *prompt(kind, shlex.split(rest), report), cwd=wt, out=".tdd/%s.prompt" % leaf)
     if kind in (RED, "repair"):
-        fused.checked(LAUNCH, fused.script("restore-production.sh"), red["test_path"],
+        fused.checked(at_launch, fused.script("restore-production.sh"), red["test_path"],
                       *dict.fromkeys(case.partition("::")[0] for case in shlex.split(rest)), cwd=wt)
-    fused.launch(LAUNCH, wt, leaf, "run-leaf.sh", ".tdd/%s.prompt" % leaf, "--permission-mode", "bypassPermissions",
+    fused.launch(at_launch, wt, leaf, "run-leaf.sh", ".tdd/%s.prompt" % leaf, "--permission-mode", "bypassPermissions",
                  env=fused.step_env(n, step, VERI_TEST_CMD=fast), out=".tdd/%s.out" % leaf, err=".tdd/%s.err" % leaf)
     values = {"step": step, "kind": kind, "cases": shlex.split(rest), "report": report, "own": own,
               "own_path": red["test_path"], "leaf": leaf}
