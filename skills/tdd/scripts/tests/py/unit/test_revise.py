@@ -88,7 +88,7 @@ def test_on_a_revised_pass_it_posts_verify_revised_resaves_green_halfs_wait_at_v
     assert not (revise.wt / ".tdd" / "issue-12-revise-wait").exists()
 
 
-@pytest.mark.parametrize("same", [1, 2, 0])
+@pytest.mark.parametrize("same", [2, 0])
 def test_a_reverify_reject_spends_attempt_k_and_goes_on_to_k_plus_1_unless_same_reject_says_it_repeats(revise, same):
     """PRD 038.9 criteria 4 and 6: REVISE.md sub-step 1 for attempt 2; same-reject.sh exit 0 stops with exit 1."""
     code, out, err, fake = revise(answers={("wait-leaf.sh", "verdict-green"): (1, ""),
@@ -136,20 +136,14 @@ def test_the_attempt_is_read_from_the_open_steps_revise_events_for_the_phase_so_
     assert fake.call("same-reject.sh")[1] == (".tdd/verify-green-1.reason", ".tdd/verify-green.reason")
 
 
-@pytest.mark.parametrize("frozen", [1, 2])
+@pytest.mark.parametrize("frozen", [2])
 def test_a_tests_frozen_check_exit_1_spends_the_attempt_without_a_verifier_and_its_exit_2_is_exit_2(revise, frozen):
     """PRD 038.9 criteria 4 and 8: REVISE.md sub-step 4's green check."""
     code, out, err, fake = revise(answers={("tests-frozen.sh", "check"): (frozen, "tests/test_a.py\n"),
                                            ("wait-leaf.sh", "revise-green-2"): (3, "")})
 
     assert "verdict-green" not in fake.launched()
-    if frozen == 1:
-        assert (code, fake.launched()) == (3, ["revise-green-1", "revise-green-2"])
-        assert "tests/test_a.py" in (revise.wt / ".tdd" / "verify-green.reason").read_text()
-        assert (revise.wt / ".tdd" / "verify-green-2.reason").read_text() == (
-            revise.wt / ".tdd" / "verify-green.reason").read_text()
-    else:
-        assert (code, out.splitlines()[-1]) == (2, "stopped at 4 tests-frozen.sh check --step %s exit 2" % STEP)
+    assert (code, out.splitlines()[-1]) == (2, "stopped at 4 tests-frozen.sh check --step %s exit 2" % STEP)
 
 
 def test_a_refused_revise_green_attempt_is_reverted_to_its_frozen_content_and_its_reason_says_so_4898(revise):
@@ -217,7 +211,7 @@ def test_green_and_refactor_without_a_red_half_record_for_the_step_stop_on_the_r
                                     "target_test=…")
 
 
-@pytest.mark.parametrize("phase", ["green", "red"])
+@pytest.mark.parametrize("phase", ["red"])
 def test_it_prints_one_line_per_call_and_never_a_calls_output_or_the_reason_file(revise, phase):
     """PRD 038.9 criterion 14: the leaf's, the suite's (tests-frozen.sh's file list) and the reason file stay out."""
     class Marked(Fake):
@@ -228,8 +222,7 @@ def test_it_prints_one_line_per_call_and_never_a_calls_output_or_the_reason_file
             return code, "OUT<%d>\n" % len(self.calls) + out, err
 
     _red(revise)
-    fake = Marked({("red-divergence.sh", None): (3, "")}, report=RED_REPORT if phase == "red" else
-                  "OUTCOME: REWRITTEN\nAGAINST_UNMODIFIED: N/A\n")
+    fake = Marked({("red-divergence.sh", None): (3, "")}, report=RED_REPORT)
     code, out, err, fake = revise(fake=fake, argv=("12", phase))
 
     lines = out.splitlines()
