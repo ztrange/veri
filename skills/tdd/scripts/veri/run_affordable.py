@@ -14,6 +14,19 @@ def _passed(status):
     return status if 0 <= status <= 3 else 2
 
 
+def _spent_and_median(rows):
+    spent = 0.0
+    full = []
+    for dollars, leaves, step in sorted((float("%.2f" % d), n, s) for s, (d, n) in rows.items()):
+        spent += dollars
+        if step and leaves > 2:
+            full.append(dollars)
+    if not full:
+        return spent, None
+    middle = len(full) // 2
+    return spent, full[middle] if len(full) % 2 else (full[middle - 1] + full[middle]) / 2
+
+
 def main(argv):
     remaining = argv[0] if argv else ""
     if entry.whole_number(remaining, 0) is None:
@@ -28,16 +41,9 @@ def main(argv):
     status = _passed(status)
     if status:
         return status if status == 3 else 2
-    spent = 0.0
-    full = []
-    for dollars, leaves, step in sorted((float("%.2f" % d), n, s) for s, (d, n) in rows.items()):
-        spent += dollars
-        if step and leaves > 2:
-            full.append(dollars)
-    if not full:
+    spent, median = _spent_and_median(rows)
+    if median is None:
         return 3
-    middle = len(full) // 2
-    median = full[middle] if len(full) % 2 else (full[middle - 1] + full[middle]) / 2
     n = float(remaining)
     projection = spent + n * median
     if not projection > ceiling:
