@@ -12,6 +12,7 @@ import event
 import event_log
 import extra_code
 import paths
+import rejection_reason
 import run_line
 import tidy_first
 import tunables
@@ -51,13 +52,6 @@ USAGE = f"usage: build-develop-prompt.sh {WANT_PHASES} <issue-spec-file> <step-t
 def _read(path):
     with open(path, "rb") as f:
         return f.read().replace(b"\0", b"").rstrip(b"\n")
-
-
-def _frozen_test_text(reason, phase, revised_phase):
-    if (phase, revised_phase) not in (("revise", "green"), ("exhausted", "")):
-        return reason
-    return re.sub(rb"^TEST_TEXT:[ \t]*(.*)$", rb"Frozen test text, which you may not edit, so not yours to fix: \1",
-                  reason, flags=re.MULTILINE)
 
 
 def _without_test_command(spec):
@@ -308,15 +302,6 @@ class _Prompt:
             addendum += b"\n\nStill owed for deletion: " + os.fsencode(args[6])
         return addendum
 
-    def _apply_rejection_reason(self):
-        """Rewords the rejection reason for the phase, and grants the test edit its `TEST_CHANGE:` lines call for."""
-        phase, revised_phase, values = self.parsed.phase, self.parsed.revised_phase, self.values
-        values["REJECTION_REASON"] = _frozen_test_text(values["REJECTION_REASON"], phase, revised_phase)
-        if (phase, revised_phase) == ("revise", "refactor") and re.search(
-                rb"^TEST_CHANGE:[ \t]*.+::.", values["REJECTION_REASON"], re.MULTILINE):
-            values["TEST_REWRITE"] += (b" You may edit the cases the `TEST_CHANGE:` lines of the rejection reason "
-                                       b"name, and the helpers they call, only to put the lost check back.")
-
     def _apply_step_addenda(self):
         """Adds the step's addenda to the values of the paragraphs they follow."""
         self.values["REPLACES_CASE"] += self._replaces_case_addendum()
@@ -330,7 +315,8 @@ class _Prompt:
         spec, step = args[0], args[1]
         prompts_b = os.fsencode(PROMPTS)
         freeze = [f"{PROMPTS}/{name}" for name in chosen.freeze]
-        self._apply_rejection_reason()
+        values["REJECTION_REASON"] = rejection_reason.worded(values["REJECTION_REASON"], revised_phase)
+        values["TEST_REWRITE"] += rejection_reason.edit_grant(values["REJECTION_REASON"], revised_phase)
         self._apply_step_addenda()
         values.update(_run_values(spec, step, args[2]))
         if b"{{SMELL_NAMES}}" in text:
