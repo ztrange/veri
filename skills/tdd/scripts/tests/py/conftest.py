@@ -264,7 +264,13 @@ def pytest_configure(config):
 
 CWD_OUTSIDE_REPOSITORY = {
     "test_affected_suites.py",
+    "test_affected_suites_audits.py",
+    "test_affected_suites_doc_edits.py",
     "test_affected_suites_process.py",
+    "test_affected_suites_prompts.py",
+    "test_affected_suites_skill_readers.py",
+    "test_affected_suites_skill_sections.py",
+    "test_affected_suites_unplaced.py",
     "test_build_verify_prompt.py",
     "test_dispatch.py",
     "test_dispatch_queueing.py",
