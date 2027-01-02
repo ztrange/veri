@@ -712,3 +712,63 @@ def test_rerecord_earlier_keeps_the_helpers_digest_of_a_case_whose_helper_moved_
     lines = [line for line in record.read_text().splitlines() if line.startswith("helpers: ")]
 
     assert (rerecorded, lines, code, out) == (0, [held], 0, "")
+
+
+PY_CHECK = "def check(x):\n    assert x == 1\n"
+PY_CASE = "def test_h():\n    check(1)\n"
+JS_CHECK = "function check(x) {\n  expect(x).toBe(1);\n}\n"
+JS_CASE = 'test("h", () => {\n  check(1);\n});\n'
+GO_CHECK = 'func check(t *testing.T, x int) {\n\tif x != 1 {\n\t\tt.Fatal("not one")\n\t}\n}\n'
+GO_CASE = "func TestH(t *testing.T) {\n\tcheck(t, 1)\n}\n"
+GO_HEAD = 'package calc\n\nimport "testing"\n\n'
+# (test file, its head, helper, case name, case, new home, the home's text, the test file's head after, assertion edit)
+MOVED_HELPERS = {
+    "python-import-module": (
+        "tests/test_calc.py", "", PY_CHECK, "test_h", PY_CASE, "tests/helpers.py", PY_CHECK,
+        "import helpers\n\ncheck = helpers.check\n\n\n", ("== 1", "== 2")),
+    "python-other-directory": (
+        "tests/test_calc.py", "", PY_CHECK, "test_h", PY_CASE, "support/checks.py", PY_CHECK,
+        "from support.checks import check\n\n\n", ("== 1", "== 2")),
+    "javascript-alias-export": (
+        "tests/calc.test.js", "", JS_CHECK, "h", JS_CASE, "src/testing/check.js", "export " + JS_CHECK,
+        'import { check } from "@testing/check";\n\n', ("toBe(1)", "toBe(2)")),
+    "go-non-test-file": (
+        "calc_test.go", GO_HEAD, GO_CHECK, "TestH", GO_CASE, "checks.go", GO_HEAD + GO_CHECK,
+        GO_HEAD, ("x != 1", "x != 2")),
+}
+
+
+@pytest.mark.parametrize("moved", MOVED_HELPERS.values(), ids=MOVED_HELPERS.keys())
+def test_check_earlier_accepts_a_case_whose_helper_moved_unchanged_to_any_file_of_the_repository_6813(
+        tmp_path, run_cli, tests_frozen, fed_commits, moved):
+    source, head, check, name, case, home, home_text, new_head, edit_assertion = moved
+    earlier, edit, later = STEPS
+    (tmp_path / "jsconfig.json").write_text('{"compilerOptions": {"paths": {"@testing/*": ["./src/testing/*"]}}}\n')
+    repo = _based(tmp_path, fed_commits, also=("jsconfig.json",))
+    text = head + check + "\n" + case
+    (tmp_path / source).write_text(text)
+    run_cli(tests_frozen, ["record", "--step", earlier, source], cwd=tmp_path)
+    identity = importlib.import_module("case_identity")
+    held = "helpers: %s\t%s\t%s" % (source, name, identity.helper_digest(text, identity.bodies_of(text, name)[0]))
+    (record,) = (tmp_path / ".tdd").glob("tests-frozen-*.record")
+    record.write_text(record.read_text() + held + "\n")
+    repo.add(source)
+    repo.commit("red")
+    ledger = tmp_path / LEDGER
+    ledger.write_text("- [x] %s\n- [x] %s\n- [ ] %s\n" % STEPS)
+    repo.add(LEDGER)
+    repo.commit("ledger")
+    (tmp_path / home).parent.mkdir(parents=True, exist_ok=True)
+    (tmp_path / home).write_text(home_text)
+    (tmp_path / source).write_text(new_head + case)
+    repo.add(source, home)
+    repo.commit("move the helper, unchanged")
+
+    rerecorded = run_cli(tests_frozen, ["rerecord-earlier", str(ledger), "--step", edit], cwd=tmp_path)[0]
+    unchanged = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=tmp_path)[:2]
+    (tmp_path / home).write_text(home_text.replace(*edit_assertion))
+    repo.add(home)
+    repo.commit("change the moved helper's assertion")
+    code, out, _ = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=tmp_path)
+
+    assert (rerecorded, unchanged, code, "%s (%s)" % (name, earlier) in out) == (0, (0, ""), 1, True)

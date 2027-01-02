@@ -69,9 +69,10 @@ def _helpers_stale(held):
     # A Go case's helper may live in a sibling _test.go file (#4606): rerecord-refactored records the digest over
     # the case's file plus those siblings, so weakening the sibling's helper makes this record stale. A record
     # written from the case's own file alone still matches the first digest.
-    return recorded not in (case_identity.helper_digest(text, body),
-                            case_identity.helper_digest_beside(at, text, body),
-                            case_identity.helper_digest_imported(at, text, body))
+    beside = (case_identity.helper_digest(text, body),
+              case_identity.helper_digest_beside(at, text, body),
+              case_identity.helper_digest_imported(at, text, body))
+    return recorded not in beside and recorded not in case_identity.helper_digests_moved(at, text, body)
 
 
 def _current_bodies(key, held, consumed):
