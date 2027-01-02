@@ -46,3 +46,14 @@ def test_common_dir_of_a_non_zero_answer_says_the_root_is_no_git_repository_and_
 
         assert refused.value.code == 2
         assert capsys.readouterr() == ("", "install-links: not a git repository: /srv/no repo\n")
+
+
+def test_list_entries_appends_each_wanted_line_onto_the_bytes_already_there(tmp_path):
+    from veri import link_exclude
+    exclude = tmp_path / "info" / "exclude"
+    exclude.parent.mkdir()
+    exclude.write_bytes(b"*.log ")
+
+    link_exclude.list_entries(str(tmp_path), ["/z/second-by-name", "/a/first-by-name"])
+
+    assert exclude.read_bytes() == b"*.log /z/second-by-name\n/a/first-by-name\n"
