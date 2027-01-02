@@ -86,6 +86,18 @@ def helper_records(records):
             yield (name, case), digest
 
 
+def _place_rewritten(out, case, record, unhelped):
+    if record is None:
+        if out and out[-1].startswith("case: "):
+            out.pop()
+        return True
+    renamed = body_record(record)[1]
+    if renamed != case and out and out[-1] == "case: %s\n" % case:
+        out[-1] = "case: %s\n" % renamed
+    out.append(record + "\n")
+    return "\nhelpers: " in record or record in unhelped
+
+
 def rewrite_records(earlier, rewrite, opener=open, unhelped=()):
     for owner, path, records in earlier:
         out = []
@@ -93,21 +105,10 @@ def rewrite_records(earlier, rewrite, opener=open, unhelped=()):
         for record in records:
             parsed = body_record(record)
             if parsed:
-                record = rewrite(owner, record, *parsed)
-                if record is None:
-                    if out and out[-1].startswith("case: "):
-                        out.pop()
-                    replaced = True
-                    continue
-                renamed = body_record(record)[1]
-                if renamed != parsed[1] and out and out[-1] == "case: %s\n" % parsed[1]:
-                    out[-1] = "case: %s\n" % renamed
-                replaced = "\nhelpers: " in record or record in unhelped
-            elif replaced and record.startswith("helpers: "):
-                continue
-            else:
+                replaced = _place_rewritten(out, parsed[1], rewrite(owner, record, *parsed), unhelped)
+            elif not (replaced and record.startswith("helpers: ")):
                 replaced = False
-            out.append(record + "\n")
+                out.append(record + "\n")
         if not write_record(path, out, opener):
             return False
     return True
