@@ -3624,15 +3624,17 @@ def test_main_does_not_report_stalled_when_events_conductor_log_and_outputs_are_
     leaf_log.write_text("streaming\n")
     os.utime(leaf_log, (1002, 1002))
     waits = []
+    now = [1000]
 
     def wait():
         waits.append(1)
+        now[0] = 1003
         if len(waits) == 3:
             raise _StopWaiting
 
     monkeypatch.setenv("VERI_DISPATCH_STALL", "2")
     monkeypatch.setattr(dispatch.layout, "main_tree", lambda **_: str(tmp_path))
-    monkeypatch.setattr(dispatch, "clock", lambda: 1003, raising=False)
+    monkeypatch.setattr(dispatch, "clock", lambda: now[0], raising=False)
     monkeypatch.setattr(dispatch, "live_conductors", lambda: ["7"], raising=False)
     monkeypatch.setattr(dispatch, "queued_merges", lambda: [], raising=False)
     monkeypatch.setattr(dispatch, "solvable_issues", lambda: ["12"], raising=False)
@@ -3645,7 +3647,7 @@ def test_main_does_not_report_stalled_when_events_conductor_log_and_outputs_are_
     except _StopWaiting:
         code = None
 
-    assert (code, capsys.readouterr().out) == (None, "")
+    assert (code, capsys.readouterr().out, now) == (None, "", [1003])
 
 
 def test_launchable_ignores_the_candidates_own_run_draft_pr_naming_a_path_it_changes_and_prints_no_skip_issue_3690(
