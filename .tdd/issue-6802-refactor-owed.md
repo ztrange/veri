@@ -27,3 +27,6 @@ applied | dfc6c72bd93221ecc1eaa8b7526176fe18d14fca | Magic Literal: Replace Magi
 - test-only | Duplicated Code: Extract Function — in `test_pointer_comment.py`, the `code = _module().main(["7"])`, `session:` line filter and `assert` block repeats across the `test_6802_*` cases; a helper could return the comment's `session:` lines, with the expected values staying literal in each case
 - test-only | Large Module: Extract Class — `test_pointer_comment.py` is 540 lines, over the 400-line threshold
 not-done | transform-rejected | Leaky Scope: Move Statements into Function — `USAGE` is used only by `main()`
+### fix what verify-branch rejected: UNPINNED: `name_session` redacts the edited comment body through `github.published` ⟦branch-repair⟧ ⟦criterion 4⟧
+- test-only | Duplicated Code: Extract Function — in `skills/tdd/scripts/tests/py/unit/test_pointer_comment.py`, the 6802 cases that read back the `session:` line repeat the same write, filter and assert lines; a helper could return the exit code and those lines, with the expected values staying literal in each case
+- test-only | Large Module: Move Function — `skills/tdd/scripts/tests/py/unit/test_pointer_comment.py` is over 400 lines; the session-line cases could move to their own test file, with `FakeIssue` in a shared helper under `tests/`
