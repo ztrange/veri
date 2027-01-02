@@ -51,6 +51,10 @@ def recorded(base):
     return names
 
 
+def generated(name):
+    return git.out("check-attr", "-z", "linguist-generated", name).split(NUL)[2] in ("set", "true")
+
+
 def declared_limits():
     marker = b"veri: file length:"
     refusal = b"file-length.sh: not a file length line: " + marker
@@ -81,7 +85,7 @@ def idle(days, head, code_limit, test_limit):
         blob = git.git("cat-file", "blob", f"{head}:{name}", capture_output=True, check=True).stdout
         length = len(io.BytesIO(blob).readlines())
         limit = test_limit if codebase_health.is_test_file(name) else code_limit
-        if length > limit:
+        if length > limit and not generated(name):
             over.append((length, name, limit))
     for length, name, limit in sorted(over, reverse=True):
         print(name, length, limit)
@@ -106,7 +110,7 @@ def main(argv):
     for old, name in listed(argv[0]):
         if not name.endswith(codebase_health.SOURCE_SUFFIXES) or os.path.islink(name):
             continue
-        if git.out("check-attr", "-z", "linguist-generated", name).split(NUL)[2] in ("set", "true"):
+        if generated(name):
             continue
         over = overrun(argv[0], old, name, limits)
         if over and (old is None or name not in left_out):

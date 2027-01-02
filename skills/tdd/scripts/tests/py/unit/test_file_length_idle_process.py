@@ -145,3 +145,25 @@ def test_main_given_idle_takes_a_file_a_merge_within_those_days_brought_a_change
     code, out, err = run_cli(file_length, ["--idle", "7"], cwd=str(repo))
 
     assert (code, out) == (1, "idle.py 402 400\n"), err
+
+
+@pytest.mark.process("file-length --idle's git calls in a repository built by repo_builder, its commit dated")
+def test_main_given_idle_does_not_print_an_idle_long_file_gitattributes_marks_linguist_generated(
+        tmp_path, run_cli, monkeypatch):
+    file_length = importlib.import_module("veri.file_length")
+    repo = repo_builder.new_repo(tmp_path / "repo")
+    for name in ("GIT_AUTHOR_DATE", "GIT_COMMITTER_DATE"):
+        monkeypatch.setenv(name, f"@{int(time.time()) - 30 * 86400} +0000")
+    long = "x\n" * 401
+    repo_builder.commit_all(repo, "base", **{
+        ".gitattributes": "b*.py linguist-generated\n"
+                          "true.py linguist-generated=true\n"
+                          "unset.py -linguist-generated\n"
+                          "false.py linguist-generated=false\n",
+        "bare.py": long, "true.py": long, "unset.py": long, "false.py": long, "unmarked.py": long})
+    repo_builder.origin_head_at(repo)
+
+    code, out, err = run_cli(file_length, ["--idle", "7"], cwd=str(repo))
+
+    assert (code, sorted(out.splitlines())) == (
+        1, ["false.py 401 400", "unmarked.py 401 400", "unset.py 401 400"]), err
