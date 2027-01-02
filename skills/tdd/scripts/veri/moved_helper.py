@@ -9,10 +9,10 @@ Interface (each reads the tree's files and asks case_history):
                                           is in now) calls has left the tree's `name`, and the case no longer reaches it
                                           as `name` last had it, `name` being that of the FrozenHelper
                                           `frozen`. It reaches it when the helper has a recognised definition, a file
-                                          of the tree still holds it so and no file of the case's language holds
-                                          another definition of that name; no import line is read. Only the revisions
-                                          of `name` from `frozen_at` on count. Reads the tree's files; asks
-                                          case_history.
+                                          of the tree still holds it so and no file of the case's language has gained
+                                          another definition of that name since `frozen_at`; no import line is read.
+                                          Only the revisions of `name` from `frozen_at` on count. Reads the tree's
+                                          files; asks case_history.
 
 Error modes: nothing is caught; case_reader's UnclosedCase and the OSError of a file or case_history reach the caller.
 """
@@ -95,13 +95,14 @@ def _files_defining(helper, language):
             if _language(path) == language and _definitions(tree_text(path), helper)]
 
 
-def _reaches(case_text, block):
+def _reaches(case_text, block, frozen_at):
     unindented = block.lstrip()
     head = re.match(_DEFINITION % r"\w+", unindented)
     return bool(head) and any(_files_holding(block)) and not any(
         other != unindented
         for path in _files_defining(head.group(1), _language(case_text.name))
-        for other in _definitions(tree_text(path), head.group(1)))
+        for other in _definitions(tree_text(path), head.group(1))
+        if other not in _definitions(case_history.text_at(frozen_at, path), head.group(1)))
 
 
 @dataclasses.dataclass(frozen=True)
@@ -121,6 +122,6 @@ def helper_unheld(frozen, case_text):
     texts = [now] + [case_history.text_at(rev, name, quiet=True) for rev in states]
     for definition in walk(texts, body):
         source = next(text for text in texts if definition in text)
-        if source != now and not _reaches(case_text, _helper_block(source, source.index(definition))):
+        if source != now and not _reaches(case_text, _helper_block(source, source.index(definition)), frozen_at):
             return True
     return False
