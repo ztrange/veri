@@ -1580,7 +1580,7 @@ What each `make` target does.
   the file (and `.claude/`) when missing and keeps every existing key and hook. Idempotent: when a hook with that command
   is already present it changes nothing and prints `already present in <file>`; otherwise it prints `added the cloud
   SessionStart hook to <file>`. Committing the file is the operator's. **Exit 0** added or already present; **3** a
-  repo-root that is not veri's own repository, one stdout line saying no hook is needed there and veri's repository must
+  repo-root that is not veri's own repository, one stderr line saying no hook is needed there and veri's repository must
   be attached beside it, nothing written; **2** a `.claude/settings.json` that is not valid JSON, one stderr line naming the file, the file
   left unchanged.
   Exit codes: 0 added or already present; 2 no answer; 3 not veri's own repository, nothing written
