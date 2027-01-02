@@ -88,3 +88,15 @@ def test_list_entries_takes_the_dropped_lines_out_and_keeps_the_others_in_order_
     link_exclude.list_entries(str(tmp_path), ["/c/wanted"], ["/b/retired", "/a/retired"])
 
     assert exclude.read_bytes() == b"*.log\n/a/retired-longer\n# /a/retired\nbuild/\n/c/wanted\n"
+
+
+def test_list_entries_given_dropped_entries_that_are_not_listed_leaves_the_text_byte_for_byte(tmp_path):
+    from veri import link_exclude
+    exclude = tmp_path / "info" / "exclude"
+    exclude.parent.mkdir()
+    listed = b"*.log\r\n/a/listed\r\n# /b/retired\r\n/b/retired-longer"
+    exclude.write_bytes(listed)
+
+    link_exclude.list_entries(str(tmp_path), ["/a/listed"], ["/b/retired"])
+
+    assert exclude.read_bytes() == listed
