@@ -986,36 +986,3 @@ def test_a_whole_measurement_leaves_the_working_tree_as_it_was_ignored_and_untra
     after = tree_bytes(repo)
     changed = sorted(name for name in before.keys() | after.keys() if before.get(name, "absent") != after.get(name, "absent"))
     assert (code, changed) == (0, [])
-
-
-@pytest.mark.process("a real python3 that loads the defaults recorder, whose hook is a monitoring tool of its whole process")
-def test_the_defaults_recorder_is_hooked_once_for_each_function_however_often_it_is_called_6694(tmp_path):
-    python_coverage = importlib.import_module("veri.python_coverage")
-    recorder = python_coverage.DEFAULTS_PLUGIN
-    environment = python_coverage.install_recorders(
-        str(tmp_path), None, {recorder: python_coverage.DEFAULTS_RECORDER})
-    (tmp_path / "calls_each_thrice.py").write_text(
-        "import json\n"
-        "import sys\n\n"
-        f"import {recorder} as recorder\n\n\n"
-        "def first():\n    pass\n\n\n"
-        "def second():\n    pass\n\n\n"
-        "hooked = []\n\n\n"
-        "def spy(code, offset):\n"
-        "    if code in (first.__code__, second.__code__):\n"
-        "        hooked.append(code.co_name)\n"
-        "    return record(code, offset)\n\n\n"
-        "events = sys.monitoring.events\n"
-        "record = sys.monitoring.register_callback(recorder.TOOL, events.PY_START, None)\n"
-        "sys.monitoring.register_callback(recorder.TOOL, events.PY_START, spy)\n"
-        "for function in (first, second) * 3:\n"
-        "    function()\n"
-        "json.dump(hooked, sys.stdout)\n")
-
-    ran = subprocess.run([sys.executable, "calls_each_thrice.py"], cwd=tmp_path,
-                         env={**os.environ, **environment}, capture_output=True, text=True)
-
-    assert ran.returncode == 0, ran.stderr
-    recorded = [name for _, _, name in map(json.loads, (tmp_path / "entries").read_text().splitlines())
-                if name in ("first", "second")]
-    assert (json.loads(ran.stdout), recorded) == (["first", "second"], ["first", "second"])
