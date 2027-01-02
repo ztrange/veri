@@ -103,3 +103,19 @@ def test_a_prompts_md_change_does_not_select_test_emitted_text_3128(tmp_path, mo
         _touch(tests / name)
     assert (affected.main(["base..head"]),) + (capsys.readouterr().out.splitlines(),) == (
         0, ["skills/tdd/scripts/tests/py/unit/test_build_develop_prompt.py"])
+
+
+def test_main_prints_the_files_split_from_the_prompt_builders_tests_for_a_template_6883(
+        tmp_path, monkeypatch, capsys, affected, fake_processes):
+    _install(fake_processes, fake_git(["skills/tdd/scripts/prompts/develop-red.md"]))
+    monkeypatch.chdir(tmp_path)
+    tests = tmp_path / "skills/tdd/scripts/tests"
+    (tests / "py/unit").mkdir(parents=True)
+    renderers = ["py/unit/test_build_develop_prompt.py", "py/unit/test_build_develop_prompt_red.py",
+                 "py/unit/test_build_develop_prompt_later_phases.py", "py/unit/test_build_verify_prompt.py",
+                 "py/unit/test_build_verify_prompt_plan.py", "py/unit/test_build_verify_prompt_frozen_setup.py"]
+    others = ["py/unit/test_build_adjudicate_prompt.py", "py/unit/test_build_prompt_run_line.py"]
+    for name in renderers + others:
+        _touch(tests / name)
+    assert (affected.main(["base..head"]),) + (sorted(capsys.readouterr().out.splitlines()),) == (
+        0, sorted("skills/tdd/scripts/tests/" + n for n in renderers))

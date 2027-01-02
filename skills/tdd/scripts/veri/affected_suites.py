@@ -261,7 +261,8 @@ def prompt_suites():
     names = ("py/test_build_develop_prompt_process.py", "py/test_build_verify_prompt_process.py",
              "py/unit/test_build_develop_prompt.py", "py/unit/test_build_verify_prompt.py")
     renderers = [existing(SCRIPTS + "/tests/" + n) for n in names]
-    return [s for found in renderers for s in found]
+    split = [suites("%s/test_build_%s_prompt_*.py" % (PYTEST_DIRS[1], n)) for n in ("develop", "verify")]
+    return [s for found in renderers + split for s in found]
 
 
 def lib_suites(f):
