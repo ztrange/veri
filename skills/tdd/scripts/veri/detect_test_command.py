@@ -11,6 +11,8 @@ SPACE = b" \t\n\v\f\r"
 CLAUDE_MD = "CLAUDE.md"
 PACKAGE_JSON = "package.json"
 QUIET_TIER = "quiet test files"
+ONE_FILE_TIER = "one test file"
+BRANCH_CHECKS_TIER = "branch checks"
 
 
 class Answer(Exception):
@@ -75,12 +77,12 @@ def selects_subset(command, root):
 
 
 # The tiers a repo declares only in its CLAUDE.md, as `veri: <tier>: <command>`: never inferred, never from the issue.
-DECLARED_ONLY = ("one test file", "lint", "branch checks")
+DECLARED_ONLY = (ONE_FILE_TIER, "lint", BRANCH_CHECKS_TIER)
 # The tiers whose CLAUDE.md marker ends in a bare colon, `veri: <tier>: <command>`, not ` tests:`.
 COLON_MARKED = DECLARED_ONLY + (QUIET_TIER,)
 # The tiers an issue's `Test command:` never answers.
 NEVER_FROM_ISSUE = ("fast", QUIET_TIER) + DECLARED_ONLY
-TOML_KEYS = {"one test file": "one_file", QUIET_TIER: "quiet", "branch checks": "branch_checks"}
+TOML_KEYS = {ONE_FILE_TIER: "one_file", QUIET_TIER: "quiet", BRANCH_CHECKS_TIER: "branch_checks"}
 
 
 def at(root, name):
