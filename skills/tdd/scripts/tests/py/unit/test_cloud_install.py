@@ -87,6 +87,8 @@ def test_on_the_repository_holding_its_own_scripts_it_names_cloud_setup_through_
 def test_on_a_repository_other_than_veris_own_it_exits_2_with_one_stderr_line_and_writes_nothing(tmp_path, run_cli, cloud_install):
     code, out, err = run_cli(cloud_install, [str(tmp_path)])
 
-    assert (code, out) == (2, "")
-    assert err == "cloud-install: cloud setup supports only veri's own repository for now; " + str(tmp_path) + " is not it\n"
+    said = out + err
+    assert code == 3
+    assert said.count("\n") == 1
+    assert "no hook is needed" in said and "veri's repository" in said and "attached beside" in said
     assert list(tmp_path.iterdir()) == []

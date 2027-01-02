@@ -1574,14 +1574,14 @@ What each `make` target does.
   Exit codes: 0 ready; 1 a row failed; 2 bad arguments or no answer; 3 tier still running
 - `$S/cloud-install.sh [repo-root]` — `/vinstall cloud`'s writer: adds one `SessionStart` hook to the repository's
   `.claude/settings.json` (repo-root defaults to the current directory) whose command, `[ "$CLAUDE_CODE_REMOTE" != true ]
-  || <cloud-setup.sh>`, runs `$S/cloud-setup.sh` only in a Claude Code cloud session. It supports only veri's own
-  repository for now: the hook names `cloud-setup.sh` through `"$CLAUDE_PROJECT_DIR"/<path>`, never a local absolute path,
+  || <cloud-setup.sh>`, runs `$S/cloud-setup.sh` only in a Claude Code cloud session. It writes the hook on veri's own
+  repository only: the hook names `cloud-setup.sh` through `"$CLAUDE_PROJECT_DIR"/<path>`, never a local absolute path,
   which a cloud session could not reach and a commit would leak. It creates
   the file (and `.claude/`) when missing and keeps every existing key and hook. Idempotent: when a hook with that command
   is already present it changes nothing and prints `already present in <file>`; otherwise it prints `added the cloud
-  SessionStart hook to <file>`. Committing the file is the operator's. **Exit 0** added or already present; **2** a
-  repo-root that is not veri's own repository, one stderr line saying cloud setup supports only veri's own repository for
-  now, nothing written; or a `.claude/settings.json` that is not valid JSON, one stderr line naming the file, the file
+  SessionStart hook to <file>`. Committing the file is the operator's. **Exit 0** added or already present; **3** a
+  repo-root that is not veri's own repository, one stdout line saying no hook is needed there and veri's repository must
+  be attached beside it, nothing written; **2** a `.claude/settings.json` that is not valid JSON, one stderr line naming the file, the file
   left unchanged.
   Exit codes: 0 added or already present; 2 no answer
 - `$S/cloud-setup.sh` — the hook `cloud-install.sh` writes, run at a cloud session's start. When `CLAUDE_CODE_REMOTE` is
