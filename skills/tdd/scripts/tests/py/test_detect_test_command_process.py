@@ -167,3 +167,27 @@ def test_in_a_runs_worktree_a_claude_md_symlink_at_the_branch_base_is_read_throu
     done = subprocess.run([SHIM, "--tier", "fast"], capture_output=True, text=True, cwd=wt)
 
     assert (done.returncode, done.stdout, done.stderr) == (0, "base-fast\n", "")
+
+
+@pytest.mark.process("git init, commit and rm run for real in a scratch repository, then detect-test-command.sh in it")
+def test_at_a_commit_a_symlinked_veri_toml_or_claude_md_is_read_through_to_the_file_that_commit_holds_6840(tmp_path):
+    def files(prefix):
+        return {"config__veri.toml": "[commands]\nfast = 'bin/%s-toml'\n" % prefix,
+                "docs__AGENTS.md": "veri: fast tests: bin/%s-claude\n" % prefix}
+
+    repo = new_repo(tmp_path / "repo")
+    (repo / "veri.toml").symlink_to("config/veri.toml")
+    (repo / "CLAUDE.md").symlink_to("docs/AGENTS.md")
+    both = commit_all(repo, "both links", **files("base"))
+    git(repo, "rm", "-q", "veri.toml")
+    claude_only = commit_all(repo, "the CLAUDE.md link only", allow_empty=True)
+    (repo / "veri.toml").symlink_to("config/veri.toml")
+    commit_all(repo, "the branch's own files", **files("branch"))
+    (repo / "config" / "veri.toml").write_text(files("uncommitted")["config__veri.toml"])
+    (repo / "docs" / "AGENTS.md").write_text(files("uncommitted")["docs__AGENTS.md"])
+
+    def detect(commit):
+        done = subprocess.run([SHIM, "--tier", "fast", "--at", commit, str(repo)], capture_output=True, text=True)
+        return done.returncode, done.stdout, done.stderr
+
+    assert [detect(both), detect(claude_only)] == [(0, "bin/base-toml\n", ""), (0, "bin/base-claude\n", "")]

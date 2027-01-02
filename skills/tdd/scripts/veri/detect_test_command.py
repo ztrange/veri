@@ -126,21 +126,27 @@ def infer(root):
         raise Answer(b"python3 -m unittest discover -q")
 
 
+def held_at(root, commit, path):
+    """The bytes <commit> holds at <path>, a symlink read through to the file it points to."""
+    import git
+
+    shown = git.git("cat-file", "--batch", "--follow-symlinks", cwd=root, capture_output=True, check=True,
+                    input=os.fsencode(commit) + b":" + os.fsencode(path) + b"\n")
+    return shown.stdout.partition(b"\n")[2]
+
+
 def claude_md_at_base(root):
     """CLAUDE.md's bytes at the recorded branch base when <root> is a run's worktree holding a record, else None."""
     run = re.fullmatch(r"(.*)/\.tdd/wt/(\d+)", os.path.abspath(root))
     if not run or not os.path.exists(at(root, ".git")):
         return None
-    import git
     import run_pins
 
     try:
         base = run_pins.branch_base(run[2], run[1])
     except FileNotFoundError:
         return None
-    shown = git.git("cat-file", "--batch", "--follow-symlinks", cwd=root, capture_output=True, check=True,
-                    input=os.fsencode(base + ":" + CLAUDE_MD + "\n"))
-    return shown.stdout.partition(b"\n")[2]
+    return held_at(root, base, CLAUDE_MD)
 
 
 def claude_md_of(root):
@@ -224,11 +230,11 @@ def at_commit(tier, issue, root, commit):
         listed = git.git("ls-tree", "-z", commit, "--", *READ_AT, "tests/", cwd=root, capture_output=True).stdout
         for entry in filter(None, listed.split(b"\0")):
             meta, path = entry.split(b"\t", 1)
-            _, kind, blob = meta.split()
+            _, kind, _ = meta.split()
             if kind != b"blob":
                 continue
             with open(os.path.join(snapshot, os.fsdecode(path)), "wb") as f:
-                f.write(git.git("cat-file", "blob", os.fsdecode(blob), cwd=root, capture_output=True).stdout)
+                f.write(held_at(root, commit, path))
         return resolved(tier, issue, snapshot)
 
 
