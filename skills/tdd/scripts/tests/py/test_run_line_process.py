@@ -170,6 +170,34 @@ def test_full_line_with_a_branch_base_is_the_all_command_of_the_veri_toml_that_c
     assert seen == {"both": b"base-toml", "line_only": b"base-claude"}
 
 
+@pytest.mark.process("git init and commit run for real in a scratch repository, then run_lines at commits of it")
+def test_run_lines_with_a_branch_base_and_no_one_file_command_fall_back_to_that_commits_fast_then_all_6840(tmp_path):
+    def toml(prefix, *tiers):
+        return "[commands]\n" + "".join("%s = '%s-%s-toml'\n" % (tier, prefix, tier) for tier in tiers)
+
+    def claude(prefix, *tiers):
+        return "".join("veri: %s tests: %s-%s-claude\n" % (tier, prefix, tier) for tier in tiers)
+
+    repo = new_repo(tmp_path)
+    line_only = commit_all(repo, "two tier lines", **{"CLAUDE.md": claude("base", "fast", "all")})
+    both = commit_all(repo, "both tiers in both files", **{"veri.toml": toml("base", "fast", "all")})
+    all_only = commit_all(repo, "only all-tests commands", **{"veri.toml": toml("base", "all"),
+                                                             "CLAUDE.md": claude("base", "all")})
+    fast_line = commit_all(repo, "a fast line beside a veri.toml all", **{"CLAUDE.md": claude("base", "fast")})
+    commit_all(repo, "the branch's own commands", **{"veri.toml": toml("branch", "fast", "all"),
+                                                    "CLAUDE.md": claude("branch", "fast", "all")})
+    (repo / "veri.toml").write_text(toml("uncommitted", "fast", "all"))
+    (repo / "CLAUDE.md").write_text(claude("uncommitted", "fast", "all"))
+    run_line = importlib.import_module("veri.run_line")
+
+    seen = {held: run_line.run_lines(str(repo), base)
+            for held, base in (("both", both), ("all_only", all_only), ("fast_line", fast_line),
+                               ("line_only", line_only))}
+
+    assert seen == {"both": (b"base-fast-toml",) * 2, "all_only": (b"base-all-toml",) * 2,
+                    "fast_line": (b"base-fast-claude",) * 2, "line_only": (b"base-fast-claude",) * 2}
+
+
 @pytest.mark.process("the changed command run by a real sh over a stub quiet test files command")
 def test_6123_changed_run_keeps_exit_2_of_a_quiet_command_that_refuses_no_path_as_unowned(tmp_path):
     (tmp_path / "CLAUDE.md").write_text('veri: one test file: ./one.sh "$1"\nveri: quiet test files: ./quiet.sh\n')

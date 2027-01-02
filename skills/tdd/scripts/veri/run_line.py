@@ -43,8 +43,9 @@ Interface:
                           With <branch_base> (a hex commit name), the `veri: one test file:`, `veri: fast tests:`,
                           `veri: all tests:` and `veri: quiet test files:` lines are read from CLAUDE.md as it stood at
                           that commit, never from the working tree's, and only a line it declares counts: no tier is
-                          inferred from other files. The one-test-file and quiet commands of the veri.toml that commit
-                          holds come ahead of their lines, the working tree's veri.toml never read for them.
+                          inferred from other files. The one-test-file, fast, all and quiet commands of the
+                          veri.toml that commit holds come ahead of their lines, the working tree's veri.toml never read
+                          for them.
                           Whether <root> is veri's own tree is then read at <branch_base> too (the directory is in
                           that commit), so a branch that adds it gains nothing. Raises BaseUnresolved when <root> is a
                           git tree in which <branch_base> names no commit; a commit holding no CLAUDE.md reads as one
@@ -134,8 +135,9 @@ def run_lines(root=".", branch_base=""):
         return OWN
     one = detect_test_command.declared_command(detect_test_command.ONE_FILE_TIER, root, claude_md, veri_toml)
     if one is None:
-        changed = single = (detect_test_command.resolved("fast", None, root, claude_md)
-                            or detect_test_command.resolved("all", None, root, claude_md) or UNDECLARED)
+        changed = single = (detect_test_command.resolved("fast", None, root, claude_md, veri_toml)
+                            or detect_test_command.resolved("all", None, root, claude_md, veri_toml)
+                            or UNDECLARED)
     else:
         command = os.fsdecode(one)
         loop = ('for f; do set -- "$f"; o=$(exec 2>&1; %s); r=$?; printf "%%s\\n" "$o"; '
