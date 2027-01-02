@@ -11,7 +11,9 @@ def common_dir(answer, root):
 
 
 def list_entries(common, wanted):
-    with open(os.path.join(common, "info", "exclude"), "a+") as out:
+    exclude = os.path.join(common, "info", "exclude")
+    os.makedirs(os.path.dirname(exclude), exist_ok=True)
+    with open(exclude, "a+") as out:
         out.seek(0)
         listed = out.read().splitlines()
         out.write("".join(line + "\n" for line in wanted if line not in listed))
