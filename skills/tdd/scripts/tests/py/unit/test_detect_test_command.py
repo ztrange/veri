@@ -646,3 +646,23 @@ def test_cli_veri_toml_gives_the_all_one_test_file_quiet_lint_and_branch_checks_
         "branch checks": (0, "bin/toml-branch\n", ""),
         "all, with an issue": (0, "bin/issue-suite\n", ""),
     }
+
+
+def test_cli_tier_all_with_an_issue_command_that_is_veri_tomls_all_command_plus_a_tests_selector_prints_the_all_command(
+        tmp_path, run_cli, detect):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "veri.toml").write_text("[commands]\nall = 'bin/toml-all'\n")
+    body = tmp_path / "body.md"
+
+    def answer(command):
+        body.write_text("## Notes\n\nTest command: %s\n" % command)
+        return cli(run_cli, detect, "--tier", "all", "--issue", str(body), str(repo))
+
+    commands = ('bin/toml-all TESTS="path/to/one_file.py"', "bin/toml-all PY_SELECT=slow", "bin/other TESTS=foo")
+
+    assert [answer(command) for command in commands] == [
+        (0, "bin/toml-all\n", ""),
+        (0, "bin/toml-all PY_SELECT=slow\n", ""),
+        (0, "bin/other TESTS=foo\n", ""),
+    ]

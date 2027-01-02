@@ -70,9 +70,11 @@ def declares(path, pattern):
 
 
 def selects_subset(command, root):
-    if not os.path.isfile(root + "/" + CLAUDE_MD):
-        return False
-    declared = declared_in(root + "/" + CLAUDE_MD, b"veri: all tests:")
+    declared = setting.value_of(root, "commands", "all")
+    if declared is not None:
+        declared = os.fsencode(declared)
+    elif os.path.isfile(root + "/" + CLAUDE_MD):
+        declared = declared_in(root + "/" + CLAUDE_MD, b"veri: all tests:")
     return declared is not None and command.startswith(declared + b" TESTS=")
 
 
