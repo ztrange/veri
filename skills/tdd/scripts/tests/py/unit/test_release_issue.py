@@ -619,7 +619,7 @@ def test_session_flag_naming_another_session_than_the_pointer_comments_exits_1_a
 @pytest.mark.parametrize("held, given, released", [
     ("cse_01AbC", ["session_01AbC"], True),
     ("session_01AbC", ["cse_01AbC"], True),
-    ("cse_01AbC", ["session_01Ab", "cse_01Ab", "session_01AbCd", "cse_01AbCd"], False),
+    ("cse_01AbC", ["session_01Ab", "cse_01Ab", "session_01AbCd", "cse_01AbCd", "01AbC"], False),
 ], ids=["session_ releases cse_", "cse_ releases session_", "another id is refused"])
 def test_session_flag_takes_session_and_cse_prefixes_of_one_id_as_the_same_session_6802(
         release, run_cli, monkeypatch, held, given, released):
