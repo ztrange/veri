@@ -1,4 +1,4 @@
-"""Cases for veri/leaf_tree_guard.py against a real repository: the fakes in test_verify.py pin the argv
+"""Cases for veri/leaf_tree_guard.py against a real repository: the fakes in test_verify_tree_guard.py pin the argv
 verify's guard runs, these pin that git answers the way the guard reads it."""
 import importlib
 import os
