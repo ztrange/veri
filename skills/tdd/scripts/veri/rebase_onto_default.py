@@ -220,7 +220,7 @@ def resolve_onto():
     if down:
         onto = output("rev-parse", default)
     else:
-        for _ in range(2):
+        for _ in range(3):
             if git("fetch", "-q", "origin", text=True,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
                 return None, refuse("git fetch of origin failed")

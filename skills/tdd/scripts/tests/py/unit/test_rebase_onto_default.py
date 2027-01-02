@@ -475,6 +475,17 @@ def test_main_exits_2_with_one_stderr_line_naming_the_stale_remote_tracking_ref_
     assert "refs/remotes/origin/HEAD" not in err and "re-apply" not in err, err
 
 
+def test_main_exits_2_with_the_stale_line_after_three_fetches_when_origin_never_reports_the_fetched_sha_6932(
+        monkeypatch, cli, fake_processes):
+    calls = git_answers(fake_processes, **{"git rev-parse origin/main": (0, f"{PRE}\n")})
+    code = cli.main([])
+    captured = cli.readouterr()
+    assert (code, captured.out, captured.err) == (
+        2, "", "rebase-onto-default: origin/main is stale — it is not the sha origin reports\n")
+    assert calls.count("git fetch -q origin") == 3
+    assert [c for c in calls if c.startswith("git rebase")] == []
+
+
 def test_main_exits_2_with_one_stderr_line_naming_the_rebase_already_in_progress_1605(
         monkeypatch, tmp_path, cli, fake_processes):
     merge, apply = tmp_path / "rebase-merge", tmp_path / "rebase-apply"
