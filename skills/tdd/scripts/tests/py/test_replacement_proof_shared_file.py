@@ -227,3 +227,75 @@ def test_6916_files_lists_no_record_under_tdd_as_a_file_the_ready_group_extended
     code, out, _ = run_cli(replacement_proof, ["7", "--files"], cwd=tmp_path)
 
     assert (code, out.splitlines()) == (0, ["component.py"])
+
+
+def test_6916_each_row_also_runs_the_cases_of_the_replacement_steps_after_an_earlier_groups_migrate_step(
+    tmp_path, run_cli, fed_commits, fake_processes, monkeypatch
+):
+    replacement_proof = importlib.import_module("veri.replacement_proof")
+    ran = []
+
+    def probe(row, command):
+        ran.append(sorted(argument for argument in command if "::" in argument))
+        return "red"
+
+    monkeypatch.setattr(importlib.import_module("surround_mutants"), "probe", probe)
+    repo = fed_commits(branch="tdd/7-x")
+    records = tmp_path / ".tdd"
+    records.mkdir()
+    (tmp_path / "tests").mkdir()
+    ledger = records / "issue-7.md"
+
+    def seam(name):
+        return SEAM_DONE.replace("parse", name)
+
+    def built(what):
+        return REPLACEMENT_DONE.replace("reads a plan", what)
+
+    def migrate(which):
+        return MIGRATE_DONE.replace("the callers", f"the {which} callers")
+
+    lines = [
+        seam("parse"), built("reads a plan"), migrate("first"),
+        built("moves a caller again"), built("moves a caller once more"),
+        seam("load"), built("has a neighbour"), migrate("second"),
+        built("moves the neighbour's caller again"),
+        seam("emit"), built("drops a plan"), MIGRATE_OPEN,
+    ]
+    opened = [line.replace("[x]", "[ ]").split(" ⟂ ")[0].rstrip("\n") + "\n" for line in lines]
+
+    def commit(done, *written, case=None):
+        ledger.write_text("".join(lines[:done] + opened[done:]), encoding="utf-8")
+        for path in written:
+            body = "".join(f"def f{number}():\n    return {number}\n" for number in range(1, 6))
+            (tmp_path / path).write_text(f"{body}# {path} after {done}\n", encoding="utf-8")
+        if case:
+            (tmp_path / "tests" / f"test_{case}.py").write_text(f"def test_{case}():\n    pass\n", encoding="utf-8")
+            written = (*written, f"tests/test_{case}.py")
+        repo.add(".tdd/issue-7.md", *written)
+        repo.commit(f"step {done}")
+
+    (tmp_path / "CLAUDE.md").write_text("veri: one test file: pytest \"$1\"\n", encoding="utf-8")
+    repo.add("CLAUDE.md")
+    commit(0)
+    commit(1, case="pin_adder")
+    commit(2, "component.py", case="adder")
+    commit(3, "caller.py")
+    commit(4, "caller.py", case="adder_again")
+    commit(5, "caller.py", case="adder_once_more")
+    commit(6, case="pin_bystander")
+    commit(7, "other.py", case="bystander")
+    commit(8, "caller.py")
+    commit(9, "caller.py", case="bystander_again")
+    commit(10, case="pin_ready")
+    commit(11, "component.py", case="ready")
+    (records / "issue-7-preflight").write_text(f"worktree={tmp_path}\n", encoding="utf-8")
+    report = {"type": "result",
+              "result": "".join(f"MUTANT: component.py | return {number} | return None\n" for number in range(1, 6))}
+    (records / "develop-breaks.out").write_text(json.dumps(report) + "\n", encoding="utf-8")
+    feed_git_trees(repo, fake_processes)
+
+    code, _, err = run_cli(replacement_proof, ["7"], cwd=tmp_path)
+
+    cases = [f"tests/test_{name}.py::test_{name}" for name in ("adder", "adder_again", "adder_once_more", "ready")]
+    assert (code, err, ran) == (0, "", [cases] * 5)

@@ -126,18 +126,20 @@ def component_files(group, n):
 
 def with_earlier_groups(group, n):
     """<group> plus the ⟦replacement⟧ steps of each earlier group that changed one of its component files."""
-    found, earlier = list(group), []
+    earlier = [[]]
     for step in ledger.ledger_steps(ledger.read_ledger(run_dir.ledger(CHECKOUT, n))):
         if step.state == ledger.STATE_OPEN:
             break
-        if MIGRATE in ledger.listed_phases(step.text):
-            touched = {path for path in changed_by(earlier, n)
-                       if not path.startswith(".tdd/") and not case_reader.is_test_path(path)}
-            if touched and touched & set(component_files(group, n)):
-                found += earlier
-            earlier = []
-        elif ledger.has_kind(step.text, ledger.REPLACEMENT_MARK):
-            earlier.append(step.text)
+        if "seam" in ledger.listed_phases(step.text):
+            earlier.append([])
+        elif ledger.has_kind(step.text, ledger.REPLACEMENT_MARK) and step.text not in group:
+            earlier[-1].append(step.text)
+    found = list(group)
+    for steps in earlier:
+        touched = {path for path in changed_by(steps, n)
+                   if not path.startswith(".tdd/") and not case_reader.is_test_path(path)}
+        if touched and touched & set(component_files(group, n)):
+            found += steps
     return found
 
 
