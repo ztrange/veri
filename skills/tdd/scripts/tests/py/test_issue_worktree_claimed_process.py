@@ -72,8 +72,9 @@ def test_fresh_cut_whose_origin_ls_remote_gets_no_answer_exits_2_naming_the_ls_r
 
 @pytest.mark.process("git clone and git worktree add on scratch repositories, origin holding the issue's branch")
 def test_issue_branch_already_on_the_remote_makes_a_fresh_call_exit_2_naming_that_remote_branch_and_leave_no_worktree_branch_or_commit_behind_issue_1656(
-        tmp_path, issue_worktree, run_cli):
+        tmp_path, monkeypatch, issue_worktree, run_cli):
     upstream, clone = scratch_clone(tmp_path, "remote-claimed")
+    monkeypatch.setattr(importlib.import_module("github"), "gh_issue_view", lambda number, field: "taken:other\n", raising=False)
     scratch_git(upstream, "branch", "-q", "tdd/61-someone-else", "main")
     want = scratch_wt_path(clone, 61)
     before = (scratch_registry(clone), commits(clone))
