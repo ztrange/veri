@@ -5,17 +5,6 @@ import os
 import subprocess
 
 COVERAGE_CONFIG = "[run]\nbranch = True\nparallel = True\ndata_file = {}\n"
-READ_ARCS = """
-import collections, glob, json, sys
-arcs = collections.defaultdict(list)
-for path in glob.glob("data.*"):
-    from coverage import CoverageData
-    data = CoverageData(basename=path)
-    data.read()
-    for name in data.measured_files():
-        arcs[name] += data.arcs(name)
-json.dump(arcs, sys.stdout)
-"""
 LINE_1_PLUGIN = "veri_codebase_health_line_1"
 DEFAULTS_PLUGIN = "veri_codebase_health_defaults"
 LINE_1_RECORDER = """
@@ -124,7 +113,18 @@ def unmonitored_reason(scratch):
 def measured_arcs(scratch):
     if not any(name.startswith("data.") for name in os.listdir(scratch)):
         return None, "coverage did not start in the fast run"
-    read = subprocess.run(["python3", "-c", READ_ARCS], cwd=scratch, capture_output=True)
+    read_arcs = """
+import collections, glob, json, sys
+arcs = collections.defaultdict(list)
+for path in glob.glob("data.*"):
+    from coverage import CoverageData
+    data = CoverageData(basename=path)
+    data.read()
+    for name in data.measured_files():
+        arcs[name] += data.arcs(name)
+json.dump(arcs, sys.stdout)
+"""
+    read = subprocess.run(["python3", "-c", read_arcs], cwd=scratch, capture_output=True)
     if read.returncode:
         return None, f"reading the coverage data exited {read.returncode}"
     return json.loads(read.stdout), None
