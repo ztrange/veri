@@ -97,9 +97,10 @@ class BaseUnresolved(Exception):
 
 def _at_base(branch_base, root):
     """(CLAUDE.md's bytes, b"" when it holds none; whether PYTEST_DIR is a directory; veri.toml's bytes, as
-    CLAUDE.md's) at <branch_base>, or None when nothing is read there: no <branch_base>, or <root> is no git tree."""
+    CLAUDE.md's) at <branch_base>; (None, own_tree(root), None) when nothing is read there: no <branch_base>, or <root>
+    is no git tree."""
     if not branch_base or not os.path.exists(os.path.join(root, ".git")):
-        return None
+        return None, own_tree(root), None
     if not git.ok("rev-parse", "--verify", "--quiet", f"{branch_base}^{{commit}}", cwd=root):
         raise BaseUnresolved(branch_base)
 
@@ -116,8 +117,7 @@ def own_tree_at(commit, root="."):
 
 
 def base_claude_md(root=".", branch_base=""):
-    at_base = _at_base(branch_base, root)
-    return None if at_base is None else at_base[0]
+    return _at_base(branch_base, root)[0]
 
 
 def full_line(root=".", branch_base=""):
@@ -125,11 +125,9 @@ def full_line(root=".", branch_base=""):
 
 
 def run_lines(root=".", branch_base=""):
-    at_base = _at_base(branch_base, root)
-    if own_tree(root) if at_base is None else at_base[1]:
+    claude_md, own, veri_toml = _at_base(branch_base, root)
+    if own:
         return OWN
-    claude_md = None if at_base is None else at_base[0]
-    veri_toml = None if at_base is None else at_base[2]
     one = detect_test_command.resolved("one test file", None, root, claude_md, veri_toml)
     if one is None:
         changed = single = (detect_test_command.resolved("fast", None, root, claude_md)
