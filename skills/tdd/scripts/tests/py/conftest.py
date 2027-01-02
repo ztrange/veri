@@ -272,6 +272,7 @@ CWD_OUTSIDE_REPOSITORY = {
     "test_affected_suites_skill_sections.py",
     "test_affected_suites_unplaced.py",
     "test_build_verify_prompt.py",
+    "test_build_verify_prompt_test_change.py",
     "test_dispatch.py",
     "test_dispatch_queueing.py",
     "test_event.py",
