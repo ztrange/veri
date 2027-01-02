@@ -157,3 +157,12 @@ def test_5407_occupants_is_empty_when_lsof_truncates_the_vm_holders_command_name
 def test_5407_occupants_is_not_free_when_the_holder_is_named_like_but_not_as_the_vm(dispatch_live, tmp_path, command):
     near = _lsof(1, stdout="p4242\nc%s\n" % command)
     assert dispatch_live.occupants(str(tmp_path), run=near) == ["4242 " + command]
+
+
+def test_occupants_reads_an_empty_directory_as_free_when_lsof_only_warns_about_another_file_system_6835(
+        dispatch_live, tmp_path):
+    def run(argv, **kwargs):
+        warning = "" if "-w" in argv else "lsof: WARNING: can't stat() fuse file system /mnt/user-data/uploads\n"
+        return subprocess.CompletedProcess(argv, 1, "", warning)
+
+    assert dispatch_live.occupants(str(tmp_path), run=run) == []
