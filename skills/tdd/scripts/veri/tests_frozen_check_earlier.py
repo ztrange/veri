@@ -72,8 +72,8 @@ def _helpers_stale(held):
     # the case's file plus those siblings, so weakening the sibling's helper makes this record stale. A record
     # written from the case's own file alone still matches the first digest.
     beside = (case_identity.helper_digest(text, body),
-              case_identity.helper_digest_beside(at, text, body),
-              case_identity.helper_digest_imported(at, text, body))
+              case_identity.helper_digest_beside(case_identity.CaseText(at, text, body)),
+              case_identity.helper_digest_imported(case_identity.CaseText(at, text, body)))
     return recorded not in beside and recorded not in moved_helper.helper_digests_moved(at, text, body)
 
 

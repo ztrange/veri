@@ -70,13 +70,12 @@ Interface (a function says what it touches: text only, the tree's files, or case
                                           imported from anywhere, and a sibling's same-named one is not it. "" when git
                                           can show none of them. Asks case_history.
   tree_text(path)                         the text of the tree's file `path`; "" when it cannot be read. Reads it.
-  helper_digest_beside(name, text, body)
-                                          helper_digest over `text` (the file `name`) plus, for a Go `_test.go` file,
+  CaseText(name, text, body)              a case's body, and the text of the file `name` it is read in.
+  helper_digest_beside(case_text)         helper_digest over `text` (the file `name`) plus, for a Go `_test.go` file,
                                           the tree's other `_test.go` files in its directory, each name taken once,
                                           `text` first: the digest called_helpers' definitions give. Reads the tree's
                                           files; a sibling that cannot be read adds nothing.
-  helper_digest_imported(name, text, body)
-                                          helper_digest over `text` (the file `name`) plus the files beside it that it
+  helper_digest_imported(case_text)       helper_digest over `text` (the file `name`) plus the files beside it that it
                                           names in a `from <module> import` line, each helper name taken once, `text`
                                           first. Reads the tree's files; one that cannot be read adds nothing.
 
@@ -322,7 +321,11 @@ def tree_text(path):
         return ""
 
 
-def helper_digest_beside(name, text, body):
+CaseText = collections.namedtuple("CaseText", "name text body")
+
+
+def helper_digest_beside(case_text):
+    name, text, body = case_text
     directory = os.path.dirname(name)
     listed = sorted(os.path.normpath(os.path.join(directory, f)) for f in os.listdir(directory or "."))
     siblings = _go_siblings(os.path.normpath(name), listed)
@@ -330,7 +333,8 @@ def helper_digest_beside(name, text, body):
     return body_digest("\n".join(sorted(assertion_lines(helpers))))
 
 
-def helper_digest_imported(name, text, body):
+def helper_digest_imported(case_text):
+    name, text, body = case_text
     modules = re.findall(r"from (\w+) import ", text)
     texts = [text] + [tree_text(os.path.join(os.path.dirname(name), module + ".py")) for module in modules]
     return body_digest("\n".join(sorted(assertion_lines(first_named(texts, body)))))

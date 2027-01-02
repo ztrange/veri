@@ -117,8 +117,8 @@ def _head_record(found):
     name, case, head = found
     head_text = case_history.text_at(_HEAD, name, quiet=True)
     return body_line(name, case, head) + "\n" + frozen_record.helpers_line(
-        name, case, case_identity.helper_digest_beside(
-            name, head_text, "\n".join(case_identity.bodies_of(head_text, case))))
+        name, case, case_identity.helper_digest_beside(case_identity.CaseText(
+            name, head_text, "\n".join(case_identity.bodies_of(head_text, case)))))
 
 
 RefactoredRun = collections.namedtuple("RefactoredRun", "lines green exempt recorded_helpers rerecorded kept issue")
@@ -253,7 +253,7 @@ def _rebased_helpers_line(run, record, key, head):
     if recorded is None:
         return record
     head_text = case_history.text_at(_HEAD, name, quiet=True)
-    fresh = case_identity.helper_digest_beside(name, head_text, head)
+    fresh = case_identity.helper_digest_beside(case_identity.CaseText(name, head_text, head))
     # An origin read that fails reads empty; the pre-rebase match keeps that from re-recording a helper the
     # branch added.
     if (recorded == fresh or _helpers_at(run.pre, name, head) != recorded
