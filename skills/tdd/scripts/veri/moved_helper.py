@@ -5,19 +5,20 @@ Interface (each reads the tree's files and asks case_history):
                                           helper that revision held whose own lines, without what followed them,
                                           a file of the tree still holds as a whole helper, `text` first.
                                           Reads the tree's files; asks case_history.
-  helper_unheld(name, recorded, frozen_at, case_text)
-                                          True when a helper that the case of `case_text` (the CaseText of the file it
+  helper_unheld(frozen, case_text)        True when a helper that the case of `case_text` (the CaseText of the file it
                                           is in now) calls has left the tree's `name`, and the case no longer reaches it
-                                          as `name` last had it. The file it is reached in is the case's own file (its
+                                          as `name` last had it, `name` being that of the FrozenHelper
+                                          `frozen`. The file it is reached in is the case's own file (its
                                           package, in Go) or the one its imports name, when that defines the helper.
                                           When neither does, it is any file of the tree, unless one has gained another
-                                          definition of that name since `frozen_at`. Only the revisions of `name` from
-                                          `frozen_at` on count, from the oldest whose helpers give the digest
+                                          definition of that name since its `frozen_at`. Only the revisions of `name`
+                                          from `frozen_at` on count, from the oldest whose helpers give the digest
                                           `recorded`; False when none does. Reads the tree's files; asks case_history.
 
 Error modes: nothing is caught; case_reader's UnclosedCase and the OSError of a file or case_history reach the caller.
 """
 import ast
+import dataclasses
 import os
 import re
 
@@ -166,7 +167,16 @@ def _reaches(case_text, block, frozen_at):
         for path in paths for other in _definitions(tree_text(path), helper))
 
 
-def helper_unheld(name, recorded, frozen_at, case_text):
+@dataclasses.dataclass(frozen=True)
+class FrozenHelper:
+    """The helpers digest `recorded` of a case of `name`, frozen at the revision `frozen_at`."""
+    name: str
+    recorded: str
+    frozen_at: str
+
+
+def helper_unheld(frozen, case_text):
+    name, recorded, frozen_at = frozen.name, frozen.recorded, frozen.frozen_at
     body = case_text.body
     since = case_history.revisions(name, since=frozen_at)
     states = since + [frozen_at] if since else ["HEAD"]

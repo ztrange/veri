@@ -202,9 +202,8 @@ def _tick_finder(ledger):
     return ticked_at
 
 
-def _helper_left_changed(name, recorded, case_texts, frozen_at):
-    return bool(frozen_at) and all(
-        moved_helper.helper_unheld(name, recorded, frozen_at, case_text) for case_text in case_texts)
+def _helper_left_changed(frozen, case_texts):
+    return bool(frozen.frozen_at) and all(moved_helper.helper_unheld(frozen, case_text) for case_text in case_texts)
 
 
 def _judge_earlier(step, records, spared, ticked_at):
@@ -226,7 +225,8 @@ def _judge_earlier(step, records, spared, ticked_at):
         recorded = records.helper_digests.get((name, case))
         callers = _helper_callers(digests, nows, olds)
         unheld = recorded is not None and _helper_left_changed(
-            name, recorded, [case_identity.CaseText(moved, text, body) for body in callers], ticked_at(owner))
+            moved_helper.FrozenHelper(name, recorded, ticked_at(owner)),
+            [case_identity.CaseText(moved, text, body) for body in callers])
         if unheld or _bodies_changed(digests, nows, olds) or (recorded is not None and all(
                 _helpers_stale(_HelperRecord(name, case, recorded, text, body, moved)) for body in callers)):
             frozen = FrozenCase(name, case, digests, text, records.helper_digests)
