@@ -36,13 +36,12 @@ import json, os, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ENTRIES = os.open(os.path.join(HERE, "entries"),
-                  os.O_WRONLY | os.O_APPEND | os.O_CREAT)
+                  os.O_WRONLY | os.O_CREAT)
 TOOL = 3
 
 
 def record(code, offset):
     os.write(ENTRIES, (json.dumps([code.co_filename, code.co_firstlineno, code.co_name]) + "\\n").encode())
-    return sys.monitoring.DISABLE
 
 
 if hasattr(sys, "monitoring"):
@@ -93,7 +92,7 @@ def recorded_by_path(scratch, name):
     by_path = {}
     with open(os.path.join(scratch, name)) as recorded:
         for path, *call in map(json.loads, recorded):
-            by_path.setdefault(os.path.realpath(path), set()).add(tuple(call))
+            by_path.setdefault(path, set()).add(tuple(call))
     return by_path
 
 
