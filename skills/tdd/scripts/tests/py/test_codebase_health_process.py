@@ -663,6 +663,35 @@ def test_the_go_fast_run_keeps_the_tags_in_the_callers_goflags_beside_the_covera
     assert (code, printed.get("functions"), printed.get("functions_tested")) == (0, 2, 2)
 
 
+@pytest.mark.process("git ls-files and a fast command that runs a real go test twice")
+def test_functions_tested_of_a_go_repository_counts_once_each_function_entered_in_either_go_test_run_6694(
+        tmp_path, run_cli, monkeypatch):
+    codebase_health = importlib.import_module("veri.codebase_health")
+    monkeypatch.delenv("GOFLAGS", raising=False)
+    repo = new_repo(tmp_path / "repo")
+    files = {
+        "CLAUDE.md": "veri: fast tests: `go test ./a && go test ./b`\n",
+        "go.mod": "module example.test/m\n\ngo 1.21\n",
+        "a/a.go": ("package a\n\n"
+                   "func First() int {\n\treturn 1\n}\n\n"
+                   "func Second() int {\n\treturn 2\n}\n"),
+        "a/a_test.go": ('package a\n\nimport "testing"\n\n'
+                        "func TestBoth(t *testing.T) {\n\tFirst()\n\tSecond()\n}\n"),
+        "b/b.go": "package b\n\nfunc Own() int {\n\treturn 3\n}\n",
+        "b/b_test.go": ('package b\n\nimport (\n\t"testing"\n\n\t"example.test/m/a"\n)\n\n'
+                        "func TestOwnAndFirst(t *testing.T) {\n\tOwn()\n\ta.First()\n}\n"),
+    }
+    for name, text in files.items():
+        (repo / name).parent.mkdir(parents=True, exist_ok=True)
+        (repo / name).write_text(text)
+    commit_all(repo, "module")
+
+    code, out, err = run_cli(codebase_health, [], cwd=repo)
+
+    printed = json.loads(out or "{}")
+    assert (code, printed.get("functions"), printed.get("functions_tested")) == (0, 3, 3), err
+
+
 @pytest.mark.process("git ls-files and two real go test runs by the fast command, over one Go test cache")
 def test_the_go_fast_run_is_never_answered_from_gos_test_cache(tmp_path, run_cli, monkeypatch):
     codebase_health = importlib.import_module("veri.codebase_health")

@@ -4,6 +4,7 @@ import ast
 import collections
 import contextlib
 import fnmatch
+import glob
 import json
 import os
 import re
@@ -35,6 +36,14 @@ UNIT_SECONDS = "unit_seconds"
 RUN_KEYS = (UNIT_TESTS, UNIT_SECONDS, FUNCTIONS_TESTED)
 GO_UNDECLARING = re.compile(rb"""/\*.*?\*/|//[^\n]*|`[^`]*`|(["'])(?:\\.|[^\\])*?\1""", re.DOTALL)
 SOURCE_SUFFIXES = (PYTHON_SUFFIX, GO_SUFFIX, ".sh", ".js", ".css")
+KEEP_PROFILE = """#!/bin/sh
+"$@"
+status=$?
+for arg; do
+    case $arg in -test.coverprofile=*) cp "${{arg#*=}}" "$(mktemp {}.XXXXXX)" ;; esac
+done
+exit $status
+"""
 
 
 def is_test_file(name):
@@ -204,6 +213,24 @@ def go_dependencies(reasons):
             DEPENDENCIES_DIRECT: sum("// indirect" not in tail for tail in module_tails)}
 
 
+def keep_each_profile(scratch, profile):
+    wrapper = os.path.join(scratch, "exec")
+    with open(wrapper, "w") as script:
+        script.write(KEEP_PROFILE.format(profile))
+    os.chmod(wrapper, 0o700)
+    return wrapper
+
+
+def merge_kept_profiles(profile):
+    lines = {}
+    for kept in glob.glob(f"{profile}.*"):
+        with open(kept) as run_profile:
+            lines.update(dict.fromkeys(run_profile))
+    if lines:
+        with open(profile, "w") as merged:
+            merged.writelines(lines)
+
+
 def go_entered(profile, reasons, names):
     with reading("go tool cover", reasons, FUNCTIONS_TESTED):
         try:
@@ -225,10 +252,12 @@ def go_entered(profile, reasons, names):
 def go_fast_run_figures(command, reasons, unit_tests, names):
     with tempfile.TemporaryDirectory() as scratch:
         profile = os.path.join(scratch, "profile")
-        flags = f"{os.environ.get('GOFLAGS', '')} -coverpkg=./... -coverprofile={profile} -count=1"
+        flags = (f"{os.environ.get('GOFLAGS', '')} -coverpkg=./... -coverprofile={profile} -count=1"
+                 f" -exec={keep_each_profile(scratch, profile)}")
         run, seconds = timed_run(command, {"GOFLAGS": flags})
         if run.returncode:
             return failed_run(run.returncode, reasons)
+        merge_kept_profiles(profile)
         tested = go_entered(profile, reasons, names)
         return {UNIT_SECONDS: seconds, UNIT_TESTS: unit_tests, **tested}
 
