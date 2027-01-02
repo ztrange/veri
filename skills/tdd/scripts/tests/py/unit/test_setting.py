@@ -88,3 +88,19 @@ def test_main_exits_2_on_a_veri_toml_that_is_not_toml_with_one_stderr_line_namin
         assert len(err.splitlines()) == 1
         assert "veri.toml" in err
         assert str(refused.value) in err
+
+
+def test_main_exits_2_on_a_veri_toml_whose_bytes_are_not_utf8_with_one_stderr_line_naming_it_and_the_readers_reason(
+        run_cli, tmp_path):
+    setting = importlib.import_module("veri.setting")
+    config = tmp_path / "veri.toml"
+    config.write_bytes(b'[commands]\nfast = "\xff"\n')
+    with pytest.raises(UnicodeDecodeError) as refused, config.open("rb") as source:
+        tomllib.load(source)
+
+    code, out, err = run_cli(setting, ["commands.fast", str(tmp_path)])
+
+    assert (code, out) == (2, "")
+    assert len(err.splitlines()) == 1
+    assert "veri.toml" in err
+    assert str(refused.value) in err
