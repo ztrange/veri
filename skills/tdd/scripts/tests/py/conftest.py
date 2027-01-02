@@ -305,7 +305,11 @@ CWD_OUTSIDE_REPOSITORY = {
     "test_verify_prompt_retirements.py",
     "test_wait_ci.py",
     "test_workqueue.py",
+    "test_workqueue_lock.py",
+    "test_workqueue_next.py",
+    "test_workqueue_outside_repository.py",
     "test_workqueue_process.py",
+    "test_workqueue_rewrite.py",
 }
 
 
