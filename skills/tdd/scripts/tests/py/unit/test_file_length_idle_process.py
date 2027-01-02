@@ -45,3 +45,22 @@ def test_main_given_idle_prints_the_long_source_files_of_the_default_branch_unch
     code, out, err = run_cli(file_length, ["--idle", "7"], cwd=str(repo))
 
     assert (code, out) == (1, "idle.py 401 400\n"), err
+
+
+@pytest.mark.process("file-length --idle's git calls in a repository built by repo_builder, its commit dated")
+def test_main_given_idle_exits_2_naming_a_file_length_line_of_another_form_in_the_root_claude_md(
+        tmp_path, run_cli, monkeypatch):
+    file_length = importlib.import_module("veri.file_length")
+    repo = repo_builder.new_repo(tmp_path / "repo")
+    for name in ("GIT_AUTHOR_DATE", "GIT_COMMITTER_DATE"):
+        monkeypatch.setenv(name, f"@{int(time.time()) - 30 * 86400} +0000")
+    line = "veri: file length: 200 lines"
+    repo_builder.commit_all(repo, "base", **{"idle.py": "x\n" * 401, "CLAUDE.md": f"# notes\n\n{line}\n"})
+    repo_builder.origin_head_at(repo)
+
+    code, out, err = run_cli(file_length, ["--idle", "7"], cwd=str(repo))
+
+    assert (code, out) == (2, ""), err
+    assert line in err, err
+    (repo / "CLAUDE.md").write_text("# notes\n\nveri: file length: new 100/200, existing 400/1000\n")
+    assert run_cli(file_length, ["--idle", "7"], cwd=str(repo))[:2] == (1, "idle.py 401 400\n")

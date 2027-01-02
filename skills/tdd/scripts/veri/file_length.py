@@ -90,10 +90,10 @@ def main(argv):
         return entry.refuse(usage=USAGE)
     default = git.required_default_branch() if idle_form else None
     limits, refusal = declared_limits()
-    if idle_form:
-        return idle(argv[0], f"origin/{default}", limits[2] if limits else 400)
     if refusal:
         return entry.refuse(refusal)
+    if idle_form:
+        return idle(argv[0], f"origin/{default}", limits[2])
     found = 0
     left_out = recorded(argv[0]) if unrecorded else set()
     for old, name in listed(argv[0]):
