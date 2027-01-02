@@ -133,41 +133,55 @@ def with_fast_command(reasons, measure, *measured):
     return {}
 
 
-def coverage_data(scratch, has_one_line_function_on_line_1, reasons):
-    arcs, line_1_calls, unread = {}, {}, None
+def coverage_data(scratch, recorders, reasons):
+    arcs, line_1_calls, entries, unread = {}, {}, {}, None
     with reading("the coverage data", reasons, FUNCTIONS_TESTED):
         arcs, unread = python_coverage.measured_arcs(scratch)
-        if has_one_line_function_on_line_1 and not unread:
+        if not unread:
             try:
-                line_1_calls = python_coverage.recorded_line_1_calls(scratch)
+                if python_coverage.LINE_1_PLUGIN in recorders:
+                    line_1_calls = python_coverage.recorded_line_1_calls(scratch)
+                if python_coverage.DEFAULTS_PLUGIN in recorders:
+                    entries = python_coverage.recorded_entries(scratch)
             except FileNotFoundError:
                 unread = "coverage did not start in the fast run"
-    return arcs, line_1_calls, unread
+    return arcs, line_1_calls, entries, unread
+
+
+def needed_recorders(functions):
+    needs = {
+        python_coverage.LINE_1_PLUGIN: (python_coverage.is_one_line_function_on_line_1,
+                                        python_coverage.LINE_1_RECORDER),
+        python_coverage.DEFAULTS_PLUGIN: (python_coverage.has_default_code_on_its_body_line,
+                                          python_coverage.DEFAULTS_RECORDER),
+    }
+    every_function = [function for found in functions.values() for function in found]
+    return {name: source for name, (needed_by, source) in needs.items() if any(map(needed_by, every_function))}
 
 
 def fast_run_figures(command, reasons, functions):
     PYTEST_RAN = re.compile(rb"(\d+) (?:passed|skipped|xfailed|xpassed)\b")
     PYTEST_SUMMARY = re.compile(rb"(.*) in [\d.]+s")
-    has_one_line_function_on_line_1 = any(
-        python_coverage.is_one_line_function_on_line_1(function) for found in functions.values() for function in found)
+    recorders = needed_recorders(functions)
     with tempfile.TemporaryDirectory() as scratch:
         config = os.path.join(scratch, "coveragerc")
         with open(config, "w") as rc:
             rc.write(python_coverage.COVERAGE_CONFIG.format(os.path.join(scratch, "data"))
-                     + python_coverage.LINE_1_CONFIG * has_one_line_function_on_line_1)
-        import_path = (python_coverage.install_line_1_recorder(scratch, os.environ.get("PYTHONPATH"))
-                       if has_one_line_function_on_line_1 else {})
+                     + (f"plugins = {', '.join(recorders)}\n" if recorders else ""))
+        import_path = (python_coverage.install_recorders(scratch, os.environ.get("PYTHONPATH"), recorders)
+                       if recorders else {})
         run, seconds = timed_run(command, {**writing_no_files(), **import_path, "COVERAGE_PROCESS_START": config})
         if run.returncode:
             return failed_run(run.returncode, reasons)
-        arcs, line_1_calls, unread = coverage_data(scratch, has_one_line_function_on_line_1, reasons)
+        arcs, line_1_calls, entries, unread = coverage_data(scratch, recorders, reasons)
     ran = sum(int(count) for summary in PYTEST_SUMMARY.findall(run.stdout) for count in PYTEST_RAN.findall(summary))
     figures = {UNIT_SECONDS: seconds, **({UNIT_TESTS: ran} if ran else {})}
     if unread:
         reasons[FUNCTIONS_TESTED] = unread
         return figures
     figures[FUNCTIONS_TESTED] = sum(python_coverage.entered(function, arcs.get(os.path.abspath(name), ()),
-                                                            line_1_calls.get(os.path.realpath(name), ()))
+                                                            line_1_calls.get(os.path.realpath(name), ()),
+                                                            entries.get(os.path.realpath(name), ()))
                                     for name, found in functions.items() for function in found)
     return figures
 

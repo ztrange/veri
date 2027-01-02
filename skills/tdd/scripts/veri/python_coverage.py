@@ -1,4 +1,5 @@
 """What codebase_health has coverage.py record in the fast run, and which functions that record shows entered."""
+import ast
 import json
 import os
 import subprocess
@@ -16,7 +17,7 @@ for path in glob.glob("data.*"):
 json.dump(arcs, sys.stdout)
 """
 LINE_1_PLUGIN = "veri_codebase_health_line_1"
-LINE_1_CONFIG = f"plugins = {LINE_1_PLUGIN}\n"
+DEFAULTS_PLUGIN = "veri_codebase_health_defaults"
 LINE_1_RECORDER = """
 import json, os
 from coverage import CoveragePlugin
@@ -41,24 +42,56 @@ def coverage_init(registry, options):
     open(CALLS, "a").close()
     registry.add_dynamic_context(Recorder())
 """
+DEFAULTS_RECORDER = """
+import json, os, sys
+
+ENTRIES = os.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "entries"),
+                  os.O_WRONLY | os.O_APPEND | os.O_CREAT)
+TOOL = 3
+
+
+def record(code, offset):
+    os.write(ENTRIES, (json.dumps([code.co_filename, code.co_firstlineno, code.co_name]) + "\\n").encode())
+    return sys.monitoring.DISABLE
+
+
+sys.monitoring.use_tool_id(TOOL, "veri_codebase_health")
+sys.monitoring.register_callback(TOOL, sys.monitoring.events.PY_START, record)
+sys.monitoring.set_events(TOOL, sys.monitoring.events.PY_START)
+
+
+def coverage_init(registry, options):
+    pass
+"""
+
+
+def first_line_of(function):
+    return (function.decorator_list or [function])[0].lineno
 
 
 def is_one_line_function_on_line_1(function):
-    first_line = (function.decorator_list or [function])[0].lineno
-    return first_line == 1 and function.body[0].lineno == function.lineno
+    return first_line_of(function) == 1 and function.body[0].lineno == function.lineno
 
 
-def entered(function, arcs, line_1_calls):
+def has_default_code_on_its_body_line(function):
+    return any(isinstance(node, (ast.Lambda, ast.GeneratorExp)) and node.lineno == function.body[0].lineno
+               for node in ast.walk(function.args))
+
+
+def entered(function, arcs, line_1_calls, entries):
     if is_one_line_function_on_line_1(function):
         return function.name in line_1_calls
+    if has_default_code_on_its_body_line(function):
+        return (first_line_of(function), function.name) in entries
     first = function.body[0]
     body = range((getattr(first, "decorator_list", None) or [first])[0].lineno, function.end_lineno + 1)
     return any(start < 0 and end in body and (start, end) != (-1, function.lineno) for start, end in arcs)
 
 
-def install_line_1_recorder(scratch, import_path):
-    with open(os.path.join(scratch, LINE_1_PLUGIN + ".py"), "w") as plugin:
-        plugin.write(LINE_1_RECORDER)
+def install_recorders(scratch, import_path, recorders):
+    for name, source in recorders.items():
+        with open(os.path.join(scratch, name + ".py"), "w") as plugin:
+            plugin.write(source)
     return {"PYTHONPATH": os.pathsep.join(filter(None, [import_path, scratch]))}
 
 
@@ -68,6 +101,14 @@ def recorded_line_1_calls(scratch):
         for path, function in map(json.loads, recorded):
             calls.setdefault(path, set()).add(function)
     return calls
+
+
+def recorded_entries(scratch):
+    entries = {}
+    with open(os.path.join(scratch, "entries")) as recorded:
+        for path, *entry in map(json.loads, recorded):
+            entries.setdefault(os.path.realpath(path), set()).add(tuple(entry))
+    return entries
 
 
 def measured_arcs(scratch):
