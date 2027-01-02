@@ -1094,17 +1094,22 @@ def test_check_earlier_refuses_a_case_as_unheld_only_when_every_candidate_caller
     go_case = "func TestH(t *testing.T) {\n\tcheck(t, 1)\n\t_ = `\n}\n`\n\ttail(t, 2)\n}\n"
     py_tail = "def tail(x):\n    return x + 2\n"
     py_case = PY_CASE + "\n\nRESULT = tail(2)\n"
+    go_both = go_case.replace("\t_ = `", "\ttail(t, 2)\n\t_ = `")
+    py_both = py_case.replace("\n\n\nRESULT", "\n    tail(2)\n\n\nRESULT")
+    go = (GO_SUITE, "TestH", GO_HEAD, GO_CHECK, go_tail)
+    go_move = ("checks.go", GO_HEAD, GO_HEAD, lambda text: reader.brace_cut_go(text[text.index("func TestH("):]))
+    py = ("tests/test_calc.py", "test_h", "", PY_CHECK, py_tail)
+    py_move = ("tests/helpers.py", "", "from helpers import tail\n\n\n",
+               lambda text: dict(reader.old_cut_cases_all(text))["test_h"])
     shapes = {
-        "only the whole body calls the moved helper": (
-            GO_SUITE, "TestH", GO_HEAD, GO_CHECK, go_tail, go_case, "checks.go", GO_HEAD, GO_HEAD,
-            lambda text: reader.brace_cut_go(text[text.index(go_case):])),
-        "only the earlier cut calls the moved helper": (
-            "tests/test_calc.py", "test_h", "", PY_CHECK, py_tail, py_case, "tests/helpers.py", "",
-            "from helpers import tail\n\n\n", lambda text: dict(reader.old_cut_cases_all(text))["test_h"]),
+        "only the whole body calls the moved helper": (*go, go_case, *go_move),
+        "only the earlier cut calls the moved helper": (*py, py_case, *py_move),
+        "both Go bodies call the moved helper": (*go, go_both, *go_move),
+        "both Python bodies call the moved helper": (*py, py_both, *py_move),
     }
     checked = {}
     for shape, (source, name, head, kept, moved, case, home, home_head, new_head, cut) in shapes.items():
-        root = tmp_path / name
+        root = tmp_path / str(len(checked))
         root.mkdir()
         repo = _based(root, fed_commits)
         text = head + kept + "\n\n" + moved + "\n\n" + case
@@ -1128,7 +1133,11 @@ def test_check_earlier_refuses_a_case_as_unheld_only_when_every_candidate_caller
         repo.commit("move one helper, changing it")
         checked[shape] = run_cli(tests_frozen, ["check-earlier", str(ledger), "--step", later], cwd=root)[:2]
 
-    assert checked == dict.fromkeys(shapes, (0, ""))
+    assert checked == {
+        "only the whole body calls the moved helper": (0, ""),
+        "only the earlier cut calls the moved helper": (0, ""),
+        "both Go bodies call the moved helper": (1, "TestH (%s)\n" % earlier),
+        "both Python bodies call the moved helper": (1, "test_h (%s)\n" % earlier)}
 
 
 def test_rerecord_earlier_drops_the_helpers_line_of_a_case_that_calls_no_helper_any_more_so_check_earlier_exits_0_6833(
