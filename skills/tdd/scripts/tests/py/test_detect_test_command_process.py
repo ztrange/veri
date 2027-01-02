@@ -146,3 +146,24 @@ def test_in_a_runs_worktree_each_claude_md_line_is_read_at_the_recorded_branch_b
         (0, "base-fast\n", ""), (0, "base-all\n", ""), (0, "base-one\n", ""), (0, "base-quiet\n", ""), (3, "", ""),
         (0, "uncommitted-fast\n", ""), (0, "uncommitted-lint\n", "")]
     assert importlib.import_module("veri.detect_test_command").resolved("fast", "", str(recorded)) == b"base-fast"
+
+
+@pytest.mark.process("git init, commit and worktree add run for real in a scratch repository, then detect-test-command.sh in its linked worktree")
+def test_in_a_runs_worktree_a_claude_md_symlink_at_the_branch_base_is_read_through_to_the_file_that_base_holds_6840(tmp_path):
+    main = new_repo(tmp_path / "main")
+    (main / "CLAUDE.md").symlink_to("docs/AGENTS.md")
+    older = commit_all(main, "older line", **{"docs__AGENTS.md": "veri: fast tests: older-fast\n"})
+    base = commit_all(main, "the branch base", **{"docs__AGENTS.md": "veri: fast tests: base-fast\n"})
+    wt = main / ".tdd" / "wt" / "7"
+    git(main, "worktree", "add", "-q", "-b", "tdd/7-x", str(wt), base)
+    (wt / "CLAUDE.md").unlink()
+    (wt / "CLAUDE.md").symlink_to("docs/BRANCH.md")
+    commit_all(wt, "the branch's own link and lines", **{"docs__AGENTS.md": "veri: fast tests: branch-fast\n",
+                                                         "docs__BRANCH.md": "veri: fast tests: retargeted-fast\n"})
+    (wt / "docs" / "AGENTS.md").write_text("veri: fast tests: uncommitted-fast\n")
+    git(main, "reset", "-q", "--hard", older)
+    (main / ".tdd" / "issue-7-branch-base").write_text(base + "\n")
+
+    done = subprocess.run([SHIM, "--tier", "fast"], capture_output=True, text=True, cwd=wt)
+
+    assert (done.returncode, done.stdout, done.stderr) == (0, "base-fast\n", "")
