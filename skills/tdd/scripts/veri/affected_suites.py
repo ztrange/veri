@@ -179,16 +179,27 @@ def docstring_names(path, name):
     return re.search(r"(?<!\w)veri/%s\.py(?!\w)" % name, docstring) is not None
 
 
+def loads(path, name):
+    return re.search(rb"veri\.%s(?!\w)" % name.encode(), stem_walk.read(path)) is not None
+
+
+def split_of(path, name, longer):
+    fitting = [m for m in longer if basename(path).startswith(("test_%s.py" % m, "test_%s_" % m))]
+    if not fitting or docstring_names(path, name):
+        return True
+    return loads(path, name) and not any(docstring_names(path, m) or loads(path, m) for m in fitting)
+
+
 def pytest_files_of(name):
     """The test files of module <name>: test_<name>.py, unit/test_<name>.py, test_<name>_*.py in both directories but
     unit/test_<name>_process.py and the files of a veri/ module whose name <name> prefixes (unless the file's docstring
-    names veri/<name>.py), and every process test file naming the module (#4425)."""
+    names veri/<name>.py, or names no such module and the text names veri.<name> and none of them), and every process
+    test file naming the module (#4425)."""
     unsplit = "%s/test_%s_process.py" % (PYTEST_DIRS[1], name)
-    longer = tuple("test_%s%s" % (module, end) for module in (basename(p, ".py") for p in suites(VERI_MODULES))
-                   if module.startswith(name + "_") for end in (".py", "_"))
+    longer = [m for m in (basename(p, ".py") for p in suites(VERI_MODULES)) if m.startswith(name + "_")]
     return [s for d in PYTEST_DIRS for s in existing("%s/test_%s.py" % (d, name))] + [
         s for d in PYTEST_DIRS for s in suites("%s/test_%s_*.py" % (d, name))
-        if s != unsplit and (not basename(s).startswith(longer) or docstring_names(s, name))] + process_files_of(name)
+        if s != unsplit and split_of(s, name, longer)] + process_files_of(name)
 
 
 IMPORT = re.compile(rb"^[ \t]*(?:import|from)[ \t]+(\w+)", re.M)
