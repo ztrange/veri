@@ -2,5 +2,5 @@
 
 - [x] Every case of `skills/tdd/scripts/tests/py/unit/test_coupling.py` as the issue measured it, those that commit 5b9c3a72c9 (#6866) moved unchanged into its siblings `unit/test_coupling_*.py` included, drives the code through `coupling.main` over two small files and the `range_git` fake: the 12 test functions of `unit/test_coupling_tuple_forms.py` that call `coupling.invoking` keep their names, parameters and expected answer (counted: exit 0 and the `mutual:` line; not counted: exit 3 and no output), and the script in *The check* of `specs/prd-071.md` prints nothing and exits 0 for `test_coupling.py` and for each sibling; test-only, no production change ⟦diff-checked⟧ ⟦criterion 1⟧
 - [ ] `make test TESTS="skills/tdd/scripts/tests/py/unit/test_coupling.py"` exits 0, and so does the same command on each `unit/test_coupling_*.py` ⟦full-suite⟧ ⟦criterion 2⟧
-- [ ] Outside `skills/tdd/scripts/tests/` and `.tdd/` the branch's diff deletes lines only, save import lines ⟦diff-checked⟧ ⟦criterion 3⟧
+- [x] Outside `skills/tdd/scripts/tests/` and `.tdd/` the branch's diff deletes lines only, save import lines ⟦diff-checked⟧ ⟦criterion 3⟧
 - [ ] No test case or parameter of `unit/test_coupling.py` and its `unit/test_coupling_*.py` siblings is deleted or added against the branch base, so the PR body owes no deleted case a kept one ⟦diff-checked⟧ ⟦criterion 4⟧
