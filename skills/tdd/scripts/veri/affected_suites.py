@@ -175,10 +175,14 @@ def pytest_skill_readers():
 
 def pytest_files_of(name):
     """The test files of module <name>: test_<name>.py, unit/test_<name>.py, test_<name>_*.py in both directories but
-    unit/test_<name>_process.py, and every process test file naming the module (#4425)."""
+    unit/test_<name>_process.py and the files of a veri/ module whose name <name> prefixes, and every process test file
+    naming the module (#4425)."""
     unsplit = "%s/test_%s_process.py" % (PYTEST_DIRS[1], name)
+    longer = tuple("test_%s%s" % (module, end) for module in (basename(p, ".py") for p in suites(VERI_MODULES))
+                   if module.startswith(name + "_") for end in (".py", "_"))
     return [s for d in PYTEST_DIRS for s in existing("%s/test_%s.py" % (d, name))] + [
-        s for d in PYTEST_DIRS for s in suites("%s/test_%s_*.py" % (d, name)) if s != unsplit] + process_files_of(name)
+        s for d in PYTEST_DIRS for s in suites("%s/test_%s_*.py" % (d, name))
+        if s != unsplit and not basename(s).startswith(longer)] + process_files_of(name)
 
 
 IMPORT = re.compile(rb"^[ \t]*(?:import|from)[ \t]+(\w+)", re.M)
