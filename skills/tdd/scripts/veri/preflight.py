@@ -1,5 +1,6 @@
 """preflight.sh's computation, run in-process."""
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
+import contextlib
 import os
 import sys
 from typing import NamedTuple
@@ -12,6 +13,7 @@ import github_outage
 import leaf_launch_env
 import pinned_scripts
 import preflight_support
+import restart_marker
 import run_dir
 import run_pins
 import stack_branch
@@ -205,8 +207,11 @@ def main(argv):
         # Unmarked: the stage's lines would create the worktree's directory, which a stop before step 3 must not leave.
         # A conductor's launch has made it (its pid file) before preflight runs, so every launched preflight is marked.
         return stopping(run, argv, wt)
-    return event.stage("preflight", lambda: stopping(run, argv, wt),
+    code = event.stage("preflight", lambda: stopping(run, argv, wt),
                        event.RunPlace(wt, event.context(tunables.with_values(VERI_ISSUE=n))))
+    with contextlib.suppress(FileNotFoundError):
+        restart_marker.clear(wt)
+    return code
 
 
 def stopping(step, *args):
