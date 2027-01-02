@@ -19,6 +19,8 @@ from git import git
 
 USAGE = "usage: rebase-onto-default.sh [--graded-only] | --resolved <onto-sha>"
 IS_ANCESTOR = "--is-ancestor"
+FETCH_ATTEMPTS = 3
+NOTHING_TO_DO = 3
 refuse = functools.partial(entry.refuse, prefix="rebase-onto-default: ")
 
 
@@ -137,7 +139,7 @@ def record_branch_base(onto, done, doing=None):
         try:
             run_pins.write_branch_base(main, issue, onto)
         except OSError as error:
-            doing = doing or f"{'up to date with' if done == 3 else 'rebased onto'} {onto}, but"
+            doing = doing or f"{'up to date with' if done == NOTHING_TO_DO else 'rebased onto'} {onto}, but"
             return refuse(f"{doing} could not re-record"
                           f" the branch base {record}: {error.strerror}")
     return done
@@ -220,7 +222,7 @@ def resolve_onto():
     if down:
         onto = output("rev-parse", default)
     else:
-        for _ in range(3):
+        for _ in range(FETCH_ATTEMPTS):
             if git("fetch", "-q", "origin", text=True,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode != 0:
                 return None, refuse("git fetch of origin failed")
@@ -312,7 +314,7 @@ def rebase(argv):
         return refused
     if git("merge-base", IS_ANCESTOR, onto, "HEAD", text=True).returncode == 0:
         # Up to date still re-records: a rebase whose record write failed must not leave the old base behind.
-        return record_branch_base(onto, 3)
+        return record_branch_base(onto, NOTHING_TO_DO)
     pre = output("rev-parse", "HEAD")
     held = held_duplicates(pre, branch_base(onto))
     if held:
