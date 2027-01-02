@@ -78,7 +78,6 @@ import setting
 PYTEST_DIR = paths.PY_TESTS
 THOSE_PATHS = "<those paths>"
 OWN = (os.fsencode('make test TESTS="%s"' % THOSE_PATHS), b'make test TESTS="<pytest file or node id>"')
-OWN_FULL = b"make test"
 UNDECLARED = b"the test command"
 NO_RUNNER = "no runner owns"
 NO_RESULT = "no result: no path had a runner"
@@ -149,7 +148,8 @@ def full_line(root=".", branch_base=""):
     project, own = _at_base(branch_base, root)
     if own and not branch_base:
         declared = detect_test_command.toml_command(root, detect_test_command.ALL_TIER)
-        return OWN_FULL if declared is None else os.fsencode(declared)
+        own_full = b"make test"
+        return own_full if declared is None else os.fsencode(declared)
     return detect_test_command.resolved(detect_test_command.ALL_TIER, None, project()) or UNDECLARED
 
 
