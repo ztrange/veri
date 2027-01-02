@@ -256,3 +256,12 @@ def test_an_event_log_step_cost_cannot_decode_exits_2_printing_nothing(run_cli, 
     _events(scratch, THREE_FULL + ["step \xff|1.00|1.00|1.00"])
     code, out, _ = _cli(run_cli, run_affordable, scratch, "4")
     assert (code, out) == (2, "")
+
+
+def test_planning_leaves_are_never_a_full_step_so_with_no_finished_full_step_it_exits_3_printing_nothing_6873(run_cli, scratch, run_affordable):
+    seen = {}
+    for planning in ("|0.72|0.76|1.05", "|0.72|0.76|1.01|1.04"):
+        _events(scratch, [planning, "step one|0.11|0.11"])
+        for remaining in ("34", "1", "0"):
+            seen[planning, remaining] = run_cli(run_affordable, [remaining], env={"VERI_RUN_BUDGET": "3"}, cwd=scratch)
+    assert seen == dict.fromkeys(seen, (3, "", ""))
