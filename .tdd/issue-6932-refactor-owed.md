@@ -7,3 +7,4 @@
 - test-only | Duplicated Code: Extract Function — the `*_1605` refusal cases in `test_rebase_onto_default.py` repeat the same run, read-stderr and one-line assertion sequence, in code from before this cycle
 - test-only | Duplicated Code: Extract Function — the two `*_1605` rebase-refusal cases repeat the same `git rebase` and `--git-path` override table, in code from before this cycle
 - test-only | Large Module: Extract Class — `test_rebase_onto_default.py` is 721 lines, over the 400-line threshold
+taken | Magic Literal: Replace Magic Literal — `3` is written in `resolve_onto` (`range(3)`, the fetch attempts), `record_branch_base` (`done == 3`) and `rebase` (`record_branch_base(onto, 3)`) in `rebase_onto_default.py`; name the retry count and the up-to-date exit code separately, since they are unrelated values
