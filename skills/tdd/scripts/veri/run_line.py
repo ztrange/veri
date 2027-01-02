@@ -31,7 +31,8 @@ Interface:
   full_line(root=".", branch_base="")
                           the full test command a verifier runs, as bytes: the repo's all-tier command, read as
                           run_lines reads its lines (at <branch_base>, declared lines only, BaseUnresolved likewise),
-                          or `the test command` when it declares none. veri's own tree declares `make test`.
+                          or `the test command` when it declares none. In veri's own tree with no <branch_base> it is
+                          `make test`, no file read.
                           With <branch_base> the `all` command of that commit's veri.toml comes ahead of the line, as in
                           run_lines.
   run_lines(root=".", branch_base="")
@@ -77,6 +78,7 @@ import setting
 PYTEST_DIR = paths.PY_TESTS
 THOSE_PATHS = "<those paths>"
 OWN = (os.fsencode('make test TESTS="%s"' % THOSE_PATHS), b'make test TESTS="<pytest file or node id>"')
+OWN_FULL = b"make test"
 UNDECLARED = b"the test command"
 NO_RUNNER = "no runner owns"
 NO_RESULT = "no result: no path had a runner"
@@ -136,7 +138,9 @@ def lint_command(root=".", branch_base=""):
 
 
 def full_line(root=".", branch_base=""):
-    project, _ = _at_base(branch_base, root)
+    project, own = _at_base(branch_base, root)
+    if own and not branch_base:
+        return OWN_FULL
     return detect_test_command.resolved(detect_test_command.ALL_TIER, None, project) or UNDECLARED
 
 

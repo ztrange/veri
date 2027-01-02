@@ -1,7 +1,7 @@
 """detect-test-command.sh's computations, run in-process.
 
 A tier's command is taken from `[commands]` of veri.toml, then the CLAUDE.md line, then inference where there is one.
-A run reads both files at its recorded branch base (held_at_base).
+A run reads both files at its recorded branch base (setting.held_at_base).
 """
 if __name__ == "__main__": __import__("runpy").run_path(__import__("sys").path[0] + "/pycache_prefix.py")
 import collections
@@ -142,47 +142,9 @@ def infer(root):
         raise Answer(b"python3 -m unittest discover -q")
 
 
-def held_at(root, commit, path):
-    """The bytes <commit> holds at <path>, a symlink read through to the file it points to: one leading outside the
-    tree to the file on disk, None when there is no such file."""
-    import git
-
-    shown = git.git("cat-file", "--batch", "--follow-symlinks", cwd=root, capture_output=True, check=True,
-                    input=os.fsencode(commit) + b":" + os.fsencode(path) + b"\n")
-    header, _, body = shown.stdout.partition(b"\n")
-    if header.startswith(b"symlink "):
-        target = os.path.join(root, os.fsdecode(body[:-1]))
-        return read(target) if os.path.isfile(target) else None
-    return body
-
-
-def names_commit(root, commit):
-    import git
-
-    return git.ok("rev-parse", "--verify", "--quiet", commit + "^{commit}", cwd=root)
-
-
-def held_at_base(root, path):
-    """<path>'s bytes at the recorded branch base when <root> is a run's worktree holding a record, else None."""
-    run = re.fullmatch(r"(.*)/\.tdd/wt/(\d+)", os.path.abspath(root))
-    if not run or not os.path.exists(at(root, ".git")):
-        return None
-    import run_dir
-    import run_pins
-
-    try:
-        base = run_pins.branch_base(run[2], run[1])
-    except FileNotFoundError:
-        return None
-    if not names_commit(root, base):
-        raise ValueError("%s names no commit git can resolve"
-                         % run_dir.issue_file(run[1], run[2], run_pins.BRANCH_BASE))
-    return held_at(root, base, path) or b""
-
-
 def toml_command(root, key, text=None):
     if text is None:
-        text = held_at_base(root, setting.FILE)
+        text = setting.held_at_base(root, setting.FILE)
     if text is None:
         return setting.value_of(root, "commands", key)
     return setting.value_in(text, "commands", key)
@@ -191,7 +153,7 @@ def toml_command(root, key, text=None):
 def claude_md_of(root, path=None):
     """The CLAUDE.md bytes <root>'s lines are read from: held_at_base's, else its working tree's, else None."""
     path = path or at(root, CLAUDE_MD)
-    text = held_at_base(root, CLAUDE_MD)
+    text = setting.held_at_base(root, CLAUDE_MD)
     return read(path) if text is None and os.path.isfile(path) else text
 
 
@@ -269,7 +231,7 @@ def at_commit(tier, issue, root, commit):
 
     import git
 
-    if not names_commit(root, commit):
+    if not setting.names_commit(root, commit):
         raise Unresolved(commit)
     # Every file decide() reads at a root, besides the tests/ directory's test_*.py files.
     read_at = (setting.FILE, CLAUDE_MD, PACKAGE_JSON, "pnpm-lock.yaml", "yarn.lock", "Makefile", "pytest.ini",
@@ -282,7 +244,7 @@ def at_commit(tier, issue, root, commit):
             _, kind, _ = meta.split()
             if kind != b"blob":
                 continue
-            held = held_at(root, commit, path)
+            held = setting.held_at(root, commit, path)
             if held is None:
                 continue
             with open(os.path.join(snapshot, os.fsdecode(path)), "wb") as f:
