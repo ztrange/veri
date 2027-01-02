@@ -140,17 +140,27 @@ def held_at(root, commit, path):
     return body
 
 
+def names_commit(root, commit):
+    import git
+
+    return git.ok("rev-parse", "--verify", "--quiet", commit + "^{commit}", cwd=root)
+
+
 def held_at_base(root, path):
     """<path>'s bytes at the recorded branch base when <root> is a run's worktree holding a record, else None."""
     run = re.fullmatch(r"(.*)/\.tdd/wt/(\d+)", os.path.abspath(root))
     if not run or not os.path.exists(at(root, ".git")):
         return None
+    import run_dir
     import run_pins
 
     try:
         base = run_pins.branch_base(run[2], run[1])
     except FileNotFoundError:
         return None
+    if not names_commit(root, base):
+        raise ValueError("%s names no commit git can resolve"
+                         % run_dir.issue_file(run[1], run[2], run_pins.BRANCH_BASE))
     return held_at(root, base, path) or b""
 
 
@@ -235,7 +245,7 @@ def at_commit(tier, issue, root, commit):
 
     import git
 
-    if not git.ok("rev-parse", "--verify", "--quiet", commit + "^{commit}", cwd=root):
+    if not names_commit(root, commit):
         raise Unresolved(commit)
     with tempfile.TemporaryDirectory() as snapshot:
         os.mkdir(os.path.join(snapshot, "tests"))

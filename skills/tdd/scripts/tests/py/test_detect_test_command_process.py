@@ -265,3 +265,26 @@ def test_in_a_runs_worktree_veri_toml_is_read_at_the_recorded_branch_base_6840(t
             detect("8", "fast"), detect("8", "lint"), detect("9", "fast")] == [
         (0, "base-fast\n", ""), (0, "claude-all\n", ""), (3, "", ""),
         (0, "claude-fast\n", ""), (3, "", ""), (0, "uncommitted-fast\n", "")]
+
+
+@pytest.mark.process("git init, commit and worktree add run for real in a scratch repository, then detect-test-command.sh in its linked worktree")
+def test_in_a_runs_worktree_a_recorded_branch_base_naming_no_commit_exits_2_naming_the_record_6840(tmp_path):
+    def toml(prefix):
+        return "[commands]\nfast = '%s-fast'\nlint = '%s-lint'\n" % (prefix, prefix)
+
+    main = new_repo(tmp_path / "main")
+    base = commit_all(main, "the branch base", **{"veri.toml": toml("base")})
+    wt = main / ".tdd" / "wt" / "7"
+    git(main, "worktree", "add", "-q", "-b", "tdd/7-x", str(wt), base)
+    commit_all(wt, "the branch's own files", **{"veri.toml": toml("branch"), "Makefile": "test:\n\ttrue\n"})
+    (wt / "veri.toml").write_text(toml("uncommitted"))
+    (wt / "CLAUDE.md").write_text("veri: fast tests: claude-fast\nveri: lint: claude-lint\n")
+    tree = git(main, "rev-parse", base + "^{tree}")
+
+    def detect(recorded, tier):
+        (main / ".tdd" / "issue-7-branch-base").write_text(recorded + "\n")
+        done = subprocess.run([SHIM, "--tier", tier], capture_output=True, text=True, cwd=wt)
+        return done.returncode, done.stdout, ".tdd/issue-7-branch-base" in done.stderr
+
+    assert [detect(recorded, tier) for recorded in ("0" * 40, "", tree) for tier in ("fast", "lint")] == [
+        (2, "", True)] * 6
