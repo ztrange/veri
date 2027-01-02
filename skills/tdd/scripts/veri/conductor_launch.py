@@ -23,6 +23,7 @@ import leg_tmpdir
 import metrics_sessions
 import pid_file as pids
 import pinned_scripts
+import pointer_comment
 import redaction
 import requirements
 import run_dir
@@ -115,6 +116,7 @@ def launch(base, issue, commit, handover=NO_HANDOVER):
     text = prompt(base, issue, commit)
     if text is None:
         return 2
+    pointer_comment.name_session(issue)
     run_state = os.path.join(event.toplevel(), ".tdd")
     os.makedirs(run_state, exist_ok=True)
     sweep_dead_runs(run_state)
