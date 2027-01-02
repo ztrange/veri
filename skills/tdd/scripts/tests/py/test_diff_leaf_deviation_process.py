@@ -5,6 +5,8 @@ import subprocess
 
 import pytest
 
+from repo_builder import new_repo
+
 
 def git(repo, *args):
     return subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
@@ -16,7 +18,7 @@ def test_issue_3351_one_commit_since_the_step_base_exits_3_writes_no_event_and_s
     diff_leaf_deviation = importlib.import_module("veri.diff_leaf_deviation")
     repo = tmp_path / "repo"
     (repo / ".tdd").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     ledger = repo / ".tdd" / "issue-42.md"
     ledger.write_text("# Plan for #42\n\n- [ ] a cog exists ⟦diff-checked⟧ ⟦criterion 1⟧\n")
     git(repo, "add", ".")
@@ -38,7 +40,7 @@ def test_issue_3351_two_commits_since_the_step_base_exit_0_append_one_event_and_
     diff_leaf_deviation = importlib.import_module("veri.diff_leaf_deviation")
     repo = tmp_path / "repo"
     (repo / ".tdd").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     ledger = repo / ".tdd" / "issue-42.md"
     ledger.write_text("# Plan for #42\n\n- [ ] a cog exists ⟦diff-checked⟧ ⟦criterion 1⟧\n")
     git(repo, "add", ".")
@@ -65,7 +67,7 @@ def test_issue_3351_one_commit_touching_the_ledger_exits_0_and_appends_one_event
     diff_leaf_deviation = importlib.import_module("veri.diff_leaf_deviation")
     repo = tmp_path / "repo"
     (repo / ".tdd").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     ledger = repo / ".tdd" / "issue-42.md"
     ledger.write_text("# Plan for #42\n\n- [ ] a cog exists ⟦diff-checked⟧ ⟦criterion 1⟧\n")
     git(repo, "add", ".")
@@ -89,7 +91,7 @@ def test_issue_3351_no_commit_since_the_step_base_exits_3_and_appends_no_event(t
     diff_leaf_deviation = importlib.import_module("veri.diff_leaf_deviation")
     repo = tmp_path / "repo"
     (repo / ".tdd").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     ledger = repo / ".tdd" / "issue-42.md"
     ledger.write_text("# Plan for #42\n\n- [ ] a cog stays unchanged ⟦diff-checked⟧ ⟦criterion 1⟧\n")
     git(repo, "add", ".")
@@ -107,7 +109,7 @@ def test_issue_3351_a_nonexistent_base_sha_exits_2_naming_the_git_failure_and_ap
     diff_leaf_deviation = importlib.import_module("veri.diff_leaf_deviation")
     repo = tmp_path / "repo"
     (repo / ".tdd").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     (repo / ".tdd" / "issue-42.md").write_text("# Plan for #42\n")
     git(repo, "add", ".")
     git(repo, "commit", "-q", "-m", "plan: scope #42 (#42)")

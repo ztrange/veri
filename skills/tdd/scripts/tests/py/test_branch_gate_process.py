@@ -7,6 +7,7 @@ import subprocess
 import pytest
 
 from conftest import SCRIPTS
+from repo_builder import new_repo
 
 LEDGER = "# Plan for #12\n\n- [x] one ⟦criterion 1⟧\n- [ ] the full suite is green ⟦full-suite⟧ ⟦criterion 2⟧\n"
 
@@ -28,7 +29,7 @@ def test_4030_a_local_full_run_is_started_detached_waited_on_and_timed_or_stops_
     real = fused.run_script
     wt = tmp_path / ".tdd" / "wt" / "12"
     (wt / ".tdd").mkdir(parents=True)
-    subprocess.run(["git", "init", "-q"], cwd=wt, capture_output=True, check=True, timeout=60)
+    new_repo(wt)
     (wt / ".tdd" / "issue-12.md").write_text(LEDGER)
     (wt / ".tdd" / "issue-12-preflight").write_text("worktree=%s\nfast_cmd=make unit\n" % wt)
     full = "sh -c 'echo suite-said-%d; exit %d'" % (status, status)

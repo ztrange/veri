@@ -6,6 +6,7 @@ import subprocess
 import pytest
 
 from conftest import SCRIPTS
+from repo_builder import new_repo
 
 # add-ledger-step.sh reads the verified plan's size from the newest plan commit, so each repository's seed is one.
 PLAN_SUBJECT = "plan: scope #42 into 3 steps (#42)"
@@ -28,7 +29,8 @@ def test_cli_run_through_a_symlink_to_the_skill_directory_from_another_cwd_rewri
         (tmp_path / name / "l.md").write_text(SEED)
     env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com",
            "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@example.com"}
-    for args in (["init", "-q"], ["add", "in-place/l.md", "elsewhere/l.md"], ["commit", "-q", "-m", PLAN_SUBJECT]):
+    new_repo(tmp_path)
+    for args in (["add", "in-place/l.md", "elsewhere/l.md"], ["commit", "-q", "-m", PLAN_SUBJECT]):
         subprocess.run(["git", *args], cwd=tmp_path, env=env, capture_output=True, check=True)
 
     answers = {}
@@ -65,7 +67,7 @@ def test_cli_3618_step_added_while_the_conductor_is_live_is_committed_and_surviv
     ledger = wt / ".tdd" / "issue-42.md"
     ledger.write_text(SEED)
     (wt / "other.txt").write_text("one\n")
-    git("init", "-q")
+    new_repo(wt)
     git("add", "-A", "-f")
     git("commit", "-q", "-m", PLAN_SUBJECT)
 
@@ -104,7 +106,7 @@ def test_cli_3618_stdout_states_the_committed_step_is_durable_naming_the_commit(
 
     ledger = wt / ".tdd" / "issue-42.md"
     ledger.write_text(SEED)
-    git("init", "-q")
+    new_repo(wt)
     git("add", "-A", "-f")
     git("commit", "-q", "-m", PLAN_SUBJECT)
 
@@ -140,7 +142,7 @@ def test_cli_3618_stderr_says_not_durable_and_makes_no_durable_claim_when_the_co
 
     ledger = wt / ".tdd" / "issue-42.md"
     ledger.write_text(SEED)
-    git("init", "-q")
+    new_repo(wt)
     git("add", "-A", "-f")
     git("commit", "-q", "-m", PLAN_SUBJECT)
     hook = wt / ".git" / "hooks" / "pre-commit"
@@ -184,7 +186,7 @@ def test_cli_3618_step_added_by_the_live_conductor_itself_is_left_uncommitted(tm
 
     ledger = wt / ".tdd" / "issue-42.md"
     ledger.write_text(SEED)
-    git("init", "-q")
+    new_repo(wt)
     git("add", "-A", "-f")
     git("commit", "-q", "-m", PLAN_SUBJECT)
     head = git("rev-parse", "HEAD")

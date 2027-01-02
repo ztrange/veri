@@ -6,6 +6,8 @@ import sys
 
 import pytest
 
+from repo_builder import new_repo
+
 FILES = {"a.py": "x = 1\n", "pkg/b.py": "y = 2\n", "notes.txt": "plain\n"}
 
 
@@ -19,7 +21,7 @@ def repository(root, files, mtime):
     for name, text in files.items():
         (root / name).parent.mkdir(parents=True, exist_ok=True)
         (root / name).write_text(text)
-    subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+    new_repo(root)
     subprocess.run(["git", "add", "."], cwd=root, check=True)
     for name in files:
         os.utime(root / name, (mtime, mtime))

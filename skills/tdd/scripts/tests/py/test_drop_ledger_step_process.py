@@ -5,6 +5,7 @@ import subprocess
 import pytest
 
 from conftest import SCRIPTS
+from repo_builder import new_repo
 
 SEED = (
     "# Plan for #42\n\n"
@@ -21,7 +22,7 @@ IDENT = {"GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@example.com",
 @pytest.mark.process("drop-ledger-step.sh run on a ledger committed in a scratch git repository")
 def test_issue_3692_drop_ledger_step_removes_the_named_unchecked_step_and_keeps_every_other_line(tmp_path):
     git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.com"]
-    subprocess.run([*git, "init", "-q"], cwd=tmp_path, check=True)
+    new_repo(tmp_path)
     (tmp_path / "l.md").write_text(SEED)
     subprocess.run([*git, "add", "l.md"], cwd=tmp_path, check=True)
     subprocess.run([*git, "commit", "-q", "-m", "plan"], cwd=tmp_path, check=True)
@@ -36,7 +37,7 @@ def test_issue_3692_drop_ledger_step_removes_the_named_unchecked_step_and_keeps_
 
 @pytest.mark.process("drop-ledger-step.sh refusals, on a ledger in a scratch git repository")
 def test_issue_3692_drop_ledger_step_refuses_bad_calls_and_changes_nothing(tmp_path):
-    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    new_repo(tmp_path)
     ledger = tmp_path / "l.md"
     ledger.write_text(SEED)
     script = str(SCRIPTS / "drop-ledger-step.sh")
@@ -64,7 +65,7 @@ def test_issue_3692_drop_ledger_step_commits_the_removal_as_a_plan_commit_holdin
     def out(*args):
         return subprocess.run([*git, *args], cwd=tmp_path, check=True, capture_output=True, text=True).stdout
 
-    subprocess.run([*git, "init", "-q"], cwd=tmp_path, check=True)
+    new_repo(tmp_path)
     (tmp_path / "l.md").write_text(SEED)
     (tmp_path / "other.txt").write_text("committed\n")
     out("add", "l.md", "other.txt")

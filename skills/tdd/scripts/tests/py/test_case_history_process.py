@@ -5,6 +5,8 @@ import subprocess
 
 import pytest
 
+from repo_builder import new_repo
+
 
 def git(repo, *args):
     return subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
@@ -16,7 +18,7 @@ def test_the_queries_answer_over_a_repository_of_three_commits(tmp_path, monkeyp
     case_history = importlib.import_module("veri.case_history")
     repo = tmp_path / "repo"
     (repo / ".tdd").mkdir(parents=True)
-    git(repo, "init", "-q", "-b", "main")
+    new_repo(repo)
     suite, ledger = repo / "test_x.py", repo / ".tdd" / "issue-7.md"
     ledger.write_text("- [ ] one\n- [ ] two\n")
     git(repo, "add", ".")
@@ -57,7 +59,7 @@ def test_the_queries_answer_over_a_repository_of_three_commits(tmp_path, monkeyp
 @pytest.mark.process("git")
 def test_paths_changed_answers_a_rename_as_both_of_its_paths_6647(tmp_path, monkeypatch):
     case_history = importlib.import_module("veri.case_history")
-    git(tmp_path, "init", "-q", "-b", "main")
+    new_repo(tmp_path)
     (tmp_path / "test_held.py").write_text("def test_one():\n    assert 1\n")
     git(tmp_path, "add", ".")
     git(tmp_path, "commit", "-q", "-m", "plan: scope")

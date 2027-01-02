@@ -6,6 +6,7 @@ import pytest
 
 from conftest import SCRIPTS
 from gh_login import answer_user
+from repo_builder import new_repo
 
 GITIGNORE = SCRIPTS.parents[2] / ".gitignore"
 IGNORED = (".tdd/issue-1-pr-body.md", ".tdd/issue-1-spec.md", ".tdd/issue-1-pairs.md", ".tdd/issue-1-mutations.md",
@@ -15,7 +16,7 @@ COMMITTED = (".tdd/issue-1.md", ".tdd/issue-1-added.md", ".tdd/issue-1-refactor-
 
 @pytest.mark.process("git")
 def test_4048_check_ignore_ignores_run_state_and_admits_the_four_committed_kinds(tmp_path):
-    subprocess.run(["git", "-C", str(tmp_path), "init", "-q"], check=True)
+    new_repo(tmp_path)
     (tmp_path / ".gitignore").write_bytes(GITIGNORE.read_bytes())
     answer = subprocess.run(["git", "-C", str(tmp_path), "check-ignore", "--no-index", *IGNORED, *COMMITTED],
                             stdout=subprocess.PIPE, text=True)
@@ -26,7 +27,7 @@ def test_4048_check_ignore_ignores_run_state_and_admits_the_four_committed_kinds
 @pytest.mark.process("git")
 def test_6314_the_file_a_push_remembers_its_pointer_comment_in_is_ignored_by_the_repositorys_gitignore(
         tmp_path, monkeypatch):
-    subprocess.run(["git", "-C", str(tmp_path), "init", "-q"], check=True)
+    new_repo(tmp_path)
     (tmp_path / ".gitignore").write_bytes(GITIGNORE.read_bytes())
     (tmp_path / ".tdd").mkdir()
     monkeypatch.chdir(tmp_path)

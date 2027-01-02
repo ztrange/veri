@@ -5,6 +5,7 @@ import subprocess
 import pytest
 
 from pass_marker import write_pass_marker
+from repo_builder import new_repo
 
 
 def git(repo, *argv):
@@ -22,7 +23,7 @@ def test_supervise_refuses_verify_green_when_the_work_tree_changed_after_check_e
     ledger = tmp_path / ".tdd" / "issue-2230.md"
     ledger.write_text(f"# Plan for #2230\n\n- [ ] {step}\n")
     (tmp_path / "lib.py").write_text("one\n")
-    git(tmp_path, "init", "-q")
+    new_repo(tmp_path)
     git(tmp_path, "add", "lib.py")
     git(tmp_path, "commit", "-q", "-m", "base")
     started = []
@@ -59,14 +60,14 @@ def test_supervise_refuses_verify_red_naming_the_work_tree_hash_when_it_cannot_b
     (tmp_path / ".tdd").mkdir()
     (tmp_path / ".tdd" / "issue-2230.md").write_text(f"# Plan for #2230\n\n- [ ] {step}\n")
     (tmp_path / "lib.py").write_text("one\n")
-    git(tmp_path, "init", "-q")
+    new_repo(tmp_path)
     git(tmp_path, "add", "lib.py")
     git(tmp_path, "commit", "-q", "-m", "base")
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=tmp_path, check=True, capture_output=True,
                           text=True).stdout.strip()
     write_pass_marker(tmp_path, step, head, "")
     (tmp_path / "nested").mkdir()
-    git(tmp_path / "nested", "init", "-q")
+    new_repo(tmp_path / "nested")
     started = []
 
     def attempt_once(*_):

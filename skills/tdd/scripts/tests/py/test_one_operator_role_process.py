@@ -4,6 +4,8 @@ from pathlib import Path
 
 import pytest
 
+from repo_builder import new_repo
+
 ROOT = Path(__file__).resolve().parents[5]
 EXCLUDED = ("specs", "docs/adr", ".tdd", "skills/tdd")
 
@@ -26,7 +28,7 @@ def test_no_tracked_file_outside_specs_adr_tdd_and_skills_tdd_names_vcoord_or_a_
 
 
 def _repo(tmp_path, files):
-    subprocess.run(["git", "-C", str(tmp_path), "init", "-q", "-b", "main"], check=True)
+    new_repo(tmp_path)
     for name, text in files.items():
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / name).write_text(text)

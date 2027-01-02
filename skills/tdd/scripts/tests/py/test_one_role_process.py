@@ -8,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from conftest import INTERPRETER_VENV
+from repo_builder import new_repo
 
 SCRIPTS = Path(__file__).resolve().parents[2]
 ROOT = SCRIPTS.parents[2]
@@ -22,7 +23,7 @@ CALLS = [
 @pytest.mark.parametrize("shim,argv", CALLS)
 def test_issue_4103_a_role_script_given_coord_exits_2_with_its_usage_and_leaves_role_coord_state_byte_for_byte(
         shim, argv, tmp_path):
-    subprocess.run(["git", "init", "-q", "-b", "main"], cwd=tmp_path, check=True)
+    new_repo(tmp_path)
     tdd = tmp_path / ".tdd"
     tdd.mkdir()
     transcript = tmp_path / "t.jsonl"
@@ -74,7 +75,7 @@ INSTALL = 'LINKED = ("vdev", "vfile")\nRETIRED = ("vcoord", "vready")\n'
 
 
 def _repo(tmp_path, files):
-    subprocess.run(["git", "-C", str(tmp_path), "init", "-q", "-b", "main"], check=True)
+    new_repo(tmp_path)
     for name, text in files.items():
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / name).write_text(text)
